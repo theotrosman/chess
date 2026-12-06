@@ -249,7 +249,7 @@ async function playGame(ch, cabraColor) {
       $('phase').textContent = `${ch.name} piensa…`;
       net.setActive(null);
       const r = await challengerMove(ch.id, fen, rival, 900);
-      if (!r) return 'draw';
+      if (!r) return { res: 'draw', reason: `${ch.name} no devolvió jugada` };
       uci = r.move;
     }
     game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
@@ -257,16 +257,17 @@ async function playGame(ch, cabraColor) {
     analyst.setGame(game);
     drawBoard(game, flip);
     // Adjudicación: ventaja decisiva sostenida 3 jugadas o partida demasiado larga.
-    if (streak >= 3) return 'cabra';
-    if (streak <= -3) return 'rival';
-    if (quiet >= 6) {
-      log('Tablas por adjudicación: evaluación en 0 durante 6 jugadas desde la jugada 40.');
-      return 'draw';
-    }
-    if (game.history().length >= 220) return 'draw';
+    if (streak >= 3) return { res: 'cabra', reason: 'adjudicada: ventaja decisiva sostenida 3 jugadas' };
+    if (streak <= -3) return { res: 'rival', reason: 'adjudicada: ventaja decisiva sostenida 3 jugadas' };
+    if (quiet >= 6) return { res: 'draw', reason: 'adjudicada: evaluación en 0 durante 6 jugadas' };
+    if (game.history().length >= 220) return { res: 'draw', reason: 'demasiado larga (110 jugadas)' };
   }
-  if (game.isCheckmate()) return game.turn() === cabraColor ? 'rival' : 'cabra';
-  return 'draw';
+  if (game.isCheckmate()) return { res: game.turn() === cabraColor ? 'rival' : 'cabra', reason: 'jaque mate' };
+  return {
+    res: 'draw',
+    reason: game.isStalemate() ? 'ahogado' : game.isThreefoldRepetition() ? 'triple repetición'
+      : game.isInsufficientMaterial() ? 'material insuficiente' : 'regla de las 50 jugadas',
+  };
 }
 
 async function loop() {
@@ -279,15 +280,17 @@ async function loop() {
     const r = rec(ch.id);
     const cabraColor = r.n % 2 === 0 ? 'w' : 'b';
     log(`Empieza: La Cabra (${cabraColor === 'w' ? 'blancas' : 'negras'}) contra ${ch.name}.`);
-    const res = await playGame(ch, cabraColor);
-    if (res == null) break;
+    const out = await playGame(ch, cabraColor);
+    if (out == null) break;
+    const { res, reason } = out;
+    showEnd(res, reason, ch);
     r.n++;
     if (res === 'rival') r.w++;
     else if (res === 'draw') r.d++;
     else r.l++;
     saveRecord(record);
     queueForGlobal(ch.id, cabraColor, res, lastGame);
-    log(res === 'cabra' ? `Ganó La Cabra contra ${ch.name}.` : res === 'draw' ? `Tablas con ${ch.name}.` : `¡${ch.name} le ganó a La Cabra!`, res === 'rival' ? 'brill' : res === 'cabra' ? 'ok' : '');
+    log(res === 'cabra' ? `Ganó La Cabra contra ${ch.name} (${reason}).` : res === 'draw' ? `Tablas con ${ch.name} (${reason}).` : `¡${ch.name} le ganó a La Cabra! (${reason})`, res === 'rival' ? 'brill' : res === 'cabra' ? 'ok' : '');
     const score = (r.w + r.d / 2) / r.n;
     if (!getAbsorbed().includes(ch.id) && (r.w >= 1 || (r.n >= 4 && score >= 0.5))) {
       absorb(ch.id);
@@ -301,6 +304,7 @@ async function loop() {
       }
     }
     renderStandings();
+    await new Promise((r) => setTimeout(r, 3500));
     i++;
   }
   running = false;
@@ -398,3 +402,14 @@ document.querySelector('.tabs').addEventListener('click', (e) => {
   document.querySelectorAll('.tabs button').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
   document.querySelectorAll('.tabpanel').forEach((p) => (p.hidden = p.dataset.panel !== b.dataset.tab));
 });
+
+// Cartel de fin de partida sobre el tablero: quién ganó y por qué.
+function showEnd(res, reason, ch) {
+  const el = document.getElementById('banner');
+  if (!el) return;
+  const title = res === 'cabra' ? 'Ganó La Cabra' : res === 'draw' ? 'Tablas' : `Ganó ${ch.name}`;
+  el.className = `banner ${res === 'draw' ? 'draw' : 'mate'}`;
+  el.innerHTML = `${res === 'cabra' ? `<span class="crown">${ICONS.crown}</span>` : ''}<b>${title}</b><span>${reason[0].toUpperCase() + reason.slice(1)}</span>`;
+  el.hidden = false;
+  setTimeout(() => (el.hidden = true), 4000);
+}

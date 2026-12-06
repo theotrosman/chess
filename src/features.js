@@ -131,30 +131,64 @@ export function materialPath(fen, pv, me, plies = 6) {
 }
 
 /**
- * Sacrificio de pieza al estilo chess.com: en la línea principal el rival me captura una
- * pieza de valor 3 o más (caballo, alfil, torre o dama) y quedo al menos 2 puntos abajo
- * después de mi respuesta, es decir, no lo recupero enseguida. Un peón no cuenta.
- * `fen` es la posición ANTES de mi jugada y `pv` empieza con mi jugada.
+ * Sacrificio de pieza al estilo chess.com: TU JUGADA deja una pieza tuya de valor 3 o más
+ * (caballo, alfil, torre o dama) capturable con ganancia para el rival, y esa pieza no estaba
+ * así antes de la jugada. Si el rival la toma, el material no se recupera enseguida.
+ * Un cambio, una recaptura o un jaque intermedio que recupera la pieza NO cuentan.
+ * `fen` es la posición ANTES de tu jugada y `pv` empieza con tu jugada.
  * Devuelve { piece, value, deficit } o null.
  */
-export function pieceSacrifice(fen, pv, me, plies = 8) {
-  const c = new Chess(fen);
-  const m0 = material(c);
-  const base = m0[me] - m0[other(me)];
+export function pieceSacrifice(fen, pv, me) {
+  const before = new Chess(fen);
+  const after = new Chess(fen);
+  const mv = play(after, pv[0]);
+  if (!mv) return null;
+  const op = other(me);
+
+  // ¿Cuánto pierdo si el rival captura la pieza de esta casilla? (intercambio estático simple)
+  const loss = (c, sq) => {
+    const p = c.get(sq);
+    if (!p || p.color !== me || VALUE[p.type] < 3) return 0;
+    const att = c.attackers(sq, op);
+    if (!att.length) return 0;
+    const def = c.attackers(sq, me);
+    const cheapest = Math.min(...att.map((s) => VALUE[c.get(s).type] || 99));
+    const v = VALUE[p.type];
+    return !def.length ? v : cheapest < v ? v - cheapest : 0;
+  };
+
   let best = null;
-  const moves = [];
-  for (const u of pv.slice(0, plies)) {
-    const m = play(c, u);
-    if (!m) break;
-    const mt = material(c);
-    moves.push({ m, bal: mt[me] - mt[other(me)] - base });
+  for (const row of after.board()) {
+    for (const p of row) {
+      if (!p || p.color !== me || p.type === 'k' || VALUE[p.type] < 3) continue;
+      const l = loss(after, p.square);
+      if (l < 2) continue;
+      // Tenía que estar a salvo antes de la jugada (si ya colgaba, no es un sacrificio nuevo).
+      const prevSq = p.square === mv.to ? mv.from : p.square;
+      if (loss(before, prevSq) >= 2) continue;
+      // Si mi jugada capturó algo que compensa, es un cambio, no un sacrificio.
+      const gained = mv.captured ? VALUE[mv.captured] : 0;
+      if (l - gained < 2) continue;
+      if (!best || VALUE[p.type] > best.value) best = { piece: p.type, value: VALUE[p.type], square: p.square, deficit: l - gained };
+    }
   }
-  for (let i = 1; i < moves.length; i += 2) {
-    const { m, bal } = moves[i]; // jugada del rival
-    if (!m.captured || VALUE[m.captured] < 3) continue;
-    const next = moves[i + 1]?.bal ?? bal; // después de mi respuesta
-    const deficit = -Math.max(bal, next);
-    if (deficit >= 2 && (!best || VALUE[m.captured] > best.value)) best = { piece: m.captured, value: VALUE[m.captured], deficit };
+  if (!best) return null;
+
+  // Si el rival acepta (captura en esa casilla), el material no tiene que volver en las dos jugadas siguientes.
+  const reply = pv[1];
+  if (reply && reply.slice(2, 4) === best.square) {
+    const c = new Chess(fen);
+    const m0 = material(c);
+    const base = m0[me] - m0[op];
+    const bals = [];
+    for (const u of pv.slice(0, 6)) {
+      if (!play(c, u)) break;
+      const m = material(c);
+      bals.push(m[me] - m[op] - base);
+    }
+    // bals[1] = tras la captura del rival; bals[2] y bals[4] = tras mis dos jugadas siguientes.
+    const recovered = Math.max(bals[2] ?? -99, bals[4] ?? -99);
+    if (recovered > -2) return null;
   }
   return best;
 }

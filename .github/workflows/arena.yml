@@ -61,6 +61,15 @@ jobs:
         with:
           path: results
           pattern: arena-*
+      - name: Motores (para verificar partidas)
+        uses: actions/cache@v4
+        with:
+          path: engines
+          key: engines-v3-${{ hashFiles('scripts/get-engines.sh') }}
+      - name: Bajar motores si faltan
+        run: bash scripts/get-engines.sh
+      - name: Pruebas del detector de sacrificios
+        run: node scripts/test-sacrifices.mjs
       - name: Partidas de los navegadores (canal ntfy.sh)
         run: node scripts/web-games.mjs web-games.json
       - name: Absorber

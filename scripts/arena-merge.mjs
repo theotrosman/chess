@@ -36,6 +36,7 @@ function addGame(id, g, source) {
   if (g.result === 'cabra') st.cabraWins++; else if (g.result === 'draw') st.draws++; else st.cabraLosses++;
   if (g.result !== 'draw') st.decisive++;
   if (source === 'web') st.web++;
+  if (source === 'local') st.local = (st.local || 0) + 1;
   // Rendimiento por color.
   st.byColor ||= { w: { n: 0, points: 0 }, b: { n: 0, points: 0 } };
   if (g.cabraColor) {
@@ -83,8 +84,9 @@ for (const f of files) {
 // 2. Partidas que mandaron los navegadores (issues "[arena]"), ya validadas jugada por jugada.
 const web = readJson(process.argv[3] || 'web-games.json', { games: [] });
 const webGames = Array.isArray(web) ? web : web.games || [];
-const accepted = validateWebGames(webGames);
-for (const item of accepted) addGame(`web-${item.rival}`, item, 'web');
+const accepted = await validateWebGames(webGames);
+// Las compus de voluntarios corren los mismos motores nativos: cuentan junto con GitHub Actions.
+for (const item of accepted) item.source === 'local' ? addGame(item.rival, item, 'local') : addGame(`web-${item.rival}`, item, 'web');
 if (web.cursor) arena.webCursor = web.cursor; // la próxima vez se lee desde acá
 if (webGames.length) console.log(`Navegadores: ${accepted.length} de ${webGames.length} partidas válidas.`);
 

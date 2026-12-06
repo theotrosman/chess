@@ -1,9 +1,8 @@
 // Arena global: La Cabra juega contra un rival durante N minutos y guarda los resultados.
 // Uso: node scripts/arena-node.mjs --rival sf19 --minutes 45 --out results/sf19.json
-import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import { Chess } from '../vendor/chess.js';
-import { Engine } from '../src/engine.js';
+import { nativeEngine as spawnEngine } from './native-engine.mjs';
 import { Ensemble, mergeParams } from '../src/ensemble.js';
 import { Openings } from '../src/openings.js';
 import { buildIndex } from '../src/openings-index.js';
@@ -18,10 +17,16 @@ const arg = (k, d) => {
 const rivalId = arg('rival', 'sf19');
 const minutes = +arg('minutes', 45);
 const out = arg('out', `results/${rivalId}.json`);
+// En tu compu: --engines engines-local (motores para Mac) y --post (cada partida va sola a la Arena global).
+const enginesDir = arg('engines', 'engines');
+const post = process.argv.includes('--post');
+const CHANNEL = 'https://ntfy.sh/la-cabra-arena-global-7f3k9x';
 const rival = RIVALS[rivalId];
 const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
-const arena = readJson('data/arena.json', {});
-const baseParams = readJson('data/params.json', {});
+// Lo aprendido por La Cabra (absorbidos, parámetros): de data/ o, en tu compu, de --data.
+const dataDir = arg('data', 'data');
+const arena = readJson(`${dataDir}/arena.json`, {});
+const baseParams = readJson(`${dataDir}/params.json`, {});
 const coreId = arena.core || 'sf19';
 globalThis.CABRA_GLOBAL = arena; // absorbidos (nube, ChessDB, tablas…) también votan acá
 
@@ -31,20 +36,7 @@ function save(result) {
 }
 
 function nativeEngine(bin) {
-  if (!fs.existsSync(bin)) return null;
-  const proc = spawn(bin, [], { stdio: ['pipe', 'pipe', 'ignore'] });
-  const t = { onmessage: null, postMessage: (c) => proc.stdin.write(`${c}\n`), terminate: () => proc.kill() };
-  let buf = '';
-  proc.stdout.on('data', (d) => {
-    buf += d;
-    let i;
-    while ((i = buf.indexOf('\n')) >= 0) {
-      const line = buf.slice(0, i).trim();
-      buf = buf.slice(i + 1);
-      if (line) t.onmessage?.({ data: line });
-    }
-  });
-  return new Engine(t, { hash: 64, threads: 1 });
+  return spawnEngine(bin?.replace(/^engines\//, `${enginesDir}/`));
 }
 
 const deadline = Date.now() + minutes * 60000;
@@ -188,6 +180,12 @@ while (Date.now() < deadline - 4 * 60000) {
     const g = await playGame(line, color);
     result.games.push(g);
     save(result);
+    if (post) {
+      const moves = new Chess();
+      moves.loadPgn(g.pgn);
+      const payload = { v: 1, game: { rival: rivalId, source: 'local', cabraColor: g.cabraColor, result: g.result, reason: g.reason, opening: g.opening, brilliants: g.brilliants, probe: g.probe, moves: moves.history({ verbose: true }).map((m) => m.lan).join(' '), date: g.date } };
+      await fetch(CHANNEL, { method: 'POST', body: JSON.stringify(payload) }).catch(() => {});
+    }
     console.log(`${g.white} – ${g.black}: ${g.result} (${g.reason}, ${g.plies} medias jugadas, ${g.opening})`);
   }
 }

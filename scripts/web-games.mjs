@@ -4,14 +4,22 @@
 // Uso en la Action: node scripts/web-games.mjs issues.json web-games.json
 import fs from 'node:fs';
 import { Chess } from '../vendor/chess.js';
+import { RIVALS } from './rivals.mjs';
+import { nativeEngine } from './native-engine.mjs';
 
+// Navegadores: motores WASM. Compus de voluntarios (--post): los mismos motores nativos que GitHub Actions.
 const WEB_RIVALS = new Set(['sf', 'sf18', 'cloud', 'cdb', 'tb']);
+const LOCAL_RIVALS = new Set(Object.keys(RIVALS).filter((k) => k !== 'mutant'));
 const MAX_PER_AUTHOR = 20;
 
-export function validateWebGames(items) {
+// Un resultado decisivo sin mate en el tablero (adjudicado) se re-verifica con Stockfish 19:
+// la posición final tiene que estar claramente ganada (±5 peones) para quien dice que ganó.
+export async function validateWebGames(items, verifyBin = 'engines/sf19') {
   const ok = [];
+  let engine = null;
   for (const g of items || []) {
-    if (!WEB_RIVALS.has(g.rival) || !['w', 'b'].includes(g.cabraColor) || !['cabra', 'rival', 'draw'].includes(g.result)) continue;
+    const local = g.source === 'local';
+    if (!(local ? LOCAL_RIVALS : WEB_RIVALS).has(g.rival) || !['w', 'b'].includes(g.cabraColor) || !['cabra', 'rival', 'draw'].includes(g.result)) continue;
     const moves = String(g.moves || '').trim().split(/\s+/).filter(Boolean);
     if (moves.length < 10 || moves.length > 300) continue;
     const c = new Chess();
@@ -26,15 +34,26 @@ export function validateWebGames(items) {
       const winner = c.turn() === 'w' ? 'b' : 'w';
       if ((g.result === 'cabra') !== (winner === g.cabraColor) || g.result === 'draw') continue;
     } else if (c.isDraw() && g.result !== 'draw') continue;
-    const name = g.rival === 'sf' ? 'Stockfish 17.1 (web)' : g.rival === 'sf18' ? 'Stockfish 18 (web)' : g.rival;
+    else if (g.result !== 'draw') {
+      engine ||= nativeEngine(verifyBin);
+      if (!engine) continue; // sin motor para verificar, no se acepta un resultado adjudicado
+      const r = await engine.analyze(c.fen(), { multipv: 1, movetime: 800 });
+      const sc = r.lines[0]?.score ?? 0; // desde el bando que mueve
+      const whiteScore = c.turn() === 'w' ? sc : -sc;
+      const winnerWhite = (g.result === 'cabra') === (g.cabraColor === 'w');
+      if ((winnerWhite ? whiteScore : -whiteScore) < 500) continue;
+    }
+    const name = local ? RIVALS[g.rival].name : g.rival === 'sf' ? 'Stockfish 17.1 (web)' : g.rival === 'sf18' ? 'Stockfish 18 (web)' : g.rival;
     c.header('Event', 'Arena de La Cabra (navegador)', 'White', g.cabraColor === 'w' ? 'La Cabra' : name, 'Black', g.cabraColor === 'b' ? 'La Cabra' : name);
     ok.push({
-      rival: g.rival, cabraColor: g.cabraColor, result: g.result, reason: String(g.reason || 'navegador').slice(0, 60),
-      plies: moves.length, opening: String(g.opening || '').slice(0, 80), brilliants: 0,
+      rival: g.rival, source: local ? 'local' : 'web', cabraColor: g.cabraColor, result: g.result, reason: String(g.reason || 'navegador').slice(0, 60),
+      plies: moves.length, opening: String(g.opening || '').slice(0, 80), brilliants: Math.min(20, +g.brilliants || 0),
+      probe: g.probe && typeof g.probe === 'object' ? { pN: +g.probe.pN || 0, pErr: +g.probe.pErr || 0, nN: +g.probe.nN || 0, nErr: +g.probe.nErr || 0 } : undefined,
       white: g.cabraColor === 'w' ? 'La Cabra' : name, black: g.cabraColor === 'b' ? 'La Cabra' : name,
       date: new Date(g.date || Date.now()).toISOString(), pgn: c.pgn(),
     });
   }
+  engine?.worker.terminate?.();
   return ok;
 }
 
