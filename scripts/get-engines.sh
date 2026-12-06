@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Baja los motores nativos para la Arena (Linux x86-64). Si alguno falla, se saltea.
+set -u
+mkdir -p engines
+cd engines
+
+fetch_bin() { # id url
+  local id=$1 url=$2 tmp
+  [ -x "$id" ] && return 0
+  tmp=$(mktemp -d)
+  if ! curl -fsSL "$url" -o "$tmp/pkg"; then echo "no se pudo bajar $id"; return 0; fi
+  case "$url" in
+    *.tar.gz|*.tgz) tar -xzf "$tmp/pkg" -C "$tmp" ;;
+    *.tar) tar -xf "$tmp/pkg" -C "$tmp" ;;
+    *) cp "$tmp/pkg" "$tmp/bin" ;;
+  esac
+  rm -f "$tmp/pkg"
+  # El ejecutable más grande del paquete es el motor.
+  local bin
+  bin=$(find "$tmp" -type f -size +100k -exec ls -S {} + 2>/dev/null | head -1)
+  [ -n "$bin" ] && cp "$bin" "$id" && chmod +x "$id"
+  rm -rf "$tmp"
+}
+
+GH=https://github.com
+fetch_bin sf19 "$GH/official-stockfish/Stockfish/releases/download/sf_19/stockfish-linux-x86-64-universal.tar.gz"
+fetch_bin sf18 "$GH/official-stockfish/Stockfish/releases/download/sf_18/stockfish-ubuntu-x86-64-avx2.tar"
+fetch_bin sf171 "$GH/official-stockfish/Stockfish/releases/download/sf_17.1/stockfish-ubuntu-x86-64-avx2.tar"
+fetch_bin stormphrax "$GH/Ciekce/Stormphrax/releases/download/v8.0.0/stormphrax-8.0.0-avx2-bmi2"
+fetch_bin koivisto "$GH/Luecx/Koivisto/releases/download/v9.0/Koivisto_9.0-linux-avx2-pgo"
+fetch_bin halogen "$GH/KierenP/Halogen/releases/download/v16/Halogen-16.0.0-linux-x86_64-avx2"
+
+# Comprobamos que cada motor responda al protocolo UCI.
+for e in *; do
+  if printf 'uci\nquit\n' | timeout 20 "./$e" 2>/dev/null | grep -q uciok; then echo "ok: $e"; else echo "no responde: $e"; rm -f "$e"; fi
+done

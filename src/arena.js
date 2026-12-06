@@ -1,17 +1,46 @@
 // Arena: La Cabra juega sin parar contra otros modelos y absorbe a los que le ganan.
 import { Chess } from '../vendor/chess.js';
 import { Engine } from './engine.js';
-import { Ensemble } from './ensemble.js';
+import { Ensemble, setParams } from './ensemble.js';
 import { Openings } from './openings.js';
 import { Explorer } from './explorer.js';
 import { NetView } from './network.js';
-import { CHALLENGERS, challengerMove, getAbsorbed, absorb, resetAbsorbed, engineUrl } from './oracles.js';
+import { CHALLENGERS, challengerMove, getAbsorbed, absorb, resetAbsorbed, engineUrl, loadGlobal } from './oracles.js';
 import { ICONS } from './icons.js';
 import { winProb } from './analyst.js';
 import { fileOf, rankOf } from './features.js';
 
 const $ = (id) => document.getElementById(id);
 const KEY = 'cabra-arena';
+const learned = await Promise.race([loadGlobal(), new Promise((r) => setTimeout(() => r({}), 2500))]);
+if (learned.params) setParams(learned.params);
+renderGlobal(learned.arena);
+
+// Arena global: lo que juega GitHub Actions todas las horas.
+function renderGlobal(a) {
+  const el = document.getElementById('global');
+  if (!el) return;
+  if (!a?.rivals || !Object.keys(a.rivals).length) {
+    el.innerHTML = '<p class="muted">Todavía no terminó ninguna corrida en GitHub Actions. Corre sola cada hora.</p>';
+    return;
+  }
+  const rows = Object.entries(a.rivals).sort((x, y) => y[1].n - x[1].n).map(([id, s]) => {
+    const score = s.n ? Math.round(((s.l + s.d / 2) / s.n) * 100) : 0;
+    const abs = a.absorbed.includes(id);
+    return `<tr><td><b>${s.name}</b></td><td>${s.n}</td><td>${s.l} · ${s.d} · ${s.w}</td><td>${score}%</td><td>${abs ? '<span class="pill ok">Absorbido</span>' : ''}</td></tr>`;
+  }).join('');
+  const when = new Date(a.updated).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' });
+  const recent = (a.recent || []).slice(0, 8).map((g) => {
+    const r = g.result === 'cabra' ? '<b style="color:var(--pos)">ganó La Cabra</b>' : g.result === 'draw' ? 'tablas' : `<b style="color:var(--neg)">ganó ${g.cabraColor === 'w' ? g.black : g.white}</b>`;
+    const href = 'data:application/x-chess-pgn;charset=utf-8,' + encodeURIComponent(g.pgn);
+    return `<li>${g.white} – ${g.black}: ${r} <span class="y">· ${g.reason} · <a href="${href}" download="cabra-${g.rival}.pgn">PGN</a></span></li>`;
+  }).join('');
+  const hist = (a.history || []).slice(0, 5).map((h) => `<li>${h.text}</li>`).join('');
+  el.innerHTML = `<p class="fine" style="margin:0 0 8px">${a.totalGames} partidas · motor actual de La Cabra: <b>${a.core}</b> · actualizado ${when}</p>` +
+    `<table class="mtable standings"><thead><tr><th>Rival</th><th>Partidas</th><th title="La Cabra ganó · tablas · perdió">G · T · P</th><th>La Cabra</th><th></th></tr></thead><tbody>${rows}</tbody></table>` +
+    (hist ? `<h3 style="margin-top:12px">Lo que absorbió</h3><ul class="games">${hist}</ul>` : '') +
+    (recent ? `<h3 style="margin-top:12px">Últimas partidas</h3><ul class="games">${recent}</ul>` : '');
+}
 const MATE = 90000;
 
 const openings = new Openings();

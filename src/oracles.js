@@ -13,12 +13,23 @@ export const CHALLENGERS = [
 const KEY = 'cabra-absorbed';
 const MATE = 100000;
 
+// Absorbidos = los de este navegador + los de la Arena global (GitHub Actions, data/arena.json).
 export function getAbsorbed() {
+  let local = [];
   try {
-    return JSON.parse(localStorage.getItem(KEY) || '[]');
-  } catch {
-    return [];
-  }
+    local = JSON.parse(localStorage.getItem(KEY) || '[]');
+  } catch { /* sin almacenamiento (Node o modo privado) */ }
+  const global = globalThis.CABRA_GLOBAL?.absorbed || [];
+  const known = new Set(CHALLENGERS.map((c) => c.id));
+  return [...new Set([...local, ...global])].filter((id) => known.has(id));
+}
+
+// Carga lo que aprendió la Arena global: absorbidos y parámetros ajustados.
+export async function loadGlobal() {
+  const get = (u) => fetch(u, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const [arena, params] = await Promise.all([get('data/arena.json'), get('data/params.json')]);
+  globalThis.CABRA_GLOBAL = arena;
+  return { arena, params };
 }
 
 export function absorb(id) {

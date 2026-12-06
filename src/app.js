@@ -1,6 +1,6 @@
 import { Chess } from '../vendor/chess.js';
 import { Engine } from './engine.js';
-import { Ensemble, AGENTS, fmtInt } from './ensemble.js';
+import { Ensemble, AGENTS, fmtInt, setParams } from './ensemble.js';
 import { Analyst, CLASSES, winProb } from './analyst.js';
 import { Openings } from './openings.js';
 import { Explorer } from './explorer.js';
@@ -8,7 +8,7 @@ import { NetView } from './network.js';
 import { planFor, detectPatterns } from './knowledge.js';
 import { buildPgn, download, lichessUrl } from './export.js';
 import { fileOf, rankOf } from './features.js';
-import { getAbsorbed, CHALLENGERS, engineUrl } from './oracles.js';
+import { getAbsorbed, CHALLENGERS, engineUrl, loadGlobal } from './oracles.js';
 import { ICONS, hydrateIcons } from './icons.js';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -24,6 +24,10 @@ const store = {
 };
 
 hydrateIcons();
+
+// Lo que aprendió la Arena global (GitHub Actions): absorbidos y parámetros ajustados.
+const learned = await Promise.race([loadGlobal(), new Promise((r) => setTimeout(() => r({}), 2500))]);
+if (learned.params) setParams(learned.params);
 
 // ---------- Estado ----------
 const openings = new Openings();

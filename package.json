@@ -1,0 +1,7 @@
+{
+  "name": "la-cabra",
+  "private": true,
+  "type": "module",
+  "description": "La Cabra: ensemble de ajedrez sobre Stockfish",
+  "license": "GPL-3.0"
+}

@@ -28,7 +28,24 @@ function setSides(me) {
   HUMAN = me === 'w' ? 'b' : 'w';
 }
 const MATE = 90000;
-const MARGIN = 8; // cp: tolerancia máxima frente a la mejor jugada verificada
+// Parámetros del árbitro. La Arena de GitHub Actions los ajusta sola (data/params.json):
+// juega La Cabra contra un "mutante" con parámetros distintos y se queda con el que gana.
+export const DEFAULT_PARAMS = {
+  margin: 8, // cp: tolerancia máxima frente a la mejor jugada verificada
+  ambMargin: 15, // cp: tolerancia si la jugada tiene claramente más chances de ganar (WDL)
+  sacMargin: 15, // cp: tolerancia para un sacrificio que no baja las chances de ganar
+  ambitionMinW: 25, // ‰ de victoria extra que exige ambMargin
+  repetition: 15, // cp: castigo por repetir posición cuando no estoy peor
+  w: { atq: 5, estr: 5, lect: 3, lectConf: 4, mem: 6, sac: 6, orac: 8, amb: 12 },
+};
+let GP = structuredClone(DEFAULT_PARAMS);
+export function mergeParams(p = {}) {
+  return { ...structuredClone(DEFAULT_PARAMS), ...p, w: { ...DEFAULT_PARAMS.w, ...(p.w || {}) } };
+}
+export function setParams(p = {}) {
+  GP = mergeParams(p);
+}
+export const getParams = () => structuredClone(GP);
 
 export class Ensemble {
   constructor(engine, { openings, explorer }, emit) {
@@ -93,6 +110,12 @@ export class Ensemble {
     const legal = now.moves({ verbose: true });
     const hist = game.history({ verbose: true });
     const ply = hist.length;
+    const seen = new Map();
+    for (const f of [hist[0]?.before ?? fen, ...hist.map((m) => m.after)]) {
+      const k = f.split(' ').slice(0, 4).join(' ');
+      seen.set(k, (seen.get(k) || 0) + 1);
+    }
+    this.seen = seen;
 
     // ¿Acertó la predicción de tu jugada?
     const lastHuman = hist.at(-1);
@@ -301,6 +324,7 @@ export class Ensemble {
     const mv = play(after, c.move);
     c.san = mv.san;
     c.isCheck = after.inCheck();
+    c.repeats = (this.seen?.get(after.fen().split(' ').slice(0, 4).join(' ')) || 0) > 0;
     const snapAfter = snapshot(after, BOT);
     const reply = new Chess(after.fen());
     if (c.pv[1]) play(reply, c.pv[1]);
@@ -348,13 +372,30 @@ export class Ensemble {
   }
 
   arbitrate(fen, cands, intent, threat) {
+    const P = this.params ?? GP; // cada instancia puede tener los suyos (La Cabra contra su mutante)
     const verified = cands.filter((c) => c.verified);
     const best = Math.max(...verified.map((c) => c.eval));
-    const W = { atq: 5, estr: 5, lect: 3 + 4 * intent.confidence, mem: 6, sac: 6, orac: 8 };
+    const top = verified.find((c) => c.eval === best);
+    const W = { ...P.w, lect: P.w.lect + P.w.lectConf * intent.confidence };
+    // Chances de ganar y perder (modelo WDL de Stockfish, en milésimas) de la mejor jugada.
+    const topW = top?.wdl?.[0] ?? null;
+    const topL = top?.wdl?.[2] ?? null;
     for (const c of cands) {
-      c.eligible = c.verified && (best >= MATE ? c.eval === best : c.eval >= best - MARGIN);
+      const w = c.wdl?.[0];
+      const l = c.wdl?.[2];
+      // Ambición: cuánto más (o menos) gana esta jugada que la mejor por evaluación.
+      c.amb = w != null && topW != null ? clamp(((w - l) - (topW - topL)) / 150) : 0;
+      let ok = c.eval >= best - P.margin;
+      if (!ok && w != null && topW != null && c.eval >= best - P.ambMargin && w >= topW + P.ambitionMinW && l <= topL + 5) {
+        ok = true;
+        c.ambitious = true;
+      }
+      if (!ok && c.sacrifice && c.eval > -60 && c.eval >= best - P.sacMargin && (w == null || topW == null || w >= topW)) ok = true;
+      c.eligible = c.verified && (best >= MATE ? c.eval === best : ok);
       const sacBonus = c.sacrifice && c.eval > -60 ? W.sac * Math.min(1, c.sacrifice / 3) : 0;
-      c.bonus = W.atq * c.atq + W.estr * c.estr + W.lect * c.lect + W.mem * c.mem + W.orac * (c.orac || 0) + sacBonus;
+      // Anti-tablas: si no estoy peor, no repito; si estoy perdido, busco la repetición.
+      const rep = c.repeats ? (best > -40 ? -P.repetition : best < -80 ? P.repetition : 0) : 0;
+      c.bonus = W.atq * c.atq + W.estr * c.estr + W.lect * c.lect + W.mem * c.mem + W.orac * (c.orac || 0) + W.amb * c.amb + sacBonus + rep;
       c.total = c.eval + (best >= MATE ? 0 : c.bonus);
     }
     const pool = cands.filter((c) => c.eligible).sort((a, b) => b.total - a.total);
@@ -377,6 +418,8 @@ export class Ensemble {
     } else if (second && chosen.eval - second.eval > 150 && chosen.eval > -200) {
       tag = '!';
       reason = 'Es la única jugada que sostiene la posición.';
+    } else if (chosen !== byEval[0] && chosen.amb > 0.05 && chosen.wdl && top?.wdl) {
+      reason = `Juega a ganar: elige la línea con más chances de victoria (${Math.round(chosen.wdl[0] / 10)}% contra ${Math.round(top.wdl[0] / 10)}%).`;
     } else if (chosen.memInfo && chosen.memInfo.games >= 50) {
       reason = `Teoría: la jugaron ${fmtInt(chosen.memInfo.games)} maestros (puntúan ${Math.round(chosen.memInfo.score * 100)}%).`;
     } else if (chosen !== byEval[0]) {
@@ -397,6 +440,7 @@ function topAgent(c) {
     { name: 'El Lector', v: c.lect },
     { name: 'La Memoria', v: c.mem },
     { name: 'Los absorbidos', v: (c.orac || 0) * 1.2 },
+    { name: 'La ambición', v: (c.amb || 0) * 1.5 },
   ].sort((a, b) => b.v - a.v)[0].name;
 }
 

@@ -4,10 +4,16 @@ import { Chess } from '../vendor/chess.js';
 export const epd = (fen) => fen.split(' ').slice(0, 4).join(' ');
 
 export class Openings {
-  constructor() {
+  // En Node se le pasa el índice ya construido (ver scripts/arena-node.mjs).
+  constructor(prebuilt = null) {
     this.names = {};
     this.book = {};
     this.count = 0;
+    if (prebuilt) {
+      Object.assign(this, prebuilt);
+      this.ready = Promise.resolve(this);
+      return;
+    }
     this.ready = new Promise((resolve) => {
       const w = new Worker(new URL('./openings-worker.js', import.meta.url), { type: 'module' });
       w.onmessage = (e) => {

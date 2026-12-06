@@ -1,9 +1,11 @@
-// Envoltorio UCI sobre Stockfish (WASM, corre en un Web Worker).
+// Envoltorio UCI sobre Stockfish. En el navegador corre como Web Worker (WASM);
+// en Node (GitHub Actions) recibe un "transporte" que habla con un motor nativo.
 // Cada análisis se encola: el motor hace una cosa por vez.
 
 export class Engine {
-  constructor(url) {
-    this.worker = new Worker(url);
+  constructor(urlOrTransport, { hash = 64, threads = 1 } = {}) {
+    this.worker = typeof urlOrTransport === 'string' ? new Worker(urlOrTransport) : urlOrTransport;
+    this.opts = { hash, threads };
     this.handlers = new Set();
     this.worker.onmessage = (e) => {
       const line = typeof e.data === 'string' ? e.data : String(e.data);
@@ -34,7 +36,8 @@ export class Engine {
     const ok = this.waitFor((l) => l === 'uciok');
     this.send('uci');
     await ok;
-    this.send('setoption name Hash value 64');
+    this.send(`setoption name Hash value ${this.opts.hash}`);
+    if (this.opts.threads > 1) this.send(`setoption name Threads value ${this.opts.threads}`);
     this.send('setoption name UCI_ShowWDL value true');
     await this.isReady();
   }

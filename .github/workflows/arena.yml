@@ -1,0 +1,73 @@
+name: Arena de La Cabra
+
+# La Cabra juega sola, todas las horas, contra todos los rivales a la vez.
+on:
+  schedule:
+    - cron: '7 * * * *'
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: 'Minutos de juego por rival'
+        default: '45'
+
+concurrency:
+  group: arena
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  play:
+    name: La Cabra contra ${{ matrix.rival }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 58
+    strategy:
+      fail-fast: false
+      matrix:
+        rival: [sf19, sf18, sf171, stormphrax, koivisto, halogen, cloud, cdb, tb, mutant]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Motores (cache)
+        uses: actions/cache@v4
+        with:
+          path: engines
+          key: engines-v1-${{ hashFiles('scripts/get-engines.sh') }}
+      - name: Bajar motores
+        run: bash scripts/get-engines.sh
+      - name: Jugar
+        run: node scripts/arena-node.mjs --rival ${{ matrix.rival }} --minutes ${{ github.event.inputs.minutes || '45' }} --out results/${{ matrix.rival }}.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arena-${{ matrix.rival }}
+          path: results/
+          if-no-files-found: ignore
+
+  merge:
+    name: Absorber y guardar
+    needs: play
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          path: results
+          pattern: arena-*
+      - name: Absorber
+        run: node scripts/arena-merge.mjs results
+      - name: Guardar en el repo
+        run: |
+          git config user.name "la-cabra-arena"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/arena.json data/params.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Arena: $(node -e "const a=require('./data/arena.json');console.log(a.totalGames+' partidas en total')")"
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
