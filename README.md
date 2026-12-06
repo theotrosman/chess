@@ -24,6 +24,21 @@ Todo corre en el navegador (Stockfish 17.1 compilado a WebAssembly), sin servido
 
 En [arena.html](arena.html), La Cabra juega sola y sin parar (mientras la página esté abierta) contra Stockfish 18, Stockfish puro (17.1), la nube de Lichess, ChessDB y las tablas de finales de Lichess. Si un rival le gana una partida, o saca 50 % o más en 4 partidas, queda **absorbido**. Si es Stockfish 18, La Cabra cambia su motor por esa versión; los demás pasan a ser la séptima inteligencia: sus jugadas entran como candidatas y el Profeta las verifica. Las tablas de finales son exactas y, cuando hay 7 piezas o menos, deciden solas. Los absorbidos y el récord se guardan en el navegador.
 
+## Arena global (GitHub Actions)
+
+`.github/workflows/arena.yml` corre **todas las horas** y lanza 10 tareas en paralelo. En cada una, La Cabra (sobre Stockfish 19 nativo) juega 45 minutos contra un rival:
+
+- motores: Stockfish 19, 18 y 17.1, Stormphrax 8, Koivisto 9 y Halogen 16;
+- APIs: la nube de Lichess, ChessDB y las tablas de finales;
+- un **mutante** de sí misma, con los parámetros del árbitro cambiados al azar.
+
+Cada apertura se juega con los dos colores. Al final, `scripts/arena-merge.mjs` junta los resultados:
+
+- **Absorción:** un motor que le gana pasa a ser el motor de La Cabra; una API que le gana pasa a votar en cada jugada.
+- **Autoajuste:** si el mutante gana con claridad (al menos 2 victorias más que derrotas en 6 o más partidas), La Cabra adopta sus parámetros.
+
+Todo se guarda en `data/arena.json` y `data/params.json`. La web lo lee al cargar, así que lo que aprende el servidor también lo usa cuando jugás vos. Se puede lanzar a mano desde *Actions → Arena de La Cabra → Run workflow*.
+
 ## Cómo jugar
 
 ```bash

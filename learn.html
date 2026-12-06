@@ -96,6 +96,10 @@
         </tbody>
       </table>
       <p>Cuando un modelo no sabe la posición, juega Stockfish en su lugar. Un rival queda <b>absorbido</b> si le gana una partida a La Cabra, o si tras 4 partidas saca 50 % o más. Desde entonces es la séptima inteligencia ("Absorbidos"): sus jugadas entran como candidatas, el Profeta las verifica y su voto pesa según la profundidad de su análisis. La regla del árbitro sigue valiendo; la única excepción son las tablas de finales, que son exactas y deciden solas.</p>
+      <h3>Arena global y autoajuste</h3>
+      <p>Además, un servidor de GitHub Actions hace jugar a La Cabra todas las horas, en paralelo, contra Stockfish 19, 18 y 17.1, Stormphrax, Koivisto, Halogen, las tres APIs y un "mutante" de sí misma con los parámetros del árbitro cambiados al azar. Si el mutante gana con claridad, sus parámetros pasan a ser los de La Cabra: es una búsqueda evolutiva simple. Los resultados y lo aprendido se publican en la página de la Arena.</p>
+      <h3>Jugar a ganar sin arriesgar</h3>
+      <p>Stockfish informa, además de la evaluación, sus chances estimadas de victoria, tablas y derrota (el modelo WDL). Entre las jugadas casi perfectas, La Cabra elige la que más chances de ganar le da. También acepta una jugada hasta 0,15 peones peor si sube claramente esas chances, o si es un sacrificio que no las baja. Y, si no está peor, evita repetir posiciones para no caer en tablas.</p>
       <div class="note"><b>¿Invencible?</b> Contra humanos, en la práctica sí. Pero ningún programa juega perfecto el ajedrez completo: sólo los finales de 7 piezas o menos están resueltos. Lo que sí hace la Arena es que La Cabra sume conocimiento más profundo que el que alcanza un navegador.</div>
 
       <h2 id="estadistica">2. Estadística del ajedrez</h2>
