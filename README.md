@@ -4,6 +4,8 @@
 
 ### ▶ Jugá en **https://theotrosman.github.io/chess/**
 
+![La Cabra en números](docs/img/summary.svg)
+
 ![Partida en modo análisis: flechas, clasificación de jugadas y el panel de por qué eligió cada jugada](docs/img/jugar-analisis.jpg)
 
 > Todo está en castellano rioplatense, incluido el código, para que se entienda sin ser programador. Corre entero en el navegador (Stockfish compilado a WebAssembly); el entrenamiento corre en GitHub Actions.
@@ -52,7 +54,13 @@ Las estadísticas por apertura vuelven al bot: su repertorio prefiere las apertu
 
 ![Puntaje por apertura](docs/img/openings.svg)
 
-### 4. Los modelos detrás de cada decisión
+### 4. ¿Incomodar funciona? Un experimento
+
+La inteligencia Presión elige jugadas que dejan al rival con pocas respuestas buenas. ¿Eso hace que se equivoque más? Cada partida registra, después de cada jugada de La Cabra, si el rival se equivocó: la evaluación de La Cabra sube 60 cp o más para su jugada siguiente. Después se compara la tasa de errores tras jugadas de presión con la tasa tras jugadas normales, con un **test z de dos proporciones**. Recién se declara que funciona con p < 0,05.
+
+![Efecto de la Presión](docs/img/pressure.svg)
+
+### 5. Los modelos detrás de cada decisión
 
 | Modelo | Para qué |
 |---|---|
@@ -89,9 +97,9 @@ Las estadísticas por apertura vuelven al bot: su repertorio prefiere las apertu
 
 ## La Arena: el cambiaformas
 
-`.github/workflows/arena.yml` corre **todas las horas** con 13 tareas en paralelo. En cada una, La Cabra (sobre Stockfish 19 nativo) juega 45 minutos contra:
+`.github/workflows/arena.yml` corre **todas las horas** con 15 tareas en paralelo. En cada una, La Cabra (sobre Stockfish 19 nativo) juega 45 minutos contra:
 
-- **motores:** Stockfish 19, 18, 17.1 y 16, Stormphrax 8, Koivisto 9, Halogen 16, Viridithas 20 y Turbulence;
+- **motores:** Stockfish 19, 18, 17.1 y 16, Stormphrax 8, Koivisto 9, Halogen 16, Viridithas 20, Turbulence, y Berserk 14 y Obsidian 16 (compilados en el momento);
 - **APIs:** nube de Lichess, ChessDB y tablas de finales;
 - **su mutante**, con parámetros cambiados al azar.
 

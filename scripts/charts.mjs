@@ -68,4 +68,49 @@ const svg = (w, h, body, title) => `<svg xmlns="http://www.w3.org/2000/svg" view
   b += `<line x1="${left + barW / 2}" x2="${left + barW / 2}" y1="${top}" y2="${H - 12}" stroke="${C.ink}" stroke-dasharray="3 3"/>`;
   fs.writeFileSync('docs/img/openings.svg', svg(W, H, b, 'Puntaje por apertura'));
 }
+// 4. Resumen en números.
+{
+  const st = a.stats || {};
+  const n = st.games || 0;
+  const pts = (st.cabraWins || 0) + (st.draws || 0) / 2;
+  const kpis = [
+    [`v${(a.version ?? 0.43).toFixed(2)}`, 'versión'],
+    [a.elo ? `${a.elo.value}` : '—', a.elo ? `Elo (± ${a.elo.ci})` : 'Elo (faltan partidas)'],
+    [`${n}`, 'partidas'],
+    [n ? `${Math.round((pts / n) * 100)}%` : '—', 'puntaje'],
+    [n ? `${Math.round(((st.decisive || 0) / n) * 100)}%` : '—', 'partidas decisivas'],
+    [n ? ((st.brilliants || 0) / n).toFixed(2) : '—', 'brillantes por partida'],
+  ];
+  const W = 760, H = 96, w = W / kpis.length;
+  let b = '';
+  kpis.forEach(([v, l], i) => {
+    const x = i * w + w / 2;
+    b += `<text x="${x}" y="44" font-size="26" font-weight="750" text-anchor="middle" fill="${C.accent}">${esc(v)}</text>`;
+    b += `<text x="${x}" y="70" font-size="12" text-anchor="middle" fill="${C.ink}">${esc(l)}</text>`;
+  });
+  fs.writeFileSync('docs/img/summary.svg', svg(W, H, b, 'La Cabra en números'));
+}
+
+// 5. ¿La Presión provoca errores?
+{
+  const p = a.stats?.pressure || {};
+  const W = 760, H = 220, L = 200, barW = 420;
+  let b = `<text x="0" y="22" font-size="17" font-weight="700" fill="${C.ink}">¿La Presión provoca errores del rival?</text>`;
+  if (p.pN >= 10 && p.nN >= 10) {
+    const rows = [['Después de una jugada de presión', p.rateP, p.pN], ['Después de una jugada normal', p.rateN, p.nN]];
+    const max = Math.max(p.rateP, p.rateN, 0.01) * 1.25;
+    rows.forEach(([label, r, nn], i) => {
+      const y = 50 + i * 46;
+      const se = Math.sqrt(r * (1 - r) / nn) * 1.96;
+      b += `<text x="${L - 10}" y="${y + 18}" font-size="12.5" text-anchor="end" fill="${C.ink}">${label}</text>`;
+      b += `<rect x="${L}" y="${y}" width="${(r / max) * barW}" height="26" fill="${i ? C.draw : C.win}"/>`;
+      b += `<line x1="${L + ((r - se) / max) * barW}" x2="${L + ((r + se) / max) * barW}" y1="${y + 13}" y2="${y + 13}" stroke="${C.ink}" stroke-width="2"/>`;
+      b += `<text x="${L + (r / max) * barW + 12}" y="${y + 18}" font-size="12" fill="${C.ink}">${(r * 100).toFixed(1)}% de ${nn}</text>`;
+    });
+    const verdict = p.pValue < 0.05 ? `Sí: ${p.lift}× más errores (p = ${p.pValue}).` : `Todavía no es significativo (p = ${p.pValue}; hace falta p < 0,05).`;
+    b += `<text x="0" y="160" font-size="13" font-weight="650" fill="${C.ink}">${esc(verdict)}</text>`;
+    b += `<text x="0" y="182" font-size="11.5" fill="${C.ink}">Error del rival: la evaluación de La Cabra sube 60 cp o más entre una jugada suya y la siguiente. Test z de dos proporciones, una cola; barras con IC 95%.</text>`;
+  } else b += `<text x="0" y="60" font-size="13" fill="${C.ink}">Juntando datos: hacen falta al menos 10 jugadas de cada tipo.</text>`;
+  fs.writeFileSync('docs/img/pressure.svg', svg(W, H, b, 'Efecto de la Presión'));
+}
 console.log('Gráficos actualizados en docs/img/.');

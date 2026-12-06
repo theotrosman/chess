@@ -16,6 +16,18 @@ const learned = await Promise.race([loadGlobal(), new Promise((r) => setTimeout(
 if (learned.params) setParams(learned.params);
 renderGlobal(learned.arena);
 
+function pressureLine(st) {
+  const p = st.pressure;
+  if (!p || p.rateP == null) return '<p class="fine" style="margin:4px 0 0">Presión: juntando datos para saber si provoca errores.</p>';
+  const ok = p.pValue < 0.05;
+  return `<p class="fine" style="margin:4px 0 0">Presión: el rival se equivoca en el <b>${(p.rateP * 100).toFixed(1)}%</b> de las jugadas de presión contra el ${(p.rateN * 100).toFixed(1)}% de las normales (${ok ? `<b style="color:var(--pos)">significativo, p = ${p.pValue}</b>` : `p = ${p.pValue}, todavía no significativo`}).</p>`;
+}
+function colorLine(st) {
+  const c = st.byColor;
+  if (!c || !c.w.n || !c.b.n) return '';
+  return `<p class="fine" style="margin:2px 0 0">Con blancas puntúa ${Math.round((c.w.points / c.w.n) * 100)}% (${c.w.n}) · con negras ${Math.round((c.b.points / c.b.n) * 100)}% (${c.b.n}).</p>`;
+}
+
 // Arena global: lo que juega GitHub Actions todas las horas.
 function renderGlobal(a) {
   const el = document.getElementById('global');
@@ -42,6 +54,7 @@ function renderGlobal(a) {
   const winrate = st.games ? Math.round(((st.cabraWins + st.draws / 2) / st.games) * 100) : null;
   el.innerHTML = `<div class="ver"><b>La Cabra v${(a.version ?? 0.43).toFixed(2)}</b> · motor ${a.core}` +
     `${a.elo ? ` · <b>Elo ${a.elo.value} ± ${a.elo.ci}</b>` : ''}${winrate != null ? ` · puntúa ${winrate}% en ${st.games} partidas (${st.cabraWins} ganadas, ${st.draws} tablas, ${st.cabraLosses} perdidas)` : ''}</div>` +
+    pressureLine(st) + colorLine(st) +
     `<p class="fine" style="margin:4px 0 8px">Actualizado ${when}${st.web ? ` · ${st.web} partidas aportadas desde navegadores` : ''}</p>` +
     `<table class="mtable standings"><thead><tr><th>Rival</th><th>Partidas</th><th title="La Cabra ganó · tablas · perdió">G · T · P</th><th>La Cabra</th><th></th></tr></thead><tbody>${rows}</tbody></table>` +
     (hist ? `<h3 style="margin-top:12px">Lo que absorbió</h3><ul class="games">${hist}</ul>` : '') +

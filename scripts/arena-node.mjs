@@ -127,6 +127,10 @@ async function playGame(line, cabraColor) {
   let quiet = 0;
   let brilliants = 0;
   let pressureMoves = 0;
+  // ¿La Presión provoca errores? Tras cada jugada de La Cabra miramos cuánto cambió su evaluación
+  // en su jugada siguiente: si subió 60 cp o más, el rival se equivocó.
+  const probe = { pN: 0, pErr: 0, nN: 0, nErr: 0 };
+  let prev = null; // { eval, pressure }
   let reason = '';
   let res = null;
   while (!game.isGameOver()) {
@@ -137,7 +141,13 @@ async function playGame(line, cabraColor) {
       cabraAvg = cabraAvg * 0.8 + (Date.now() - t0) * 0.2;
       uci = d.move;
       if (d.tag === '!!') brilliants++;
-      if (d.chosen?.pres >= 0.4) pressureMoves++;
+      const pressured = (d.chosen?.pres ?? 0) >= 0.4;
+      if (pressured) pressureMoves++;
+      if (prev && d.eval != null && Math.abs(d.eval) < 1500 && Math.abs(prev.eval) < 1500) {
+        const err = d.eval - prev.eval >= 60;
+        if (prev.pressure) { probe.pN++; if (err) probe.pErr++; } else { probe.nN++; if (err) probe.nErr++; }
+      }
+      prev = d.eval != null ? { eval: d.eval, pressure: pressured } : null;
       const e = d.eval ?? 0;
       streak = Math.abs(e) >= 1500 ? (Math.sign(e) === Math.sign(streak) || !streak ? streak + Math.sign(e) : Math.sign(e)) : 0;
       quiet = game.history().length >= 80 && Math.abs(e) <= 15 ? quiet + 1 : 0;
@@ -165,7 +175,7 @@ async function playGame(line, cabraColor) {
   const reached = openings.identify(game).opening?.name || line.name;
   return {
     date: new Date().toISOString(), white, black, cabraColor, result: res, reason, plies: game.history().length,
-    opening: reached, brilliants, pressureMoves, cabraMs: Math.round(cabraAvg), pgn: game.pgn(),
+    opening: reached, brilliants, pressureMoves, probe, cabraMs: Math.round(cabraAvg), pgn: game.pgn(),
   };
 }
 

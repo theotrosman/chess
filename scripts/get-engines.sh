@@ -33,6 +33,21 @@ fetch_bin sf16 "$GH/official-stockfish/Stockfish/releases/download/sf_16/stockfi
 fetch_bin viridithas "$GH/cosmobobak/viridithas/releases/download/v20.0.0/viridithas-20-linux-x86-64-v3"
 fetch_bin turbulence "$GH/ksw0518/Turbulence_v4/releases/download/v0.0.8-release/Turbulence-0.0.8-linux-x86-64-v3"
 
+# Motores que sólo publican versión para Windows: se compilan desde el código fuente.
+build_src() { # id repo tag comando ruta-del-binario
+  local id=$1 repo=$2 tag=$3 cmd=$4 bin=$5 tmp
+  [ -x "$id" ] && return 0
+  tmp=$(mktemp -d)
+  if git clone -q --depth 1 --branch "$tag" "$repo" "$tmp/src" && (cd "$tmp/src" && timeout 600 bash -c "$cmd" > /dev/null 2>&1); then
+    [ -f "$tmp/src/$bin" ] && cp "$tmp/src/$bin" "$id" && chmod +x "$id"
+  else
+    echo "no se pudo compilar $id"
+  fi
+  rm -rf "$tmp"
+}
+build_src berserk https://github.com/jhonnold/berserk 14 "make -C src build -j4" src/berserk
+build_src obsidian https://github.com/gab8192/Obsidian v16.0 "make nopgo -j4" Obsidian
+
 # Comprobamos que cada motor responda al protocolo UCI.
 for e in *; do
   if printf 'uci\nquit\n' | timeout 20 "./$e" 2>/dev/null | grep -q uciok; then echo "ok: $e"; else echo "no responde: $e"; rm -f "$e"; fi

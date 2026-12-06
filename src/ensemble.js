@@ -236,7 +236,7 @@ export class Ensemble {
     const deep = cands.slice(0, 4).map((c) => c.move);
     this.emit({ type: 'phase', agent: 'prof', text: `Verificando ${deep.length} candidatas en profundidad` });
     // Presión: mientras el Profeta verifica, otro motor imagina la partida desde cada candidata.
-    const imagP = this.imagine(fen, cands.slice(0, 3).map((c) => c.move), budget.ms);
+    const imagP = this.imagine(fen, cands.slice(0, 4).map((c) => c.move), budget.ms);
     const prof = budget.ms > 0
       ? await this.engine.analyze(fen, {
         multipv: deep.length,
@@ -482,7 +482,9 @@ export class Ensemble {
   async imagine(fen, moves, budgetMs) {
     const eng = this.imagination;
     if (!eng || budgetMs < 600 || !moves.length) return {};
-    const per = Math.max(60, Math.round((budgetMs * 0.55) / (moves.length * 3)));
+    // Cuantas más partidas imaginadas, mejor la estimación: entre 2 y 6 por candidata según el tiempo.
+    const playouts = Math.max(2, Math.min(6, Math.round(budgetMs / 700)));
+    const per = Math.max(50, Math.round((budgetMs * 0.6) / (moves.length * (2 + playouts))));
     const out = {};
     for (const mv of moves) {
       const after = new Chess(fen);
@@ -499,7 +501,7 @@ export class Ensemble {
       let sum = 0;
       let n = 0;
       let errs = 0;
-      for (let k = 0; k < 2 && ls.length > 1; k++) {
+      for (let k = 0; k < playouts && ls.length > 1; k++) {
         const pick = ls[Math.random() < 0.6 ? 0 : 1 + Math.floor(Math.random() * (ls.length - 1))];
         if (pick !== ls[0] && s1 - pick.score > 60) errs++;
         const c2 = new Chess(after.fen());

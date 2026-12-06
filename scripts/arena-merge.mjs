@@ -36,6 +36,20 @@ function addGame(id, g, source) {
   if (g.result === 'cabra') st.cabraWins++; else if (g.result === 'draw') st.draws++; else st.cabraLosses++;
   if (g.result !== 'draw') st.decisive++;
   if (source === 'web') st.web++;
+  // Rendimiento por color.
+  st.byColor ||= { w: { n: 0, points: 0 }, b: { n: 0, points: 0 } };
+  if (g.cabraColor) {
+    const bc = st.byColor[g.cabraColor];
+    bc.n++;
+    bc.points += g.result === 'cabra' ? 1 : g.result === 'draw' ? 0.5 : 0;
+  }
+  // Largo de las partidas (en jugadas completas), por tramos de 20.
+  st.lengths ||= {};
+  const bucket = Math.min(100, Math.floor((g.plies || 0) / 40) * 20);
+  st.lengths[bucket] = (st.lengths[bucket] || 0) + 1;
+  // ¿La Presión provoca errores?
+  st.pressure ||= { pN: 0, pErr: 0, nN: 0, nErr: 0 };
+  if (g.probe) for (const k of ['pN', 'pErr', 'nN', 'nErr']) st.pressure[k] += g.probe[k] || 0;
   const fam = (g.opening || 'Desconocida').split(':')[0].trim();
   const o = (st.openings[fam] ||= { n: 0, points: 0, score: 0 });
   o.n++;
@@ -122,6 +136,25 @@ if (n) {
   arena.elo = { value: Math.round(elo), ci: Math.round(ci), games: n, anchors: ANCHORS };
   arena.eloHistory.push({ date: new Date().toISOString(), value: Math.round(elo), games: n });
   arena.eloHistory = arena.eloHistory.slice(-300);
+}
+
+// 5b. Test de dos proporciones: ¿el rival se equivoca más después de una jugada de presión?
+{
+  const p = arena.stats.pressure;
+  if (p && p.pN >= 10 && p.nN >= 10) {
+    const p1 = p.pErr / p.pN;
+    const p2 = p.nErr / p.nN;
+    const pool = (p.pErr + p.nErr) / (p.pN + p.nN);
+    const se = Math.sqrt(pool * (1 - pool) * (1 / p.pN + 1 / p.nN));
+    const z = se ? (p1 - p2) / se : 0;
+    // p-valor de una cola con la aproximación de Abramowitz y Stegun.
+    const phi = (x) => { const t = 1 / (1 + 0.2316419 * Math.abs(x)); const d = 0.3989423 * Math.exp(-x * x / 2); const q = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return x > 0 ? 1 - q : q; };
+    p.rateP = +p1.toFixed(4);
+    p.rateN = +p2.toFixed(4);
+    p.lift = p2 ? +(p1 / p2).toFixed(2) : null;
+    p.z = +z.toFixed(2);
+    p.pValue = +(1 - phi(z)).toFixed(4);
+  }
 }
 
 // 6. Versión: cada cosa que absorbe o aprende la hace subir.

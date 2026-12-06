@@ -25,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        rival: [sf19, sf18, sf171, sf16, stormphrax, koivisto, halogen, viridithas, turbulence, cloud, cdb, tb, mutant]
+        rival: [sf19, sf18, sf171, sf16, stormphrax, koivisto, halogen, viridithas, turbulence, berserk, obsidian, cloud, cdb, tb, mutant]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -35,7 +35,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: engines
-          key: engines-v2-${{ hashFiles('scripts/get-engines.sh') }}
+          key: engines-v3-${{ hashFiles('scripts/get-engines.sh') }}
       - name: Bajar motores
         run: bash scripts/get-engines.sh
       - name: Jugar
