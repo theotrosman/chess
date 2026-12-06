@@ -496,3 +496,9 @@ button.primary, .actions > button.primary { background: var(--accent); color: va
 .c-loss { color: var(--neg); }
 th.c-win, th.c-loss { font-weight: 650; }
 .rival-select { background: var(--raise); color: var(--ink); border: 0; border-radius: 8px; padding: 0 8px; height: 40px; max-width: 170px; font-weight: 600; }
+
+/* Íconos centrados: los botones de ícono no llevan el relleno de los botones con texto. */
+.actions > button.icon-btn, .icon-row > button.icon-btn, summary.icon-btn { padding: 0; display: inline-grid; place-items: center; }
+.icon-btn svg, .nav button svg { display: block; margin: 0 auto; }
+.icon-text { justify-content: center; }
+.icon-text svg { display: block; flex: none; }
