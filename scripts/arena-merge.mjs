@@ -175,7 +175,7 @@ try {
   const a0 = ch.indexOf('<!-- auto:inicio -->');
   const a1 = ch.indexOf('<!-- auto:fin -->');
   if (a0 >= 0 && a1 > a0) {
-    const items = arena.history.filter((h) => h.version != null).map((h) => `- **v${h.version.toFixed(2)}** (${h.date.slice(0, 10)}): ${h.text}`);
+    const items = arena.history.filter((h) => h.version != null && !h.manual).map((h) => `- **v${h.version.toFixed(2)}** (${h.date.slice(0, 10)}): ${h.text}`);
     const body = items.length ? items.join('\n') : '- Todavía nada: ningún rival le sacó ventaja suficiente ni el mutante la mejoró.';
     const stamp = `_Actualizado ${arena.updated.slice(0, 16).replace('T', ' ')} UTC · ${arena.totalGames} partidas · Elo ${arena.elo ? `${arena.elo.value} ± ${arena.elo.ci}` : '—'}_`;
     fs.writeFileSync('CHANGELOG.md', `${ch.slice(0, a0 + 20)}\n${stamp}\n\n${body}\n${ch.slice(a1)}`);
