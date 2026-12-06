@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aprender · Ensemble</title>
+  <meta name="description" content="Cómo piensa Ensemble, la estadística detrás del ajedrez, principios de juego, cómo jugarle al bot y bibliografía.">
+  <link rel="icon" href="vendor/pieces/bN.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./"><img src="vendor/pieces/wN.svg" alt=""><span>Ensemble</span></a>
+    <nav>
+      <a href="./">Jugar</a>
+      <a href="learn.html" aria-current="page">Aprender</a>
+    </nav>
+  </header>
+
+  <div class="doc-wrap">
+    <nav class="toc" aria-label="Contenido">
+      <h2>Contenido</h2>
+      <ol>
+        <li><a href="#bot">1. Cómo piensa Ensemble</a></li>
+        <li><a href="#estadistica">2. Estadística del ajedrez</a>
+          <ol>
+            <li><a href="#elo">Elo y Glicko</a></li>
+            <li><a href="#winprob">De centipeones a probabilidad</a></li>
+            <li><a href="#precision">Precisión</a></li>
+            <li><a href="#clasificacion">Clasificación de jugadas</a></li>
+            <li><a href="#blancas">La ventaja de las blancas</a></li>
+            <li><a href="#busqueda">Búsqueda y complejidad</a></li>
+          </ol>
+        </li>
+        <li><a href="#principios">3. Principios de ajedrez</a>
+          <ol>
+            <li><a href="#apertura">Apertura</a></li>
+            <li><a href="#mediojuego">Medio juego</a></li>
+            <li><a href="#tactica">Táctica</a></li>
+            <li><a href="#finales">Finales</a></li>
+          </ol>
+        </li>
+        <li><a href="#jugarle">4. Cómo jugarle al bot</a></li>
+        <li><a href="#exportar">5. Llevar la partida a otro analizador</a></li>
+        <li><a href="#referencias">6. Referencias</a></li>
+      </ol>
+    </nav>
+
+    <article class="doc">
+      <h1>Aprender</h1>
+      <p class="lede">Qué hace el bot por dentro, de dónde salen los números que ves en pantalla y cómo usar todo eso para jugar mejor.</p>
+
+      <h2 id="bot">1. Cómo piensa Ensemble</h2>
+      <p>Ensemble no es un motor nuevo. Es una capa de decisión sobre <b>Stockfish 17.1</b> (red neuronal NNUE, compilado a WebAssembly) que reúne seis "inteligencias". Cada una mira la posición de una forma distinta, y un árbitro combina sus opiniones.</p>
+      <table>
+        <thead><tr><th>Inteligencia</th><th>Qué mira</th></tr></thead>
+        <tbody>
+          <tr><td><b>Calculador</b></td><td>Las 4 mejores líneas del motor a la vez (MultiPV).</td></tr>
+          <tr><td><b>Profeta</b></td><td>Vuelve a buscar sólo entre las candidatas, más profundo. Únicamente las jugadas que verifica pueden ser elegidas.</td></tr>
+          <tr><td><b>Memoria</b></td><td>3.866 aperturas con nombre (ECO A00–E99) y la base de maestros de Lichess: unos 1,4 millones de partidas presenciales de jugadores de 2200 o más. Sabe qué se jugó en cada posición, con qué frecuencia y con qué resultado.</td></tr>
+          <tr><td><b>Lector</b></td><td>Tu intención. Hace una <i>jugada nula</i> ("si yo pasara, ¿qué harías?") para encontrar tus amenazas. Compara tu jugada con lo que eligieron los maestros, reconoce la apertura y su plan típico, mide la presión sobre su enroque y predice tu próxima jugada.</td></tr>
+          <tr><td><b>Atacante</b></td><td>Presión sobre tu rey, jaques y sacrificios: material entregado que no se recupera enseguida.</td></tr>
+          <tr><td><b>Estratega</b></td><td>Patrones conocidos: columnas abiertas, peones pasados, pareja de alfiles, peón aislado, enroques opuestos, rey activo en el final.</td></tr>
+        </tbody>
+      </table>
+
+      <h3>La regla del árbitro</h3>
+      <p>El árbitro parte de la evaluación verificada por el Profeta y le suma un pequeño bono por las opiniones de las demás inteligencias. Ese bono <b>sólo puede desempatar</b>: nunca se elige una jugada que esté más de 8 centipeones (0,08 peones) por debajo de la mejor. Si hay mate, juega el más rápido. Por eso el estilo (atacar, seguir la teoría, desarmar tu plan) no le cuesta fuerza.</p>
+
+      <h3>Cuánto piensa</h3>
+      <p>No hay un tiempo fijo. Primero hace un sondeo de medio segundo y después decide entre 0,9 y 9 segundos según:</p>
+      <ul>
+        <li>la diferencia entre la mejor y la segunda jugada (si están parejas, piensa más);</li>
+        <li>cuántas veces cambió la mejor jugada al aumentar la profundidad (inestabilidad);</li>
+        <li>la tensión de la posición: jaque o muchas capturas posibles;</li>
+        <li>la fase de la partida (el medio juego recibe más tiempo);</li>
+        <li>si es teoría conocida (casi no piensa) o si la partida ya está decidida (piensa menos).</li>
+      </ul>
+      <p>El motivo aparece en la pestaña <b>Pensamiento</b>.</p>
+
+      <div class="note"><b>Honestidad sobre la fuerza.</b> Ningún motor es infalible. Usamos la versión <i>lite</i> de Stockfish en un solo hilo, para que funcione en cualquier navegador sin descargar 80 MB. Es más débil que el Stockfish de escritorio, pero sigue estando muy por encima de cualquier humano: el "≈3000" del cartel es una estimación, no un rating medido. Que un humano le gane sin ayuda es, en la práctica, imposible.</div>
+
+      <h2 id="estadistica">2. Estadística del ajedrez</h2>
+
+      <h3 id="elo">Elo y Glicko</h3>
+      <p>El sistema Elo (Arpad Elo, 1960; libro de 1978) modela el resultado esperado entre dos jugadores como una curva logística de la diferencia de rating:</p>
+      <div class="formula">E<sub>A</sub> = 1 / (1 + 10<sup>(R<sub>B</sub> − R<sub>A</sub>) / 400</sup>)</div>
+      <p>Una diferencia de 200 puntos da un resultado esperado de 0,76 para el más fuerte; una de 400, de 0,91. Después de cada partida el rating se ajusta según la sorpresa:</p>
+      <div class="formula">R'<sub>A</sub> = R<sub>A</sub> + K · (S<sub>A</sub> − E<sub>A</sub>)</div>
+      <p><code>S</code> es el resultado real (1, ½ o 0) y <code>K</code> el factor de ajuste: FIDE usa 40, 20 o 10 según la experiencia y el nivel del jugador. <b>Glicko</b> (Glickman, 1999) agrega una "desviación de rating" que mide cuánta incertidumbre hay sobre el número. Glicko-2 suma además la volatilidad. Lichess usa Glicko-2.</p>
+
+      <h3 id="winprob">De centipeones a probabilidad de ganar</h3>
+      <p>Un motor evalúa en <b>centipeones</b> (cp): +100 es, más o menos, un peón de ventaja para blancas. Pero perder 100 cp no significa lo mismo con +0,2 que con +8. Por eso la barra de ventaja y la precisión trabajan con probabilidad de ganar. Usamos la curva que Lichess ajustó con millones de partidas:</p>
+      <div class="formula">P(ganar) = 1 / (1 + e<sup>−0,00368208 · cp</sup>)</div>
+      <p>Con +1,00 la probabilidad es de un 59 %; con +3,00, de un 75 %; con +5,00, de un 86 %. La barra de ventaja muestra exactamente esa probabilidad.</p>
+      <p>Hay que leer la evaluación como una predicción entre <i>motores</i>. Entre humanos la curva es mucho más plana: un +2 se pierde con frecuencia. Regan y Haworth (2011) estudiaron cómo la evaluación del motor se relaciona con el rendimiento humano y propusieron medir el nivel de un jugador por la calidad de sus jugadas ("rating intrínseco").</p>
+
+      <h3 id="precision">Precisión</h3>
+      <p>Para cada jugada se calcula cuánta probabilidad de ganar perdiste respecto de la mejor jugada (Δ, en puntos porcentuales), y se transforma con la fórmula de precisión de Lichess:</p>
+      <div class="formula">precisión = 103,1668 · e<sup>−0,04354 · Δ</sup> − 3,1669</div>
+      <p>Una jugada perfecta da 100. Perder 5 puntos de probabilidad da ~80; perder 20, ~40. La precisión de la partida es el promedio de tus jugadas, sin contar las de teoría ni las forzadas. Lichess pondera además por la volatilidad de la posición; nosotros usamos el promedio simple.</p>
+
+      <h3 id="clasificacion">Clasificación de jugadas</h3>
+      <p>Cada jugada se compara con la mejor según un segundo Stockfish independiente del bot (el <i>analista</i>), que piensa hasta ~2,6 s por posición. Los umbrales están en pérdida de probabilidad de ganar:</p>
+      <table>
+        <thead><tr><th>Sticker</th><th>Nombre</th><th>Criterio</th></tr></thead>
+        <tbody>
+          <tr><td><span class="mini k-brilliant">!!</span></td><td>Brillante</td><td>Pierde menos de 2 puntos, es un <b>sacrificio</b> (quedás abajo en material y no lo recuperás en la jugada siguiente), no quedás perdiendo y la posición no estaba ya ganada por completo (salvo sacrificios de torre o dama que mantienen la ventaja).</td></tr>
+          <tr><td><span class="mini k-great">!</span></td><td>Genial</td><td>Pierde menos de 2 puntos y la segunda mejor jugada era al menos 12 puntos peor: la única buena.</td></tr>
+          <tr><td><span class="mini k-best">★</span></td><td>Mejor</td><td>La jugada del motor o una equivalente (menos de 0,5 puntos).</td></tr>
+          <tr><td><span class="mini k-excellent">✓</span></td><td>Excelente</td><td>Menos de 2 puntos perdidos.</td></tr>
+          <tr><td><span class="mini k-good">✓</span></td><td>Buena</td><td>De 2 a 5 puntos.</td></tr>
+          <tr><td><span class="mini k-book"></span></td><td>Teoría</td><td>Está en el libro de aperturas.</td></tr>
+          <tr><td><span class="mini k-inaccuracy">?!</span></td><td>Imprecisión</td><td>De 5 a 10 puntos.</td></tr>
+          <tr><td><span class="mini k-mistake">?</span></td><td>Error</td><td>De 10 a 20 puntos.</td></tr>
+          <tr><td><span class="mini k-blunder">??</span></td><td>Error grave</td><td>Más de 20 puntos.</td></tr>
+        </tbody>
+      </table>
+      <p>Los nombres siguen la convención que popularizaron los sitios de ajedrez en línea. Los umbrales son los de "puntos esperados" que publicó chess.com. Su algoritmo exacto de "brillante" no es público; el criterio de arriba es nuestra implementación.</p>
+
+      <h3 id="blancas">La ventaja de las blancas</h3>
+      <p>En la base de maestros de Lichess (1,37 millones de partidas desde la posición inicial, consultada en diciembre de 2026), las blancas ganan el 31,5 %, el 44,6 % son tablas y las negras ganan el 23,8 %. Eso da a las blancas un <b>53,8 %</b> de los puntos. Mover primero vale, según el motor, unos +0,2 a +0,3 peones. A nivel de élite, la mayoría de las partidas terminan en tablas.</p>
+
+      <h3 id="busqueda">Búsqueda y complejidad</h3>
+      <p>Shannon (1950) estimó unas 10<sup>120</sup> partidas posibles (el "número de Shannon"), con un factor de ramificación medio de ~35 jugadas por posición. Ningún programa puede recorrer ese árbol completo. Los motores usan <b>minimax con poda alfa-beta</b>: Knuth y Moore (1975) probaron que, con un orden de jugadas perfecto, reduce los nodos de b<sup>d</sup> a cerca de b<sup>d/2</sup>, o sea que con el mismo esfuerzo se busca el doble de profundo.</p>
+      <p>Encima de eso, Stockfish suma profundización iterativa, tablas de transposición, poda de jugada nula y reducciones de jugadas tardías (LMR). Desde 2020 usa además una red <b>NNUE</b> (Nasu, 2018), una red neuronal que se actualiza de forma incremental en cada jugada y por eso se puede evaluar millones de veces por segundo en CPU. AlphaZero (Silver et al., 2018) mostró otro camino: una red mucho más grande con búsqueda Monte Carlo, aprendida sólo jugando contra sí misma. Ferreira (2013) midió cuánta fuerza aporta cada nivel extra de profundidad.</p>
+      <p>Para leer intención humana, el trabajo más cercano es <b>Maia</b> (McIlroy-Young et al., 2020): redes entrenadas para predecir la jugada que haría un humano de un nivel dado, no la mejor. El Lector de Ensemble sigue esa idea con herramientas más simples: combina la evaluación del motor, la frecuencia de cada jugada entre maestros y tus patrones recientes.</p>
+
+      <h2 id="principios">3. Principios de ajedrez</h2>
+
+      <h3 id="apertura">Apertura</h3>
+      <ul>
+        <li><b>Centro.</b> Ocupá o controlá e4, d4, e5 y d5. Las piezas centrales controlan más casillas.</li>
+        <li><b>Desarrollo.</b> Sacá caballos y alfiles antes de mover la dama; no muevas la misma pieza dos veces sin motivo.</li>
+        <li><b>Enroque temprano.</b> Pone al rey a salvo y conecta las torres.</li>
+        <li><b>No regales tiempos.</b> Cada jugada de peón innecesaria es una pieza que no se desarrolla.</li>
+        <li><b>Entendé el plan, no sólo las jugadas.</b> La pestaña Maestros muestra el plan típico de cada familia de aperturas.</li>
+      </ul>
+
+      <h3 id="mediojuego">Medio juego</h3>
+      <ul>
+        <li><b>La estructura de peones dicta el plan.</b> Atacá donde tenés más espacio; las rupturas de peón (…c5 en la Francesa, f4-f5 en la Siciliana) abren el juego donde te conviene.</li>
+        <li><b>Piezas buenas y malas.</b> Un alfil trabado detrás de sus propios peones vale menos. Un caballo en un puesto avanzado (una casilla que ningún peón rival puede atacar) vale más.</li>
+        <li><b>Columnas abiertas.</b> Las torres van a columnas abiertas o semiabiertas y buscan la séptima fila.</li>
+        <li><b>Debilidades.</b> Peones aislados, doblados o retrasados son blancos a largo plazo. Las casillas débiles son tan importantes como los peones débiles.</li>
+        <li><b>Enroques opuestos.</b> Se convierte en una carrera: el que abre antes el rey rival suele ganar.</li>
+        <li><b>Profilaxis.</b> Antes de jugar, preguntate qué quiere hacer el rival (lo mismo que hace el Lector).</li>
+      </ul>
+
+      <h3 id="tactica">Táctica</h3>
+      <table>
+        <thead><tr><th>Motivo</th><th>Idea</th></tr></thead>
+        <tbody>
+          <tr><td>Horquilla</td><td>Una pieza ataca dos a la vez; el caballo es el especialista.</td></tr>
+          <tr><td>Clavada</td><td>Una pieza no se puede mover sin exponer otra más valiosa detrás.</td></tr>
+          <tr><td>Ensartada</td><td>Clavada al revés: se ataca la pieza valiosa y, al moverse, cae la de atrás.</td></tr>
+          <tr><td>Ataque descubierto</td><td>Mover una pieza destapa el ataque de otra; si la que se mueve da jaque, es doble.</td></tr>
+          <tr><td>Desviación y atracción</td><td>Forzar a una pieza a dejar su tarea o a ir a una casilla fatal.</td></tr>
+          <tr><td>Sobrecarga</td><td>Una pieza defiende dos cosas y no puede con ambas.</td></tr>
+          <tr><td>Mate del pasillo</td><td>El rey queda encerrado por sus propios peones en la primera fila.</td></tr>
+          <tr><td>Sacrificio griego</td><td>Axh7+ seguido de Cg5+ y Dh5: el sacrificio clásico contra el enroque corto.</td></tr>
+          <tr><td>Mate de Philidor</td><td>Dama sacrificada en g1/g8 para un mate ahogado con el caballo (probalo con el enlace de abajo).</td></tr>
+        </tbody>
+      </table>
+      <p>Probalo: <a href="./?fen=6k1/5ppp/8/8/3qn3/Q7/6PP/5R1K%20b%20-%20-%200%201">el mate de Philidor contra vos</a>.</p>
+
+      <h3 id="finales">Finales</h3>
+      <ul>
+        <li><b>Activá el rey.</b> En el final es una pieza fuerte: llevalo al centro.</li>
+        <li><b>Oposición.</b> En finales de rey y peón, quien <i>no</i> tiene que mover con los reyes enfrentados suele ganar la lucha por las casillas clave.</li>
+        <li><b>Regla del cuadrado.</b> Un rey alcanza a un peón pasado si entra en el cuadrado que va del peón a su casilla de coronación.</li>
+        <li><b>Lucena y Philidor.</b> Las dos posiciones de torre y peón contra torre que conviene saber: cómo ganar construyendo un "puente" y cómo hacer tablas defendiendo desde la tercera fila.</li>
+        <li><b>Alfiles de distinto color</b> tienden a tablas aun con uno o dos peones de menos.</li>
+        <li><b>Peones pasados hay que empujarlos</b>, y al rival hay que bloquearlos con una pieza.</li>
+      </ul>
+
+      <h2 id="jugarle">4. Cómo jugarle al bot</h2>
+      <p>Seamos honestos: no le vas a ganar. Pero cada partida contra un rival perfecto es una clase si la usás bien.</p>
+      <ol>
+        <li><b>Jugá aperturas que conozcas.</b> Mientras sigas la teoría vas a ver stickers de libro y el bot no tiene ventaja. Mirá en "teoría hasta la jugada N" dónde saliste del libro y estudiá esa posición.</li>
+        <li><b>Buscá posiciones cerradas y simétricas.</b> Las posiciones tácticas y abiertas son el terreno del motor. Con cadenas de peones trabadas y piezas cambiadas, las tablas son realistas.</li>
+        <li><b>Cambiá piezas cuando estés bien.</b> Menos material es menos táctica. Un final de torres con peones simétricos es tu mejor chance de medio punto.</li>
+        <li><b>Antes de cada jugada, preguntate qué amenaza.</b> El bot ve todas tus debilidades. La mayoría de las derrotas vienen de un error grave en una posición normal, no de una genialidad del rival.</li>
+        <li><b>No mires la barra para decidir.</b> Usala después, en la revisión.</li>
+        <li><b>Usá el modo análisis para aprender, no para jugar.</b> Cuando lo activás ves la mejor jugada (flecha verde), lo que el bot cree que vas a jugar (flecha azul punteada), tu amenaza (roja) y su plan (amarilla).</li>
+        <li><b>Revisá cada partida.</b> Al terminar, recorré las jugadas con ← y →. En cada imprecisión, error o error grave, el sitio te dice cuál era la mejor. Descargá el PGN con evaluaciones y estudialo en otro analizador.</li>
+        <li><b>Medí tu progreso con la precisión, no con el resultado.</b> Pasar de 70 a 80 de precisión es una mejora enorme, aunque igual pierdas.</li>
+      </ol>
+
+      <h2 id="exportar">5. Llevar la partida a otro analizador</h2>
+      <p>El menú <b>Descargar</b> ofrece:</p>
+      <ul>
+        <li><b>PGN con evaluaciones</b>: cada jugada con <code>[%eval]</code> (el formato que leen Lichess y chess.com para dibujar la gráfica), el sticker como NAG estándar (<code>$3</code> !!, <code>$1</code> !, <code>$6</code> ?!, <code>$2</code> ?, <code>$4</code> ??) y la mejor alternativa en cada error. Incluye la apertura (ECO) y la precisión de cada bando.</li>
+        <li><b>PGN simple</b>: sólo las jugadas, para ChessBase, SCID, Arena, En Croissant o cualquier GUI.</li>
+        <li><b>Copiar PGN / Copiar FEN</b>: al portapapeles. El FEN es de la posición que estás mirando.</li>
+        <li><b>Abrir en Lichess</b>: abre el tablero de análisis de Lichess con la partida cargada.</li>
+      </ul>
+      <p>En chess.com: <i>Analizar → Cargar PGN</i> y pegá el PGN copiado.</p>
+
+      <h2 id="referencias">6. Referencias</h2>
+      <ol class="refs">
+        <li>Shannon, C. E. (1950). <i>Programming a Computer for Playing Chess</i>. Philosophical Magazine, 41(314), 256–275.</li>
+        <li>Elo, A. E. (1978). <i>The Rating of Chessplayers, Past and Present</i>. Arco.</li>
+        <li>Knuth, D. E. y Moore, R. W. (1975). <i>An Analysis of Alpha-Beta Pruning</i>. Artificial Intelligence, 6(4), 293–326.</li>
+        <li>Glickman, M. E. (1999). <i>Parameter Estimation in Large Dynamic Paired Comparison Experiments</i>. Journal of the Royal Statistical Society, Series C, 48(3), 377–394.</li>
+        <li>Regan, K. W. y Haworth, G. M. (2011). <i>Intrinsic Chess Ratings</i>. Proceedings of AAAI-11, 834–839.</li>
+        <li>Ferreira, D. R. (2013). <i>The Impact of the Search Depth on Chess Playing Strength</i>. ICGA Journal, 36(2), 67–80.</li>
+        <li>Nasu, Y. (2018). <i>Efficiently Updatable Neural-Network-based Evaluation Functions for Computer Shogi</i> (NNUE). The 28th World Computer Shogi Championship Appeal Document.</li>
+        <li>Silver, D. et al. (2018). <i>A General Reinforcement Learning Algorithm that Masters Chess, Shogi, and Go through Self-Play</i>. Science, 362(6419), 1140–1144.</li>
+        <li>McIlroy-Young, R., Sen, S., Kleinberg, J. y Anderson, A. (2020). <i>Aligning Superhuman AI with Human Behavior: Chess as a Model System</i>. Proceedings of KDD 2020, 1677–1687.</li>
+        <li>Stockfish Developers. <i>Stockfish</i>, motor de ajedrez libre (GPL-3). stockfishchess.org.</li>
+        <li>Lichess. <i>Opening explorer</i> (base de maestros) y documentación de precisión y probabilidad de ganar. lichess.org.</li>
+        <li>lichess-org/chess-openings. Base de aperturas con nombre y código ECO, dominio público (CC0).</li>
+      </ol>
+    </article>
+  </div>
+</body>
+</html>

@@ -3,11 +3,12 @@ import { AGENTS, INPUTS } from './ensemble.js';
 
 // Cuánto escucha cada inteligencia a cada rasgo.
 const RELEVANCE = {
-  calc: { material: 0.9, ataque: 0.4, defensa: 0.4, centro: 0.3, movilidad: 0.3, fase: 0.3, 'intención': 0.1, amenaza: 0.4 },
-  prof: { material: 0.7, ataque: 0.6, defensa: 0.6, centro: 0.2, movilidad: 0.2, fase: 0.3, 'intención': 0.1, amenaza: 0.5 },
-  lect: { material: 0.1, ataque: 0.2, defensa: 0.6, centro: 0.2, movilidad: 0.1, fase: 0.1, 'intención': 1, amenaza: 1 },
-  atq: { material: 0.4, ataque: 1, defensa: 0.3, centro: 0.2, movilidad: 0.4, fase: 0.6, 'intención': 0.2, amenaza: 0.2 },
-  estr: { material: 0.2, ataque: 0.1, defensa: 0.8, centro: 1, movilidad: 1, fase: 0.5, 'intención': 0.1, amenaza: 0.1 },
+  mem: { material: 0.1, ataque: 0.1, defensa: 0.1, centro: 0.4, movilidad: 0.1, fase: 0.8, memoria: 1, 'intención': 0.4, amenaza: 0.1 },
+  calc: { material: 0.9, ataque: 0.4, defensa: 0.4, centro: 0.3, movilidad: 0.3, fase: 0.3, 'intención': 0.1, amenaza: 0.4, memoria: 0.1 },
+  prof: { material: 0.7, ataque: 0.6, defensa: 0.6, centro: 0.2, movilidad: 0.2, fase: 0.3, 'intención': 0.1, amenaza: 0.5, memoria: 0.1 },
+  lect: { material: 0.1, ataque: 0.2, defensa: 0.6, centro: 0.2, movilidad: 0.1, fase: 0.1, 'intención': 1, amenaza: 1, memoria: 0.5 },
+  atq: { material: 0.4, ataque: 1, defensa: 0.3, centro: 0.2, movilidad: 0.4, fase: 0.6, 'intención': 0.2, amenaza: 0.2, memoria: 0.1 },
+  estr: { material: 0.2, ataque: 0.1, defensa: 0.8, centro: 1, movilidad: 1, fase: 0.5, 'intención': 0.1, amenaza: 0.1, memoria: 0.3 },
 };
 
 export class NetView {
@@ -60,8 +61,8 @@ export class NetView {
 
   layout() {
     const padX = 64;
-    const colX = [padX, this.w * 0.5, this.w - padX - 6];
-    const ys = (n, top = 22, bottom = 14) =>
+    const colX = [padX, this.w * 0.42, this.w - padX - 6];
+    const ys = (n, top = 10, bottom = 10) =>
       Array.from({ length: n }, (_, i) => top + ((this.h - top - bottom) * (i + 0.5)) / n);
     const iy = ys(INPUTS.length);
     const ay = ys(AGENTS.length);
@@ -163,11 +164,11 @@ export class NetView {
     // Inteligencias
     for (const a of L.agents) {
       const act = this.activity[a.id];
-      const r = 9 + act * 5 + (a.id === this.active ? Math.sin(this.t * 6) * 1.5 : 0);
+      const r = 7 + act * 5 + (a.id === this.active ? Math.sin(this.t * 6) * 1.5 : 0);
       node(ctx, a.x, a.y, r, accent, act, line);
       ctx.fillStyle = a.id === this.active ? ink : muted;
-      ctx.textAlign = 'center';
-      ctx.fillText(a.name, a.x, a.y - r - 8);
+      ctx.textAlign = 'left';
+      ctx.fillText(a.name, a.x + r + 6, a.y);
     }
     // Candidatas
     for (const o of L.outputs) {

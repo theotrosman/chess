@@ -1,8 +1,22 @@
 # Ensemble Chess
 
-Un bot de ajedrez que piensa en voz alta. Vos jugás siempre con blancas; a la derecha ves la "mente" del bot trabajando: una red de cinco inteligencias que leen la posición, leen tu intención y discuten cada jugada candidata antes de que un árbitro decida.
+Un bot de ajedrez que piensa en voz alta. Vos jugás siempre con blancas; a la derecha ves la "mente" del bot trabajando en vivo: seis inteligencias que leen la posición, consultan partidas de maestros y leen tu intención, y un árbitro que decide.
 
-Todo corre en el navegador (Stockfish 17.1 compilado a WebAssembly), sin servidor.
+Todo corre en el navegador (Stockfish 17.1 compilado a WebAssembly), sin servidor propio.
+
+## Qué tiene
+
+- **Bot de máxima fuerza.** Stockfish 17.1 NNUE más un árbitro que nunca elige una jugada que la búsqueda profunda considere más de 0,08 peones peor que la mejor. Decide solo cuánto pensar (0,9 a 9 s) según qué tan complicada es la posición.
+- **Barra de ventaja y clasificación de jugadas.** Un segundo Stockfish, independiente del bot, evalúa cada posición. Cada jugada recibe su sticker: brillante !!, genial !, mejor ★, excelente, buena, teoría, imprecisión ?!, error ? o error grave ??. También hay precisión por jugador, gráfica de evaluación y una revisión al final de la partida.
+- **Conocimiento cargado:**
+  - 3.866 aperturas con nombre (ECO) y su libro de jugadas.
+  - La base de maestros de Lichess (≈1,4 M de partidas OTB, consultada en vivo).
+  - Planes típicos de unas 30 familias de aperturas.
+  - Detectores de patrones: enroques opuestos, peón aislado, pareja de alfiles, peones pasados, columnas abiertas, finales.
+- **Lector de intención.** Compara tus jugadas con la teoría y con lo que jugaron los maestros, busca tus amenazas con una jugada nula y predice tu próxima jugada.
+- **Modo partida / modo análisis.** En el modo partida no te sugiere jugadas. El modo análisis muestra la mejor jugada (flecha verde), lo que el bot espera que juegues (azul), tu amenaza (roja), su plan (amarilla), las líneas del motor y las jugadas de los maestros.
+- **Exportar:** PGN con `[%eval]`, NAGs y comentarios (Lichess, chess.com, ChessBase, SCID, En Croissant), PGN simple, FEN y "Abrir en Lichess".
+- **Página Aprender** ([learn.html](learn.html)): cómo piensa el bot, Elo y Glicko, de centipeones a probabilidad, la fórmula de precisión, los criterios de clasificación, búsqueda alfa-beta y NNUE, principios de apertura, medio juego, táctica y finales, cómo jugarle al bot y bibliografía (Shannon, Elo, Knuth y Moore, Glickman, Regan y Haworth, Nasu, AlphaZero, Maia…).
 
 ## Cómo jugar
 
@@ -10,43 +24,45 @@ Todo corre en el navegador (Stockfish 17.1 compilado a WebAssembly), sin servido
 python3 -m http.server 8000
 ```
 
-Abrí <http://localhost:8000>. Hace falta un servidor porque el motor corre en un Web Worker, y eso no funciona abriendo el archivo directamente (`file://`). Sirve también GitHub Pages.
+Abrí <http://localhost:8000>. Hace falta un servidor porque los motores corren en Web Workers. Sirve también GitHub Pages.
 
-- Click o arrastre para mover. El selector **Pensar** fija cuánto tiempo piensa el bot por jugada.
-- `?fen=<FEN>` arranca desde cualquier posición. Si les toca a las negras, el bot mueve primero. Por ejemplo, el mate de Philidor: [`?fen=6k1/5ppp/8/8/3qn3/Q7/6PP/5R1K b - - 0 1`](http://localhost:8000/?fen=6k1/5ppp/8/8/3qn3/Q7/6PP/5R1K%20b%20-%20-%200%201)
+- Click o arrastre para mover. ← → para recorrer la partida; click en una jugada o en la gráfica para ir a esa posición.
+- `?fen=<FEN>` arranca desde cualquier posición (si mueven negras, el bot juega primero). Ejemplo, el mate de Philidor: [`?fen=6k1/5ppp/8/8/3qn3/Q7/6PP/5R1K b - - 0 1`](http://localhost:8000/?fen=6k1/5ppp/8/8/3qn3/Q7/6PP/5R1K%20b%20-%20-%200%201)
 
 ## El ensemble
 
 | Inteligencia | Qué hace |
 |---|---|
-| **Calculador** | Stockfish 17.1 NNUE con MultiPV 5: las cinco mejores líneas. |
-| **Lector** | Lee tu intención. Hace una *jugada nula* ("si yo pasara, ¿qué harías?") para encontrar tu amenaza. Mira hacia qué flanco jugás, si avanzás peones contra mi rey, si cambiás piezas y cuánta presión ponés sobre mi enroque. Mientras pensás, analiza la posición desde tu lado y predice tu próxima jugada (flecha azul punteada); después lleva la cuenta de cuánto acierta. |
-| **Profeta** | Relee más hondo las cuatro mejores candidatas (`searchmoves`), para no caer en lo que se ve a poca profundidad. |
-| **Atacante** | Mide la presión sobre tu rey al final de la línea, los jaques y los sacrificios: material que entrego y no recupero enseguida. |
-| **Estratega** | Centro, movilidad y seguridad de mi rey. |
-| **Árbitro** | Parte de la evaluación del motor y suma el bono de las otras inteligencias. Solo puede elegir entre jugadas que están a menos de 25 centipeones de la mejor (65 si es un sacrificio sano), así que el estilo nunca regala la partida. Cuando hay mate, va por el más rápido. |
-
-La jugada se anota **!!** cuando es un sacrificio que el motor considera tan bueno como la mejor línea, y **!** cuando es la única que sostiene la posición.
-
-En el panel:
-
-- **La red:** a la izquierda, los rasgos de la posición; en el medio, las cinco inteligencias; a la derecha, las candidatas. El grosor y el color de cada arista indican cuánto pesa y en qué sentido (verde a favor, rojo en contra).
-- **Leyendo adelante:** las líneas que el motor está calculando en ese momento.
-- **Tu intención:** el plan que el Lector cree que tenés, tu amenaza (flecha roja) y la predicción de tu jugada.
-- **Candidatas:** la opinión de cada inteligencia y el bono final.
+| **Calculador** | Stockfish con MultiPV 4: las mejores líneas. |
+| **Profeta** | Verifica en profundidad las candidatas (`searchmoves`). Sólo las verificadas pueden ser elegidas. |
+| **Memoria** | Libro de aperturas y partidas de maestros. Propone jugadas teóricas aunque el motor no las haya listado. |
+| **Lector** | Tu intención: amenazas (jugada nula), plan típico de tu apertura, comparación con maestros, presión sobre el enroque y predicción de tu jugada. |
+| **Atacante** | Presión sobre tu rey, jaques y sacrificios. |
+| **Estratega** | Centro, movilidad, seguridad y patrones (columnas abiertas, peones pasados, pareja de alfiles, rey activo). |
+| **Árbitro** | Evaluación verificada más el bono de las otras inteligencias. El bono sólo desempata dentro de 8 centipeones de la mejor jugada. |
 
 ## Estructura
 
 ```
-index.html, style.css
-src/app.js        tablero, turnos y panel
-src/ensemble.js   las inteligencias, el lector de intención y el árbitro
-src/engine.js     cliente UCI para Stockfish en un Web Worker
-src/features.js   rasgos de la posición (presión sobre el rey, centro, movilidad, material)
-src/network.js    dibujo animado de la red
-vendor/           chess.js 1.4.0 (BSD-2) y Stockfish 17.1 lite single-thread (GPL-3)
+index.html, learn.html, style.css
+src/app.js            tablero, turnos, paneles, revisión y descargas
+src/ensemble.js       las seis inteligencias, el lector de intención y el árbitro
+src/analyst.js        segundo motor: barra, clasificación de jugadas y precisión
+src/knowledge.js      planes de aperturas y detectores de patrones
+src/openings.js       libro de aperturas (se indexa en un worker)
+src/explorer.js       cliente del explorador de maestros de Lichess
+src/engine.js         cliente UCI para Stockfish en un Web Worker
+src/features.js       rasgos de la posición
+src/network.js        dibujo animado de la red
+src/export.js         PGN, FEN y enlace a Lichess
+data/openings.tsv     lichess-org/chess-openings (CC0)
+vendor/               chess.js 1.4.0 (BSD-2), Stockfish 17.1 lite (GPL-3), piezas cburnett (GPLv2+)
 ```
 
-## Licencia
+## Privacidad
 
-GPL-3.0, porque incluye Stockfish. chess.js mantiene su licencia BSD (`vendor/chess.js.LICENSE`).
+Las posiciones de la partida (FEN) se envían a `explorer.lichess.ovh` para consultar las partidas de maestros. No se envía nada más. Sin conexión, el bot sigue jugando sin esa memoria.
+
+## Licencias
+
+El proyecto es GPL-3.0, porque incluye Stockfish. Las piezas son el set cburnett de Colin M. L. Burnett (GPLv2+). chess.js es BSD-2 (`vendor/chess.js.LICENSE`) y la base de aperturas es CC0 (`data/OPENINGS-LICENSE.txt`).

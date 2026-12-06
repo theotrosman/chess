@@ -1,0 +1,2 @@
+Piezas "cburnett" de Colin M. L. Burnett (https://en.wikipedia.org/wiki/User:Cburnett),
+tomadas de lichess-org/lila (public/piece/cburnett). Licencia: GPLv2 o posterior.
