@@ -25,7 +25,7 @@ loop() {
     echo "$(date '+%F %T') [$slot] La Cabra contra $rival" >> "$LOG"
     # La última versión de La Cabra (absorbidos y parámetros), desde la web publicada.
     mkdir -p "$DIR/data"
-    for f in arena.json params.json; do curl -fsSL "https://theotrosman.github.io/chess/data/$f" -o "$DIR/data/$f.tmp" && mv "$DIR/data/$f.tmp" "$DIR/data/$f"; done
+    for f in arena.json params.json errors.json tuning.json; do curl -fsSL "https://theotrosman.github.io/chess/data/$f" -o "$DIR/data/$f.tmp" && mv "$DIR/data/$f.tmp" "$DIR/data/$f"; done
     nice -n 15 "$NODE" scripts/arena-node.mjs --rival "$rival" --minutes 30 --engines "$DIR" --data "$DIR/data" --post \
       --out "results-local/$slot-$rival.json" >> "$LOG" 2>&1
     i=$((i + PARALLEL))

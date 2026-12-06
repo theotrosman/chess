@@ -9,6 +9,7 @@ import { buildIndex } from '../src/openings-index.js';
 import { Explorer } from '../src/explorer.js';
 import { consult } from '../src/oracles.js';
 import { RIVALS } from './rivals.mjs';
+import { mutate } from './tuning.mjs';
 
 const arg = (k, d) => {
   const i = process.argv.indexOf(`--${k}`);
@@ -27,6 +28,7 @@ const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8'))
 const dataDir = arg('data', 'data');
 const arena = readJson(`${dataDir}/arena.json`, {});
 const baseParams = readJson(`${dataDir}/params.json`, {});
+globalThis.CABRA_ERRORS = readJson(`${dataDir}/errors.json`, {}); // lo que aprendió de sus derrotas
 const coreId = arena.core || 'sf19';
 globalThis.CABRA_GLOBAL = arena; // absorbidos (nube, ChessDB, tablas…) también votan acá
 
@@ -73,7 +75,9 @@ if (rival.kind === 'api') rivalEngine = nativeEngine(rival.fallback);
 if (rival.kind === 'mutant') {
   rivalEngine = nativeEngine(coreBin);
   mutant = new Ensemble(rivalEngine, { openings, explorer, imagination: nativeEngine(coreBin), stats: arena.stats }, () => {});
-  mutant.params = mutate(cabra.params);
+  // El candidato que está probando el ajuste bayesiano (data/tuning.json); si no hay, uno al azar.
+  const tuning = readJson(`${dataDir}/tuning.json`, {});
+  mutant.params = tuning.candidate ? mergeParams(tuning.candidate) : mutate(cabra.params);
   result.params = mutant.params;
 }
 if (!rivalEngine) {
@@ -82,22 +86,6 @@ if (!rivalEngine) {
   process.exit(0);
 }
 
-// Cambia uno o dos parámetros entre ×0,6 y ×1,6, sin pasarse de los topes de seguridad.
-function mutate(p) {
-  const m = structuredClone(p);
-  const keys = ['margin', 'ambMargin', 'sacMargin', 'ambitionMinW', 'repetition', 'w.atq', 'w.estr', 'w.lect', 'w.mem', 'w.sac', 'w.orac', 'w.amb'];
-  const n = 1 + Math.floor(Math.random() * 2);
-  for (let i = 0; i < n; i++) {
-    const k = keys[Math.floor(Math.random() * keys.length)];
-    const f = 0.6 + Math.random();
-    if (k.startsWith('w.')) m.w[k.slice(2)] = +(m.w[k.slice(2)] * f).toFixed(2);
-    else m[k] = +(m[k] * f).toFixed(1);
-  }
-  m.margin = Math.min(12, m.margin);
-  m.ambMargin = Math.min(25, Math.max(m.margin, m.ambMargin));
-  m.sacMargin = Math.min(25, Math.max(m.margin, m.sacMargin));
-  return m;
-}
 
 async function rivalMove(game) {
   const fen = game.fen();
@@ -116,6 +104,7 @@ async function playGame(line, cabraColor) {
   await cabraEngine.newGame();
   await rivalEngine.newGame();
   let brilliants = 0;
+  const evals = []; // evaluación de La Cabra (su punto de vista) en cada jugada suya
   let pressureMoves = 0;
   // ¿La Presión provoca errores? Tras cada jugada de La Cabra miramos cuánto cambió su evaluación
   // en su jugada siguiente: si subió 60 cp o más, el rival se equivocó.
@@ -138,7 +127,8 @@ async function playGame(line, cabraColor) {
         if (prev.pressure) { probe.pN++; if (err) probe.pErr++; } else { probe.nN++; if (err) probe.nErr++; }
       }
       prev = d.eval != null ? { eval: d.eval, pressure: pressured } : null;
-      const e = d.eval ?? 0;
+      // Evaluación de La Cabra en cada jugada suya (para encontrar después dónde se le escapó).
+      evals.push(d.eval == null ? null : Math.max(-3000, Math.min(3000, d.eval)));
     } else {
       uci = await rivalMove(game);
     }
@@ -161,7 +151,7 @@ async function playGame(line, cabraColor) {
   const reached = openings.identify(game).opening?.name || line.name;
   return {
     date: new Date().toISOString(), white, black, cabraColor, result: res, reason, plies: game.history().length,
-    opening: reached, brilliants, pressureMoves, probe, cabraMs: Math.round(cabraAvg), pgn: game.pgn(),
+    opening: reached, brilliants, pressureMoves, probe, evals, startPly: line.moves.length, cabraMs: Math.round(cabraAvg), pgn: game.pgn(),
   };
 }
 
@@ -178,7 +168,7 @@ while (Date.now() < deadline - 10 * 60000) {
     if (post) {
       const moves = new Chess();
       moves.loadPgn(g.pgn);
-      const payload = { v: 1, game: { rival: rivalId, source: 'local', cabraColor: g.cabraColor, result: g.result, reason: g.reason, opening: g.opening, brilliants: g.brilliants, probe: g.probe, moves: moves.history({ verbose: true }).map((m) => m.lan).join(' '), date: g.date } };
+      const payload = { v: 1, game: { rival: rivalId, source: 'local', cabraColor: g.cabraColor, result: g.result, reason: g.reason, opening: g.opening, brilliants: g.brilliants, probe: g.probe, evals: g.evals, moves: moves.history({ verbose: true }).map((m) => m.lan).join(' '), date: g.date } };
       await fetch(CHANNEL, { method: 'POST', body: JSON.stringify(payload) }).catch(() => {});
     }
     console.log(`${g.white} – ${g.black}: ${g.result} (${g.reason}, ${g.plies} medias jugadas, ${g.opening})`);

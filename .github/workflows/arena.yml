@@ -62,10 +62,17 @@ jobs:
         with:
           path: results
           pattern: arena-*
+      - name: Motores (para estudiar las derrotas)
+        uses: actions/cache@v4
+        with:
+          path: engines
+          key: engines-v3-${{ hashFiles('scripts/get-engines.sh') }}
+      - name: Bajar motores si faltan
+        run: bash scripts/get-engines.sh
       - name: Pruebas (sacrificios y corte de repeticiones)
         run: |
           node scripts/test-sacrifices.mjs
-          node scripts/test-repetition.mjs
+          node scripts/test-repetition.mjs engines/sf19
       - name: Juntar, absorber y guardar en el repo
         run: |
           git config user.name "la-cabra-arena"

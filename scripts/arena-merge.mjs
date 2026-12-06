@@ -4,6 +4,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { RIVALS } from './rivals.mjs';
 import { validateWebGames } from './web-games.mjs';
+import { sprt, propose } from './tuning.mjs';
+import { mergeParams } from '../src/ensemble.js';
 
 const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
 const arena = readJson('data/arena.json', {});
@@ -60,6 +62,10 @@ function addGame(id, g, source) {
   newGames++;
 }
 
+// Ajuste de parámetros (SPRT + bayesiano): el candidato en prueba y lo ya probado.
+const tuning = readJson('data/tuning.json', {});
+tuning.w ??= 0; tuning.d ??= 0; tuning.l ??= 0; tuning.history ||= [];
+
 // 1. Resultados de GitHub Actions.
 const dir = process.argv[2] || 'results';
 const files = fs.existsSync(dir) ? fs.readdirSync(dir, { recursive: true }).filter((f) => String(f).endsWith('.json')) : [];
@@ -67,18 +73,44 @@ for (const f of files) {
   const r = readJson(path.join(dir, String(f)), null);
   if (!r?.rival || !RIVALS[r.rival]) continue;
   if (r.rival === 'mutant') {
-    let rw = 0, rd = 0, rl = 0;
-    for (const g of r.games) { if (g.result === 'rival') rw++; else if (g.result === 'draw') rd++; else rl++; addGame('mutant', g, 'actions'); }
-    const n = rw + rd + rl;
-    if (n >= 6 && rw - rl >= 2 && r.params) {
-      params = r.params;
-      events.push({ text: `Autoajuste: el mutante ganó ${rw}-${rl} (${rd} tablas); La Cabra adopta sus parámetros.`, bump: 0.01 });
-    } else if (n) {
-      arena.history.unshift({ date: new Date().toISOString(), text: `Autoajuste: el mutante no la mejoró (${rw}-${rl}, ${rd} tablas).` });
+    // Autoajuste con SPRT: el candidato acumula partidas a lo largo de muchas corridas.
+    const same = (a, b) => JSON.stringify(mergeParams(a || {})) === JSON.stringify(mergeParams(b || {}));
+    if (!tuning.candidate && r.params) tuning.candidate = r.params;
+    for (const g of r.games) {
+      addGame('mutant', g, 'actions');
+      if (!r.params || !same(r.params, tuning.candidate)) continue; // de un candidato anterior
+      if (g.result === 'rival') tuning.w++; else if (g.result === 'draw') tuning.d++; else tuning.l++;
     }
     continue;
   }
   for (const g of r.games) addGame(r.rival, g, 'actions');
+}
+
+// 1b. ¿El candidato es mejor? SPRT con H0: +0 Elo contra H1: +10 Elo (errores del 5 %).
+{
+  const base = mergeParams(params);
+  const t = sprt({ wins: tuning.w, draws: tuning.d, losses: tuning.l }, 0, 10);
+  tuning.sprt = t;
+  const n = tuning.w + tuning.d + tuning.l;
+  const score = n ? (tuning.w + tuning.d / 2) / n : 0.5;
+  const finish = (verdict) => {
+    tuning.history.push({ params: tuning.candidate, n, score: +score.toFixed(3), llr: t.llr, verdict, date: new Date().toISOString() });
+    tuning.history = tuning.history.slice(-200);
+    const next = propose(verdict === 'acepta' ? mergeParams(tuning.candidate) : base, tuning.history);
+    tuning.candidate = next.params;
+    tuning.proposal = { mean: next.mean, std: next.std, ucb: next.ucb };
+    tuning.w = 0; tuning.d = 0; tuning.l = 0;
+  };
+  if (tuning.candidate && t.verdict === 'acepta') {
+    params = tuning.candidate;
+    events.push({ text: `Autoajuste: SPRT aceptó al candidato (${tuning.w}-${tuning.d}-${tuning.l}, LLR ${t.llr}); La Cabra adopta sus parámetros.`, bump: 0.01 });
+    finish('acepta');
+  } else if (tuning.candidate && (t.verdict === 'rechaza' || n >= 400)) {
+    arena.history.unshift({ date: new Date().toISOString(), text: `Autoajuste: SPRT descartó al candidato (${tuning.w}-${tuning.d}-${tuning.l}, LLR ${t.llr}). El modelo bayesiano propone otro.` });
+    finish('rechaza');
+  } else if (!tuning.candidate) {
+    finish('inicio');
+  }
 }
 
 // 2. Partidas que mandaron los navegadores (issues "[arena]"), ya validadas jugada por jugada.
@@ -90,14 +122,42 @@ for (const item of accepted) item.source === 'local' ? addGame(item.rival, item,
 if (web.cursor) arena.webCursor = web.cursor; // la próxima vez se lee desde acá
 if (webGames.length) console.log(`Navegadores: ${accepted.length} de ${webGames.length} partidas válidas.`);
 
+// 2b. Libro de errores: lo que aprendió de sus derrotas (scripts/learn-errors.mjs).
+{
+  const fresh = readJson(process.argv[4] || 'errors-new.json', []);
+  const book = readJson('data/errors.json', {});
+  let added = 0;
+  for (const e of fresh) {
+    const entry = (book[e.epd] ||= { bad: {}, best: e.best, depth: 0, rival: e.rival, first: e.date });
+    if (!entry.bad[e.bad]) added++;
+    const b = (entry.bad[e.bad] ||= { loss: 0, n: 0, san: e.badSan });
+    b.loss = Math.max(b.loss, e.loss);
+    b.n++;
+    if (e.depth >= entry.depth) { entry.best = e.best; entry.depth = e.depth; }
+    entry.last = e.date;
+  }
+  // Tope de tamaño: se quedan los errores más caros.
+  const keys = Object.keys(book);
+  if (keys.length > 5000) {
+    keys.sort((a, b) => Math.max(...Object.values(book[b].bad).map((x) => x.loss)) - Math.max(...Object.values(book[a].bad).map((x) => x.loss)));
+    for (const k of keys.slice(5000)) delete book[k];
+  }
+  fs.writeFileSync('data/errors.json', JSON.stringify(book));
+  arena.learnedErrors = Object.keys(book).length;
+  if (added) events.push({ text: `Aprendió de sus derrotas: ${added} jugada${added > 1 ? 's' : ''} que no va a volver a repetir (${arena.learnedErrors} en su libro de errores).`, bump: 0.01 });
+}
+
 // 3. Absorción con muestra suficiente.
 for (const [id, s] of Object.entries(arena.rivals)) {
   const base = id.replace(/^web-/, '');
   if (!RIVALS[base] || base === 'mutant') continue;
   const score = s.n ? (s.w + s.d / 2) / s.n : 0;
   const isEngine = RIVALS[base].kind === 'engine';
-  const beats = s.n >= 12 && (isEngine ? score >= 0.55 : score >= 0.5 && s.w > s.l);
-  s.progress = `${Math.min(s.n, 12)}/12 partidas · saca ${Math.round(score * 100)}% (necesita ${isEngine ? '55' : '50'}%)`;
+  // SPRT: ¿el rival es al menos 15 Elo más fuerte que La Cabra? (H0: igual; errores del 5 %)
+  const t = sprt({ wins: s.w, draws: s.d, losses: s.l }, 0, 15);
+  const beats = t.verdict === 'acepta';
+  s.sprt = t;
+  s.progress = t.verdict === 'rechaza' ? `SPRT: no es más fuerte (LLR ${t.llr})` : `SPRT: LLR ${t.llr} (absorbe en +${t.upper}, descarta en ${t.lower}) · ${s.n} partidas, ${Math.round(score * 100)}%`;
   if (!arena.absorbed.includes(base) && beats) {
     arena.absorbed.push(base);
     events.push({ text: isEngine
@@ -191,5 +251,6 @@ try {
 fs.mkdirSync('data', { recursive: true });
 fs.writeFileSync('data/arena.json', JSON.stringify(arena, null, 1));
 fs.writeFileSync('data/params.json', JSON.stringify(params, null, 1));
+fs.writeFileSync('data/tuning.json', JSON.stringify(tuning, null, 1));
 console.log(`La Cabra v${arena.version.toFixed(2)} · ${newGames} partidas nuevas · Elo ${arena.elo?.value ?? '—'} ± ${arena.elo?.ci ?? '—'}`);
 for (const e of events) console.log(`  ${e.text}`);

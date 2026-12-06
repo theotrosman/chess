@@ -54,8 +54,9 @@ export const getParams = () => structuredClone(GP);
 
 export class Ensemble {
   // `imagination`: un segundo motor opcional para imaginar partidas en paralelo (Presión).
-  constructor(engine, { openings, explorer, imagination = null, stats = null }, emit) {
+  constructor(engine, { openings, explorer, imagination = null, stats = null, errors = null }, emit) {
     this.engine = engine;
+    this.errors = errors; // libro de errores: posiciones donde ya perdió (data/errors.json)
     this.imagination = imagination;
     this.stats = stats; // estadísticas de la Arena (aperturas que mejor le funcionan contra motores)
     this.openings = openings;
@@ -221,6 +222,17 @@ export class Ensemble {
       }
     }
 
+    // Libro de errores: si en esta posición ya perdió, la jugada buena entra sí o sí a verificarse.
+    const errBook = (this.errors || globalThis.CABRA_ERRORS)?.[fen.split(' ').slice(0, 4).join(' ')] || null;
+    if (errBook) {
+      if (legal.find((x) => x.lan === errBook.best) && !cands.find((c) => c.move === errBook.best)) {
+        cands.push({ move: errBook.best, calc: null, eval: -Infinity, pv: [errBook.best], depth: 0, fromErrors: true, verified: false });
+      }
+      const bads = Object.entries(errBook.bad).map(([u, b]) => `${b.san || u} (−${(b.loss / 100).toFixed(1)})`).join(', ');
+      this.emit({ type: 'log', kind: 'info', text: `Libro de errores: acá ya perdí con ${bads}. Pruebo ${pvToSan(fen, [errBook.best], 1)[0]}.` });
+    }
+    this.errBook = errBook;
+
     // 3. Lector: tu amenaza (jugada nula) y tu plan.
     let threat = null;
     if (!now.inCheck() && budget.ms >= 1500) {
@@ -234,7 +246,7 @@ export class Ensemble {
     this.emit({ type: 'inputs', inputs: { 'intención': intent.confidence, amenaza: threat ? clamp(threat.gain / 300, 0, 1) : 0 } });
 
     // 4. Profeta: verifica en profundidad las candidatas (sólo las verificadas pueden ganar).
-    const deep = cands.slice(0, 4).map((c) => c.move);
+    const deep = [...new Set([...cands.slice(0, 4), ...cands.filter((c) => c.fromErrors)].map((c) => c.move))].slice(0, 5);
     this.emit({ type: 'phase', agent: 'prof', text: `Verificando ${deep.length} candidatas en profundidad` });
     // Presión: mientras el Profeta verifica, otro motor imagina la partida desde cada candidata.
     const imagP = this.imagine(fen, cands.slice(0, 4).map((c) => c.move), budget.ms);
@@ -380,6 +392,7 @@ export class Ensemble {
     const mv = play(after, c.move);
     c.san = mv.san;
     c.isCheck = after.inCheck();
+    c.knownError = this.errBook?.bad?.[c.move]?.loss || 0;
     c.repeatCount = this.seen?.get(after.fen().split(' ').slice(0, 4).join(' ')) || 0;
     c.repeats = c.repeatCount > 0;
     const snapAfter = snapshot(after, BOT);
@@ -472,6 +485,8 @@ export class Ensemble {
       // Un análisis externo mucho más profundo (nube de Lichess a profundidad 30+) pesa más que el nuestro.
       if (!ok && c.deepOracle && c.eval >= best - P.oracleMargin) ok = true;
       c.eligible = c.verified && (best >= MATE ? c.eval === best : ok);
+      // Una jugada que ya le hizo perder (análisis profundo posterior) no se repite.
+      if (c.knownError) c.eligible = false;
       const sacBonus = c.sacrifice && c.eval > -60 ? W.sac * Math.min(1, c.sacrifice / 3) : 0;
       // Anti-tablas: si no estoy peor, no repito; si estoy perdido, busco la repetición.
       // Anti-tablas: castigo por repetir (o por una línea que vuelve a una posición vista) si no estoy peor;
@@ -483,7 +498,9 @@ export class Ensemble {
         W.pres * (c.pres || 0) + (ahead ? W.boa * (c.boa || 0) : 0) + W.rep * (c.rep || 0) + sacBonus + rep;
       c.total = c.eval + (best >= MATE ? 0 : c.bonus);
     }
-    const pool = cands.filter((c) => c.eligible).sort((a, b) => b.total - a.total);
+    let pool = cands.filter((c) => c.eligible).sort((a, b) => b.total - a.total);
+    if (!pool.length) pool = [...verified].filter((c) => !c.knownError).sort((a, b) => b.eval - a.eval);
+    if (!pool.length) pool = [...verified].sort((a, b) => b.eval - a.eval);
     const exact = cands.find((c) => c.tablebase);
     const chosen = exact || pool[0];
     const byEval = [...verified].sort((a, b) => b.eval - a.eval);
@@ -493,7 +510,10 @@ export class Ensemble {
     let reason;
     const mateIn = chosen.eval >= MATE ? 100000 - chosen.eval : null;
     const avoidedThreefold = cands.find((c) => c.repeatCount >= 2 && (c.evalRaw ?? 0) > 15 && c !== chosen);
-    if (avoidedThreefold) {
+    const avoidedError = cands.find((c) => c.knownError && c !== chosen);
+    if (avoidedError) {
+      reason = `Libro de errores: en esta posición ya perdí con ${avoidedError.san}; ahora juego otra cosa.`;
+    } else if (avoidedThreefold) {
       reason = `Evita la triple repetición: ${avoidedThreefold.san} serían tablas y estoy mejor.`;
     } else if (repPattern && !chosen.repeats && !chosen.loopsBack && chosen !== top) {
       reason = `Corta la repetición: ${top.san} repetía la posición y con ventaja no me conformo con tablas.`;
@@ -590,6 +610,7 @@ export class Ensemble {
     if (nImag) src.push({ k: 'Partidas imaginadas', v: `${nImag} en paralelo · ${chosen.imag ? chosen.imag.note : 'sin datos de esta jugada'}`, ref: 'Monte Carlo' });
     if (chosen.sacPiece) src.push({ k: 'Sacrificio de pieza', v: `${chosen.sacrifice} puntos`, ref: 'criterio chess.com' });
     if (chosen.rep) src.push({ k: 'Repertorio', v: 'lleva a una apertura que incomoda a los motores' });
+    if (this.errBook) src.push({ k: 'Libro de errores', v: `acá ya perdió con ${Object.values(this.errBook.bad).map((b) => b.san).join(', ')}`, ref: 'aprendido de sus derrotas' });
     return src;
   }
 }
