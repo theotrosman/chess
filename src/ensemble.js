@@ -104,7 +104,7 @@ export class Ensemble {
     }
 
     // Modelos absorbidos (Arena): se consultan en paralelo mientras piensa.
-    const absorbed = getAbsorbed().filter((id) => id !== 'sf');
+    const absorbed = getAbsorbed().filter((id) => id !== 'sf' && id !== 'sf18');
     const oraclesP = Promise.all(absorbed.map((id) => consult(id, fen).catch(() => null)));
 
     // 0. Memoria: libro y partidas de maestros.
@@ -172,8 +172,8 @@ export class Ensemble {
 
     // Absorbidos: sus jugadas entran como candidatas y el Profeta las verifica.
     const oracles = [];
-    if (absorbed.length || getAbsorbed().includes('sf')) {
-      this.emit({ type: 'phase', agent: 'orac', text: `Consultando a ${getAbsorbed().map((id) => CHALLENGERS.find((c) => c.id === id)?.name).join(', ')}` });
+    if (absorbed.length || getAbsorbed().includes('sf')) { // sf18 no vota: reemplaza al motor
+      this.emit({ type: 'phase', agent: 'orac', text: `Consultando a ${getAbsorbed().filter((id) => id !== 'sf18').map((id) => CHALLENGERS.find((c) => c.id === id)?.name).join(', ')}` });
       for (const o of await oraclesP) if (o) oracles.push(o);
       if (getAbsorbed().includes('sf') && budget.ms > 0) {
         const sf = await consult('sf', fen, this.engine, Math.round(budget.ms * 0.2));

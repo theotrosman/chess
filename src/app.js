@@ -8,7 +8,7 @@ import { NetView } from './network.js';
 import { planFor, detectPatterns } from './knowledge.js';
 import { buildPgn, download, lichessUrl } from './export.js';
 import { fileOf, rankOf } from './features.js';
-import { getAbsorbed, CHALLENGERS } from './oracles.js';
+import { getAbsorbed, CHALLENGERS, engineUrl } from './oracles.js';
 import { ICONS, hydrateIcons } from './icons.js';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -28,7 +28,7 @@ hydrateIcons();
 // ---------- Estado ----------
 const openings = new Openings();
 const explorer = new Explorer();
-const botEngine = new Engine('vendor/stockfish.js');
+const botEngine = new Engine(engineUrl());
 const anEngine = new Engine('vendor/stockfish.js');
 const net = new NetView($('net'));
 const ensemble = new Ensemble(botEngine, { openings, explorer }, onBotEvent);
@@ -602,7 +602,13 @@ function renderMoves() {
     rows.push(`<li><span class="num">${num}.</span>${cell(items[i], wIdx)}${cell(items[i + 1], wIdx + 1)}</li>`);
   }
   $('movelist').innerHTML = rows.join('');
-  $('movelist').querySelector('.cur')?.scrollIntoView({ block: 'nearest' });
+  // Desplaza sólo la lista (scrollIntoView movía toda la página).
+  const list = $('movelist');
+  const cur = list.querySelector('.cur');
+  if (cur) {
+    const top = cur.offsetTop;
+    if (top < list.scrollTop || top + cur.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = top - list.clientHeight / 2;
+  }
 }
 
 $('movelist').addEventListener('click', (e) => {

@@ -22,7 +22,7 @@ Todo corre en el navegador (Stockfish 17.1 compilado a WebAssembly), sin servido
 
 ## Arena y modelos absorbidos
 
-En [arena.html](arena.html), La Cabra juega sola y sin parar (mientras la página esté abierta) contra Stockfish puro, la nube de Lichess, ChessDB y las tablas de finales de Lichess. Si un rival le gana una partida, o saca 50 % o más en 4 partidas, queda **absorbido**: pasa a ser la séptima inteligencia, sus jugadas entran como candidatas y el Profeta las verifica. Las tablas de finales son exactas y, cuando hay 7 piezas o menos, deciden solas. Los absorbidos y el récord se guardan en el navegador.
+En [arena.html](arena.html), La Cabra juega sola y sin parar (mientras la página esté abierta) contra Stockfish 18, Stockfish puro (17.1), la nube de Lichess, ChessDB y las tablas de finales de Lichess. Si un rival le gana una partida, o saca 50 % o más en 4 partidas, queda **absorbido**. Si es Stockfish 18, La Cabra cambia su motor por esa versión; los demás pasan a ser la séptima inteligencia: sus jugadas entran como candidatas y el Profeta las verifica. Las tablas de finales son exactas y, cuando hay 7 piezas o menos, deciden solas. Los absorbidos y el récord se guardan en el navegador.
 
 ## Cómo jugar
 

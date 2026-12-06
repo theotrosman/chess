@@ -422,3 +422,4 @@ button.primary, .actions > button.primary { background: var(--accent); color: va
 .evalbar.flipped .evaltext.top { color: #403d39; }
 .evalbar.flipped .evaltext.bottom { color: #fff; }
 .standings th, .standings td:nth-child(2), .standings td:nth-child(3) { white-space: nowrap; }
+.movelist { position: relative; }

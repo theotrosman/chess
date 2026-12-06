@@ -5,7 +5,7 @@ import { Ensemble } from './ensemble.js';
 import { Openings } from './openings.js';
 import { Explorer } from './explorer.js';
 import { NetView } from './network.js';
-import { CHALLENGERS, challengerMove, getAbsorbed, absorb, resetAbsorbed } from './oracles.js';
+import { CHALLENGERS, challengerMove, getAbsorbed, absorb, resetAbsorbed, engineUrl } from './oracles.js';
 import { ICONS } from './icons.js';
 import { winProb } from './analyst.js';
 import { fileOf, rankOf } from './features.js';
@@ -16,10 +16,11 @@ const MATE = 90000;
 
 const openings = new Openings();
 const explorer = new Explorer();
-const cabraEngine = new Engine('vendor/stockfish.js');
+let cabraEngine = new Engine(engineUrl());
 const rivalEngine = new Engine('vendor/stockfish.js');
+const sf18Engine = new Engine('vendor/stockfish18.js');
 const net = new NetView($('net'));
-const cabra = new Ensemble(cabraEngine, { openings, explorer }, (ev) => {
+let cabra = new Ensemble(cabraEngine, { openings, explorer }, (ev) => {
   if (ev.type === 'phase') {
     net.setActive(ev.agent);
     $('phase').textContent = `La Cabra · ${ev.text}`;
@@ -99,7 +100,8 @@ function drawBoard(game, flip) {
   const items = [];
   for (let i = 0; i < hist.length; i += 2) items.push(`<li><span class="num">${i / 2 + 1}.</span><span class="mv">${hist[i]}</span><span class="mv">${hist[i + 1] || ''}</span></li>`);
   $('movelist').innerHTML = items.join('');
-  $('movelist').lastElementChild?.scrollIntoView({ block: 'nearest' });
+  // Sólo la lista se desplaza; la página queda quieta.
+  $('movelist').scrollTop = $('movelist').scrollHeight;
 }
 
 function setEval(cpWhite) {
@@ -133,11 +135,13 @@ async function playGame(ch, cabraColor) {
   $('top-sub').textContent = ch.desc;
   $('bot-sub').textContent = `Absorbidos: ${getAbsorbed().map((id) => CHALLENGERS.find((c) => c.id === id).short).join(', ') || 'ninguno'}`;
   await cabraEngine.newGame();
-  await rivalEngine.newGame();
+  const rival = ch.id === 'sf18' ? sf18Engine : rivalEngine;
+  await rival.newGame();
   drawBoard(game, flip);
   setEval(0);
   let streak = 0; // jugadas seguidas con ventaja decisiva
   let lastCabraEval = 0;
+  let quiet = 0; // jugadas seguidas con evaluación ~0 después de la jugada 40
   while (!game.isGameOver()) {
     if (stopRequested) return null;
     const fen = game.fen();
@@ -147,11 +151,12 @@ async function playGame(ch, cabraColor) {
       uci = d.move;
       lastCabraEval = d.eval ?? lastCabraEval;
       setEval(cabraColor === 'w' ? lastCabraEval : -lastCabraEval);
+      quiet = game.history().length >= 80 && Math.abs(lastCabraEval) <= 15 ? quiet + 1 : 0;
       streak = Math.abs(lastCabraEval) >= 1500 ? (Math.sign(lastCabraEval) === Math.sign(streak) || !streak ? streak + Math.sign(lastCabraEval) : Math.sign(lastCabraEval)) : 0;
     } else {
       $('phase').textContent = `${ch.name} piensa…`;
       net.setActive(null);
-      const r = await challengerMove(ch.id, fen, rivalEngine, 900);
+      const r = await challengerMove(ch.id, fen, rival, 900);
       if (!r) return 'draw';
       uci = r.move;
     }
@@ -160,6 +165,10 @@ async function playGame(ch, cabraColor) {
     // Adjudicación: ventaja decisiva sostenida 3 jugadas o partida demasiado larga.
     if (streak >= 3) return 'cabra';
     if (streak <= -3) return 'rival';
+    if (quiet >= 6) {
+      log('Tablas por adjudicación: evaluación en 0 durante 6 jugadas desde la jugada 40.');
+      return 'draw';
+    }
     if (game.history().length >= 220) return 'draw';
   }
   if (game.isCheckmate()) return game.turn() === cabraColor ? 'rival' : 'cabra';
@@ -187,7 +196,14 @@ async function loop() {
     const score = (r.w + r.d / 2) / r.n;
     if (!getAbsorbed().includes(ch.id) && (r.w >= 1 || (r.n >= 4 && score >= 0.5))) {
       absorb(ch.id);
-      log(`${ch.name} queda absorbido: desde ahora vota en cada jugada de La Cabra.`, 'brill');
+      log(`${ch.name} queda absorbido: ${ch.absorbedAs}`, 'brill');
+      if (ch.id === 'sf18') {
+        // Desde la próxima partida La Cabra piensa con Stockfish 18.
+        cabraEngine.worker.terminate();
+        cabraEngine = new Engine(engineUrl());
+        cabra.engine = cabraEngine;
+        await cabraEngine.ready;
+      }
     }
     renderStandings();
     i++;
@@ -210,6 +226,7 @@ $('run').addEventListener('click', () => {
     stopRequested = true;
     cabraEngine.stop();
     rivalEngine.stop();
+    sf18Engine.stop();
     $('phase').textContent = 'Pausando…';
     setRunButton();
   } else loop();
@@ -229,6 +246,6 @@ $('reset').addEventListener('click', () => {
 setRunButton();
 renderStandings();
 drawBoard(new Chess(), false);
-Promise.all([cabraEngine.ready, rivalEngine.ready]).then(() => {
+Promise.all([cabraEngine.ready, rivalEngine.ready, sf18Engine.ready]).then(() => {
   $('phase').textContent = 'Lista. Tocá ▶ para que empiece a jugar sola.';
 });
