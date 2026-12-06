@@ -8,7 +8,7 @@
 
 ![La Cabra en números](docs/img/summary.svg)
 
-![Partida en modo análisis: flechas, clasificación de jugadas y el panel de por qué eligió cada jugada](docs/img/jugar-analisis.jpg)
+![Partida en modo análisis: flechas, clasificación de jugadas y el panel de por qué eligió cada jugada](docs/img/jugar-hd.png)
 
 > Todo está en castellano rioplatense, incluido el código, para que se entienda sin ser programador. Corre entero en el navegador (Stockfish compilado a WebAssembly); el entrenamiento corre en GitHub Actions.
 
