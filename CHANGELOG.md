@@ -10,7 +10,10 @@ La versión actual se ve en la página, junto al nombre ("La Cabra v0.45"), y en
 ## Lo que aprendió sola en la Arena
 
 <!-- auto:inicio -->
-- Todavía nada: ningún rival le sacó ventaja suficiente ni el mutante la mejoró.
+_Actualizado 2026-12-06 22:12 UTC · 116 partidas · Elo 4061 ± 134_
+
+- **v0.45** (2026-12-06): v0.45: Arena sin adjudicaciones (sólo jaque mate), brillantes estrictos, experimento de la Presión, Berserk y Obsidian, Arena en compus de voluntarios.
+- **v0.44** (2026-12-06): v0.44: Presión por Monte Carlo, estrategia Boa, anti-tablas, repertorio anti-motor y Elo anclado a CCRL.
 <!-- auto:fin -->
 
 ## Mejoras al código
