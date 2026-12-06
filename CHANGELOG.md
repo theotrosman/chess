@@ -10,7 +10,7 @@ La versión actual se ve en la página, junto al nombre ("La Cabra v0.45"), y en
 ## Lo que aprendió sola en la Arena
 
 <!-- auto:inicio -->
-_Actualizado 2026-12-06 22:12 UTC · 116 partidas · Elo 4061 ± 134_
+_Actualizado 2026-12-06 22:58 UTC · 167 partidas · Elo 4063 ± 121_
 
 - Todavía nada: ningún rival le sacó ventaja suficiente ni el mutante la mejoró.
 <!-- auto:fin -->
