@@ -115,8 +115,6 @@ async function playGame(line, cabraColor) {
   for (const u of line.moves) game.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] });
   await cabraEngine.newGame();
   await rivalEngine.newGame();
-  let streak = 0;
-  let quiet = 0;
   let brilliants = 0;
   let pressureMoves = 0;
   // ¿La Presión provoca errores? Tras cada jugada de La Cabra miramos cuánto cambió su evaluación
@@ -141,19 +139,15 @@ async function playGame(line, cabraColor) {
       }
       prev = d.eval != null ? { eval: d.eval, pressure: pressured } : null;
       const e = d.eval ?? 0;
-      streak = Math.abs(e) >= 1500 ? (Math.sign(e) === Math.sign(streak) || !streak ? streak + Math.sign(e) : Math.sign(e)) : 0;
-      quiet = game.history().length >= 80 && Math.abs(e) <= 15 ? quiet + 1 : 0;
     } else {
       uci = await rivalMove(game);
     }
     if (!uci) { res = 'draw'; reason = 'sin jugada'; break; }
     game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
-    if (streak >= 3) { res = 'cabra'; reason = 'adjudicada: ventaja decisiva'; break; }
-    if (streak <= -3) { res = 'rival'; reason = 'adjudicada: ventaja decisiva'; break; }
-    if (quiet >= 6) { res = 'draw'; reason = 'adjudicada: evaluación en 0'; break; }
-    if (game.history().length >= 260) { res = 'draw'; reason = 'demasiado larga'; break; }
+    // Sin adjudicaciones: se gana sólo por jaque mate y las tablas son las del reglamento.
     // Corte de seguridad: que ninguna partida haga pasar a la tarea de su límite de tiempo.
-    if (Date.now() > deadline + 6 * 60000) { res = 'draw'; reason = 'fin del tiempo de la corrida'; break; }
+    // Si la corrida se queda sin tiempo, la partida sin terminar se descarta (no cuenta).
+    if (Date.now() > deadline + 8 * 60000) return null;
   }
   if (!res) {
     if (game.isCheckmate()) { res = game.turn() === cabraColor ? 'rival' : 'cabra'; reason = 'jaque mate'; }
@@ -172,12 +166,13 @@ async function playGame(line, cabraColor) {
 }
 
 await Promise.all([cabraEngine.ready, rivalEngine.ready, imagEngine?.ready]);
-while (Date.now() < deadline - 4 * 60000) {
+while (Date.now() < deadline - 10 * 60000) {
   const line = lines[Math.floor(Math.random() * lines.length)];
   // La misma apertura con los dos colores, para que sea justo.
   for (const color of ['w', 'b']) {
-    if (Date.now() > deadline - 2 * 60000) break;
+    if (Date.now() > deadline - 8 * 60000) break;
     const g = await playGame(line, color);
+    if (!g) break; // sin terminar: no se cuenta
     result.games.push(g);
     save(result);
     if (post) {

@@ -30,7 +30,7 @@ Los gráficos de esta sección los regenera `scripts/charts.mjs` **cada hora**, 
 
 ### 1. Resultados contra cada rival
 
-Cada rival juega cada apertura **con los dos colores**, y piensa el mismo tiempo que La Cabra, para que la comparación sea justa.
+Cada rival juega cada apertura **con los dos colores** y piensa el mismo tiempo que La Cabra, para que la comparación sea justa. **No hay adjudicaciones:** se gana sólo por jaque mate, y las tablas son únicamente las del reglamento (ahogado, triple repetición, 50 jugadas o material insuficiente). Una partida que no termina a tiempo se descarta.
 
 ![Resultados por rival](docs/img/results.svg)
 
@@ -134,7 +134,7 @@ python3 -m http.server 8000
 Si abrís la página de la Arena y la dejás jugando, tu navegador también entrena a La Cabra, **sin hacer nada más**:
 
 1. Cada partida terminada se manda sola a un canal público de [ntfy.sh](https://ntfy.sh). Sólo viajan las jugadas y el resultado.
-2. En la corrida horaria, la Action lee el canal desde el último mensaje procesado y **valida cada partida jugada por jugada**: jugadas legales y un resultado coherente con el tablero.
+2. En la corrida horaria, la Action lee el canal desde el último mensaje procesado y **valida cada partida jugada por jugada**: jugadas legales, y que haya terminado en el tablero (jaque mate o tablas del reglamento).
 3. Las partidas válidas se suman a las estadísticas, al Elo y a la versión, igual que las de GitHub Actions.
 
 Si no hay conexión, las partidas esperan en el navegador y se mandan después.

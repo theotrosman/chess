@@ -5,18 +5,15 @@
 import fs from 'node:fs';
 import { Chess } from '../vendor/chess.js';
 import { RIVALS } from './rivals.mjs';
-import { nativeEngine } from './native-engine.mjs';
 
 // Navegadores: motores WASM. Compus de voluntarios (--post): los mismos motores nativos que GitHub Actions.
 const WEB_RIVALS = new Set(['sf', 'sf18', 'cloud', 'cdb', 'tb']);
 const LOCAL_RIVALS = new Set(Object.keys(RIVALS).filter((k) => k !== 'mutant'));
 const MAX_PER_AUTHOR = 20;
 
-// Un resultado decisivo sin mate en el tablero (adjudicado) se re-verifica con Stockfish 19:
-// la posición final tiene que estar claramente ganada (±5 peones) para quien dice que ganó.
-export async function validateWebGames(items, verifyBin = 'engines/sf19') {
+// Sólo se aceptan partidas terminadas en el tablero: jaque mate o tablas del reglamento.
+export async function validateWebGames(items) {
   const ok = [];
-  let engine = null;
   for (const g of items || []) {
     const local = g.source === 'local';
     if (!(local ? LOCAL_RIVALS : WEB_RIVALS).has(g.rival) || !['w', 'b'].includes(g.cabraColor) || !['cabra', 'rival', 'draw'].includes(g.result)) continue;
@@ -34,15 +31,8 @@ export async function validateWebGames(items, verifyBin = 'engines/sf19') {
       const winner = c.turn() === 'w' ? 'b' : 'w';
       if ((g.result === 'cabra') !== (winner === g.cabraColor) || g.result === 'draw') continue;
     } else if (c.isDraw() && g.result !== 'draw') continue;
-    else if (g.result !== 'draw') {
-      engine ||= nativeEngine(verifyBin);
-      if (!engine) continue; // sin motor para verificar, no se acepta un resultado adjudicado
-      const r = await engine.analyze(c.fen(), { multipv: 1, movetime: 800 });
-      const sc = r.lines[0]?.score ?? 0; // desde el bando que mueve
-      const whiteScore = c.turn() === 'w' ? sc : -sc;
-      const winnerWhite = (g.result === 'cabra') === (g.cabraColor === 'w');
-      if ((winnerWhite ? whiteScore : -whiteScore) < 500) continue;
-    }
+    else if (g.result !== 'draw') continue; // se gana sólo por jaque mate
+    else if (!c.isGameOver()) continue; // y las tablas tienen que ser las del reglamento
     const name = local ? RIVALS[g.rival].name : g.rival === 'sf' ? 'Stockfish 17.1 (web)' : g.rival === 'sf18' ? 'Stockfish 18 (web)' : g.rival;
     c.header('Event', 'Arena de La Cabra (navegador)', 'White', g.cabraColor === 'w' ? 'La Cabra' : name, 'Black', g.cabraColor === 'b' ? 'La Cabra' : name);
     ok.push({
@@ -53,7 +43,6 @@ export async function validateWebGames(items, verifyBin = 'engines/sf19') {
       date: new Date(g.date || Date.now()).toISOString(), pgn: c.pgn(),
     });
   }
-  engine?.worker.terminate?.();
   return ok;
 }
 

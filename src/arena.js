@@ -232,9 +232,7 @@ async function playGame(ch, cabraColor) {
   await rival.newGame();
   drawBoard(game, flip);
   setEval(0);
-  let streak = 0; // jugadas seguidas con ventaja decisiva
   let lastCabraEval = 0;
-  let quiet = 0; // jugadas seguidas con evaluación ~0 después de la jugada 40
   while (!game.isGameOver()) {
     if (stopRequested) return null;
     const fen = game.fen();
@@ -243,8 +241,6 @@ async function playGame(ch, cabraColor) {
       const d = await cabra.think(game, { timeScale: 0.3 });
       uci = d.move;
       lastCabraEval = d.eval ?? lastCabraEval;
-      quiet = game.history().length >= 80 && Math.abs(lastCabraEval) <= 15 ? quiet + 1 : 0;
-      streak = Math.abs(lastCabraEval) >= 1500 ? (Math.sign(lastCabraEval) === Math.sign(streak) || !streak ? streak + Math.sign(lastCabraEval) : Math.sign(lastCabraEval)) : 0;
     } else {
       $('phase').textContent = `${ch.name} piensa…`;
       net.setActive(null);
@@ -256,11 +252,7 @@ async function playGame(ch, cabraColor) {
     current.cabraColor = cabraColor;
     analyst.setGame(game);
     drawBoard(game, flip);
-    // Adjudicación: ventaja decisiva sostenida 3 jugadas o partida demasiado larga.
-    if (streak >= 3) return { res: 'cabra', reason: 'adjudicada: ventaja decisiva sostenida 3 jugadas' };
-    if (streak <= -3) return { res: 'rival', reason: 'adjudicada: ventaja decisiva sostenida 3 jugadas' };
-    if (quiet >= 6) return { res: 'draw', reason: 'adjudicada: evaluación en 0 durante 6 jugadas' };
-    if (game.history().length >= 220) return { res: 'draw', reason: 'demasiado larga (110 jugadas)' };
+    // Sin adjudicaciones: la partida sigue hasta el jaque mate o las tablas del reglamento.
   }
   if (game.isCheckmate()) return { res: game.turn() === cabraColor ? 'rival' : 'cabra', reason: 'jaque mate' };
   return {
