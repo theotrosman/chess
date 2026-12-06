@@ -1,0 +1,35 @@
+{
+ "w": 1,
+ "d": 2,
+ "l": 1,
+ "history": [],
+ "candidate": {
+  "margin": 8,
+  "ambMargin": 15,
+  "sacMargin": 15,
+  "ambitionMinW": 25,
+  "repetition": 45,
+  "repMargin": 50,
+  "oracleMargin": 30,
+  "w": {
+   "atq": 4.3,
+   "estr": 5,
+   "lect": 3,
+   "lectConf": 4,
+   "mem": 6,
+   "sac": 6,
+   "orac": 8,
+   "amb": 12,
+   "pres": 10,
+   "boa": 6,
+   "rep": 5
+  }
+ },
+ "sprt": {
+  "llr": 0,
+  "lower": -2.94,
+  "upper": 2.94,
+  "n": 4,
+  "verdict": "sigue"
+ }
+}
