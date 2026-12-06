@@ -1,7 +1,7 @@
 // El analista: un segundo Stockfish, independiente del bot, que evalúa cada posición de la partida.
 // Alimenta la barra de ventaja, la gráfica, la clasificación de jugadas y la precisión.
 import { Chess } from '../vendor/chess.js';
-import { materialPath } from './features.js';
+import { pieceSacrifice } from './features.js';
 
 const MATE = 90000;
 
@@ -20,6 +20,7 @@ export function moveAccuracy(lossPct) {
 export const CLASSES = {
   brilliant: { label: 'Brillante', sym: '!!', nag: '$3' },
   great: { label: 'Genial', sym: '!', nag: '$1' },
+  miss: { label: 'Oportunidad perdida', sym: '✕', nag: '$2' },
   best: { label: 'Mejor', sym: '★', nag: '' },
   excellent: { label: 'Excelente', sym: '✓', nag: '' },
   good: { label: 'Buena', sym: '✓', nag: '' },
@@ -161,26 +162,28 @@ export class Analyst {
     if (inBook) cls = 'book';
     else if (before.legal === 1) cls = 'forced';
     else {
-      // Sacrificio: tras mi jugada, la línea principal me deja abajo en material y no lo recupero enseguida.
-      const path = materialPath(this.fens[k + 1], after.pv || [], mover, 8);
-      const immediate = sacrificedNow(m);
-      let deficit = immediate;
-      for (let j = 0; j < Math.min(path.length, 6); j += 2) {
-        const d = Math.max(path[j], path[j + 1] ?? path[j]);
-        if (d <= -2) deficit = Math.max(deficit, -d);
-      }
+      // Criterio de chess.com: sacrificio de pieza (no de peones), la mejor o casi la mejor jugada,
+      // no quedar mal después y no estar ya completamente ganado sin ella.
+      const sac = pieceSacrifice(m.before, [m.lan, ...(after.pv || [])], mover);
       const secondWp = before.second == null ? null : mover === 'w' ? winProb(before.second) : 1 - winProb(before.second);
-      const onlyMove = secondWp != null && wpBefore - secondWp >= 0.12;
-      if (loss <= 0.02 && deficit >= 2 && wpAfter >= 0.5 && (wpBefore < 0.985 || deficit >= 5)) cls = 'brilliant';
-      else if (loss <= 0.02 && onlyMove && wpAfter >= 0.35) cls = 'great';
+      const onlyMove = secondWp != null && wpBefore - secondWp >= 0.1;
+      const alreadyWon = secondWp != null ? secondWp >= 0.9 : wpBefore >= 0.97;
+      // Contexto: cómo estaba antes de la jugada anterior del rival (para "genial" y "oportunidad perdida").
+      const prev = k > 0 ? this.evals[k - 1] : null;
+      const wpPrev = prev ? (mover === 'w' ? winProb(prev.cp) : 1 - winProb(prev.cp)) : null;
+      const turnsGame = wpPrev != null && ((wpPrev < 0.4 && wpAfter >= 0.45) || (wpPrev < 0.6 && wpAfter >= 0.75));
+      const gift = wpPrev != null && wpBefore - wpPrev >= 0.15; // el rival acaba de equivocarse
+      if (sac && loss <= 0.02 && wpAfter >= 0.5 && !alreadyWon) cls = 'brilliant';
+      else if (loss <= 0.02 && (onlyMove || turnsGame) && wpAfter >= 0.4) cls = 'great';
       else if (isBest || loss <= 0.005) cls = 'best';
+      else if (gift && loss >= 0.1) cls = 'miss';
       else if (loss < 0.02) cls = 'excellent';
       else if (loss < 0.05) cls = 'good';
       else if (loss < 0.1) cls = 'inaccuracy';
       else if (loss < 0.2) cls = 'mistake';
       else cls = 'blunder';
       // Con mate a favor y la jugada lo mantiene, no castigamos alargarlo un poco.
-      if (sign * before.cp >= MATE && sign * after.cp >= MATE && ['inaccuracy', 'mistake', 'blunder'].includes(cls)) cls = 'good';
+      if (sign * before.cp >= MATE && sign * after.cp >= MATE && ['inaccuracy', 'mistake', 'blunder', 'miss'].includes(cls)) cls = 'good';
     }
     this.classes[k] = {
       cls,
@@ -205,20 +208,6 @@ export class Analyst {
     });
     return out;
   }
-}
-
-// La pieza movida queda colgando ante una pieza de menor valor o sin defensa (sacrificio inmediato).
-function sacrificedNow(m) {
-  const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
-  const c = new Chess(m.after);
-  const attackers = c.attackers(m.to, m.color === 'w' ? 'b' : 'w');
-  if (!attackers.length) return 0;
-  const defenders = c.attackers(m.to, m.color);
-  const gain = m.captured ? VAL[m.captured] : 0;
-  const cheapest = Math.min(...attackers.map((s) => VAL[c.get(s).type] || 99));
-  const val = VAL[m.piece];
-  const lost = !defenders.length ? val - gain : cheapest < val ? val - cheapest - gain : 0;
-  return lost >= 2 ? lost : 0;
 }
 
 function sanOf(fen, uci) {

@@ -29,6 +29,9 @@ fetch_bin sf171 "$GH/official-stockfish/Stockfish/releases/download/sf_17.1/stoc
 fetch_bin stormphrax "$GH/Ciekce/Stormphrax/releases/download/v8.0.0/stormphrax-8.0.0-avx2-bmi2"
 fetch_bin koivisto "$GH/Luecx/Koivisto/releases/download/v9.0/Koivisto_9.0-linux-avx2-pgo"
 fetch_bin halogen "$GH/KierenP/Halogen/releases/download/v16/Halogen-16.0.0-linux-x86_64-avx2"
+fetch_bin sf16 "$GH/official-stockfish/Stockfish/releases/download/sf_16/stockfish-ubuntu-x86-64-avx2.tar"
+fetch_bin viridithas "$GH/cosmobobak/viridithas/releases/download/v20.0.0/viridithas-20-linux-x86-64-v3"
+fetch_bin turbulence "$GH/ksw0518/Turbulence_v4/releases/download/v0.0.8-release/Turbulence-0.0.8-linux-x86-64-v3"
 
 # Comprobamos que cada motor responda al protocolo UCI.
 for e in *; do

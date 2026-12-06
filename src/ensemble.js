@@ -1,21 +1,24 @@
-// El ensemble: seis inteligencias opinan sobre cada candidata y un árbitro decide.
+// El ensemble: nueve inteligencias opinan sobre cada candidata y un árbitro decide.
 // Regla de oro: el estilo sólo desempata. Nunca se elige una jugada que la búsqueda profunda
-// considere peor que la mejor por más de MARGIN centipeones.
+// considere peor que la mejor por más de unos pocos centipeones (salvo que un análisis
+// externo mucho más profundo, como la nube de Lichess, diga lo contrario).
 import { Chess } from '../vendor/chess.js';
 import {
-  snapshot, play, pvToSan, materialPath, kingZone, kingSquare, pressure, fileOf, clamp,
+  snapshot, play, pvToSan, kingZone, kingSquare, pressure, fileOf, clamp, pieceSacrifice, mobility,
 } from './features.js';
-import { planFor, detectPatterns, strategicFit } from './knowledge.js';
+import { planFor, detectPatterns, strategicFit, ANTI_ENGINE } from './knowledge.js';
 import { CHALLENGERS, getAbsorbed, consult } from './oracles.js';
 
 export const AGENTS = [
-  { id: 'calc', name: 'Calculador', desc: 'Stockfish 17.1 NNUE, varias líneas a la vez' },
+  { id: 'calc', name: 'Calculador', desc: 'Stockfish NNUE, una línea a fondo' },
   { id: 'prof', name: 'Profeta', desc: 'Verifica en profundidad las candidatas' },
   { id: 'mem', name: 'Memoria', desc: '1,4 M de partidas de maestros y 3.866 aperturas' },
   { id: 'lect', name: 'Lector', desc: 'Lee tu intención y tus amenazas' },
   { id: 'atq', name: 'Atacante', desc: 'Ataques al rey y sacrificios' },
   { id: 'estr', name: 'Estratega', desc: 'Patrones, estructura y finales' },
-  { id: 'orac', name: 'Absorbidos', desc: 'Modelos que le ganaron en la Arena y ahora votan' },
+  { id: 'orac', name: 'Absorbidos', desc: 'Nube de Lichess, ChessDB, tablas de finales y los modelos absorbidos en la Arena' },
+  { id: 'pres', name: 'Presión', desc: 'Imagina la partida varias veces en paralelo y mide cuánto le cuesta al rival acertar' },
+  { id: 'boa', name: 'Boa', desc: 'Estrategia Karpov/Mittens: restringir, no apurarse a comer peones, alargar' },
 ];
 
 export const INPUTS = ['material', 'ataque', 'defensa', 'centro', 'movilidad', 'fase', 'memoria', 'intención', 'amenaza'];
@@ -35,8 +38,9 @@ export const DEFAULT_PARAMS = {
   ambMargin: 15, // cp: tolerancia si la jugada tiene claramente más chances de ganar (WDL)
   sacMargin: 15, // cp: tolerancia para un sacrificio que no baja las chances de ganar
   ambitionMinW: 25, // ‰ de victoria extra que exige ambMargin
-  repetition: 15, // cp: castigo por repetir posición cuando no estoy peor
-  w: { atq: 5, estr: 5, lect: 3, lectConf: 4, mem: 6, sac: 6, orac: 8, amb: 12 },
+  repetition: 45, // cp: castigo por repetir posición cuando no estoy peor (anti-tablas)
+  oracleMargin: 30, // cp: tolerancia si un análisis externo de profundidad ≥ 30 prefiere la jugada
+  w: { atq: 5, estr: 5, lect: 3, lectConf: 4, mem: 6, sac: 6, orac: 8, amb: 12, pres: 10, boa: 6, rep: 5 },
 };
 let GP = structuredClone(DEFAULT_PARAMS);
 export function mergeParams(p = {}) {
@@ -48,8 +52,11 @@ export function setParams(p = {}) {
 export const getParams = () => structuredClone(GP);
 
 export class Ensemble {
-  constructor(engine, { openings, explorer }, emit) {
+  // `imagination`: un segundo motor opcional para imaginar partidas en paralelo (Presión).
+  constructor(engine, { openings, explorer, imagination = null, stats = null }, emit) {
     this.engine = engine;
+    this.imagination = imagination;
+    this.stats = stats; // estadísticas de la Arena (aperturas que mejor le funcionan contra motores)
     this.openings = openings;
     this.explorer = explorer;
     this.emit = emit;
@@ -127,7 +134,8 @@ export class Ensemble {
     }
 
     // Modelos absorbidos (Arena): se consultan en paralelo mientras piensa.
-    const absorbed = getAbsorbed().filter((id) => id !== 'sf' && id !== 'sf18');
+    // La nube de Lichess, ChessDB y las tablas de finales votan siempre; los absorbidos se suman.
+    const absorbed = [...new Set(['cloud', 'cdb', 'tb', ...getAbsorbed()])].filter((id) => id !== 'sf' && id !== 'sf18');
     const oraclesP = Promise.all(absorbed.map((id) => consult(id, fen).catch(() => null)));
 
     // 0. Memoria: libro y partidas de maestros.
@@ -199,7 +207,7 @@ export class Ensemble {
     // Absorbidos: sus jugadas entran como candidatas y el Profeta las verifica.
     const oracles = [];
     if (absorbed.length || getAbsorbed().includes('sf')) { // sf18 no vota: reemplaza al motor
-      this.emit({ type: 'phase', agent: 'orac', text: `Consultando a ${getAbsorbed().filter((id) => id !== 'sf18').map((id) => CHALLENGERS.find((c) => c.id === id)?.name).join(', ')}` });
+      this.emit({ type: 'phase', agent: 'orac', text: 'Consultando la nube de Lichess, ChessDB y las tablas de finales' });
       for (const o of await oraclesP) if (o) oracles.push(o);
       if (getAbsorbed().includes('sf') && budget.ms > 0) {
         const sf = await consult('sf', fen, this.engine, Math.round(budget.ms * 0.2));
@@ -227,6 +235,8 @@ export class Ensemble {
     // 4. Profeta: verifica en profundidad las candidatas (sólo las verificadas pueden ganar).
     const deep = cands.slice(0, 4).map((c) => c.move);
     this.emit({ type: 'phase', agent: 'prof', text: `Verificando ${deep.length} candidatas en profundidad` });
+    // Presión: mientras el Profeta verifica, otro motor imagina la partida desde cada candidata.
+    const imagP = this.imagine(fen, cands.slice(0, 3).map((c) => c.move), budget.ms);
     const prof = budget.ms > 0
       ? await this.engine.analyze(fen, {
         multipv: deep.length,
@@ -244,13 +254,20 @@ export class Ensemble {
       for (const c of cands) c.verified = !!c.main;
     }
     const live = cands.filter((c) => c.eval > -Infinity);
+    const imagined = await imagP;
+    this.lastTrace = { main, prof: prof.lines[0], oracles, masters, imagined, budget, book };
 
     // 5. Memoria, Atacante, Estratega y Lector opinan.
     this.emit({ type: 'phase', agent: 'atq', text: 'Midiendo ataque, sacrificios, patrones y teoría' });
     for (const c of live) {
       this.judge(now, base, c, intent, threat, masters, book);
       // Voto de los absorbidos, pesado por la profundidad de su análisis.
-      c.orac = clamp(oracles.filter((o) => o.move === c.move).reduce((a, o) => a + (o.exact ? 1 : Math.min(1, (o.depth || 20) / 40)), 0));
+      const votes = oracles.filter((o) => o.move === c.move);
+      c.orac = clamp(votes.reduce((a, o) => a + (o.exact ? 1 : Math.min(1, (o.depth || 20) / 40)), 0));
+      c.deepOracle = votes.some((o) => o.exact || (o.depth || 0) >= 30);
+      const im = imagined?.[c.move];
+      c.pres = im ? im.pressure : 0;
+      c.imag = im || null;
     }
     // Las tablas de finales son exactas: si hablan, mandan.
     const tb = oracles.find((o) => o.exact);
@@ -336,15 +353,27 @@ export class Ensemble {
     if (c.pv[1]) play(reply, c.pv[1]);
     const snapReply = snapshot(reply, BOT);
 
-    // Sacrificio: tras tu respuesta quedo abajo y no lo recupero en la jugada siguiente.
-    const path = materialPath(fen, c.pv, BOT, 9);
-    let deficit = 0;
-    for (let i = 1; i < Math.min(path.length, 7); i += 2) {
-      const d = Math.max(path[i], path[i + 1] ?? path[i]);
-      if (d <= -2) deficit = Math.max(deficit, -d);
-    }
-    c.sacrifice = deficit;
-    c.recovers = deficit && (path.at(-1) ?? 0) >= -0.5;
+    // Sacrificio de pieza (criterio chess.com: caballo, alfil, torre o dama; los peones no cuentan).
+    const sac = pieceSacrifice(fen, c.pv, BOT, 9);
+    c.sacrifice = sac ? sac.deficit : 0;
+    c.sacPiece = sac?.piece || null;
+    c.recovers = false;
+
+    // Boa (Karpov, Mittens): con ventaja, quitarle jugadas al rival y no apurarse a comer peones.
+    const opp = HUMAN;
+    const mobBefore = mobility(fen, opp) ?? 20;
+    const mobAfter = mobility(after.fen(), opp) ?? 20;
+    c.boa = clamp((mobBefore - mobAfter) / 10 - (mv.captured === 'p' ? 0.35 : 0));
+
+    // Repertorio: aperturas cerradas que incomodan a los motores, y las que mejor le funcionan en la Arena.
+    const fams = this.openings.families?.(after.fen()) || [];
+    const anti = fams.some((n) => ANTI_ENGINE[BOT].test(n));
+    const learned = this.stats?.openings || {};
+    const bestLearned = Math.max(0, ...fams.map((n) => {
+      const st = learned[n.split(':')[0].trim()];
+      return st && st.n >= 4 ? st.score - 0.5 : 0;
+    }));
+    c.rep = fams.length ? clamp((anti ? 0.5 : 0) + bestLearned * 2) : 0;
 
     const checks = countChecks(fen, c.pv, BOT, 7);
     c.atq = clamp((snapReply.ataque - base.ataque) * 1.4 + checks * 0.12 + (c.sacrifice ? 0.35 : 0) + (c.isCheck ? 0.1 : 0));
@@ -397,11 +426,17 @@ export class Ensemble {
         c.ambitious = true;
       }
       if (!ok && c.sacrifice && c.eval > -60 && c.eval >= best - P.sacMargin && (w == null || topW == null || w >= topW)) ok = true;
+      // Presión: una jugada casi igual que le deja al rival una sola respuesta buena.
+      if (!ok && c.pres >= 0.5 && c.eval >= best - P.ambMargin && (w == null || topW == null || w >= topW - 10)) ok = true;
+      // Un análisis externo mucho más profundo (nube de Lichess a profundidad 30+) pesa más que el nuestro.
+      if (!ok && c.deepOracle && c.eval >= best - P.oracleMargin) ok = true;
       c.eligible = c.verified && (best >= MATE ? c.eval === best : ok);
       const sacBonus = c.sacrifice && c.eval > -60 ? W.sac * Math.min(1, c.sacrifice / 3) : 0;
       // Anti-tablas: si no estoy peor, no repito; si estoy perdido, busco la repetición.
       const rep = c.repeats ? (best > -40 ? -P.repetition : best < -80 ? P.repetition : 0) : 0;
-      c.bonus = W.atq * c.atq + W.estr * c.estr + W.lect * c.lect + W.mem * c.mem + W.orac * (c.orac || 0) + W.amb * c.amb + sacBonus + rep;
+      const ahead = best >= 50 && best < MATE;
+      c.bonus = W.atq * c.atq + W.estr * c.estr + W.lect * c.lect + W.mem * c.mem + W.orac * (c.orac || 0) + W.amb * c.amb +
+        W.pres * (c.pres || 0) + (ahead ? W.boa * (c.boa || 0) : 0) + W.rep * (c.rep || 0) + sacBonus + rep;
       c.total = c.eval + (best >= MATE ? 0 : c.bonus);
     }
     const pool = cands.filter((c) => c.eligible).sort((a, b) => b.total - a.total);
@@ -415,15 +450,17 @@ export class Ensemble {
     const mateIn = chosen.eval >= MATE ? 100000 - chosen.eval : null;
     if (chosen.tablebase) {
       reason = 'Tablas de finales: juego perfecto en esta posición.';
-    } else if (chosen.sacrifice && chosen.eval > -50) {
+    } else if (chosen.sacPiece && chosen.eval > -50 && (second ? second.eval < 600 : best < 600)) {
       tag = '!!';
-      reason = `Sacrificio: entrego ${chosen.sacrifice} punto${chosen.sacrifice > 1 ? 's' : ''} de material ` +
+      reason = `Sacrificio de ${{ n: 'caballo', b: 'alfil', r: 'torre', q: 'dama' }[chosen.sacPiece]}: entrego ${chosen.sacrifice} puntos de material ` +
         (mateIn ? `y es mate en ${mateIn}.` : chosen.recovers ? 'y la línea lo recupera con intereses.' : 'a cambio de iniciativa sobre tu rey.');
     } else if (mateIn) {
       reason = `Veo mate en ${mateIn}.`;
     } else if (second && chosen.eval - second.eval > 150 && chosen.eval > -200) {
       tag = '!';
       reason = 'Es la única jugada que sostiene la posición.';
+    } else if (chosen !== byEval[0] && chosen.pres >= 0.4) {
+      reason = `Presión: ${chosen.imag?.note || 'le deja al rival pocas respuestas buenas'}.`;
     } else if (chosen !== byEval[0] && chosen.amb > 0.05 && chosen.wdl && top?.wdl) {
       reason = `Juega a ganar: elige la línea con más chances de victoria (${Math.round(chosen.wdl[0] / 10)}% contra ${Math.round(top.wdl[0] / 10)}%).`;
     } else if (chosen.memInfo && chosen.memInfo.games >= 50) {
@@ -435,7 +472,74 @@ export class Ensemble {
     }
     if (threat && threat.gain > 120 && chosen.lect > 0.15) reason += ` Desarma tu idea ${threat.san}.`;
 
-    return { move: chosen.move, san: chosen.san, tag, reason, eval: chosen.eval, wdl: chosen.wdl, pv: pvToSan(fen, chosen.pv, 10), candidates: cands, chosen, weights: W };
+    const trace = this.buildTrace(fen, chosen, cands);
+    return { move: chosen.move, san: chosen.san, tag, reason, eval: chosen.eval, wdl: chosen.wdl, pv: pvToSan(fen, chosen.pv, 10), candidates: cands, chosen, weights: W, trace };
+  }
+
+  // Imaginación: para cada candidata, el rival responde varias veces eligiendo al azar entre sus
+  // mejores respuestas (como podría equivocarse un rival real) y medimos cómo termina.
+  // Corre en otro motor, en paralelo con el Profeta.
+  async imagine(fen, moves, budgetMs) {
+    const eng = this.imagination;
+    if (!eng || budgetMs < 600 || !moves.length) return {};
+    const per = Math.max(60, Math.round((budgetMs * 0.55) / (moves.length * 3)));
+    const out = {};
+    for (const mv of moves) {
+      const after = new Chess(fen);
+      if (!play(after, mv)) continue;
+      if (after.isGameOver()) continue;
+      // 1) ¿cuántas respuestas buenas tiene el rival?
+      const r = await eng.analyze(after.fen(), { multipv: 3, movetime: per * 2 });
+      const ls = r.lines;
+      if (!ls.length) continue;
+      const s1 = ls[0].score;
+      const good = ls.filter((l) => s1 - l.score <= 40).length;
+      const gap = ls[1] ? clamp((s1 - ls[1].score) / 150, 0, 1) : 1;
+      // 2) partidas imaginadas: el rival elige con probabilidad proporcional a la calidad de cada respuesta.
+      let sum = 0;
+      let n = 0;
+      let errs = 0;
+      for (let k = 0; k < 2 && ls.length > 1; k++) {
+        const pick = ls[Math.random() < 0.6 ? 0 : 1 + Math.floor(Math.random() * (ls.length - 1))];
+        if (pick !== ls[0] && s1 - pick.score > 60) errs++;
+        const c2 = new Chess(after.fen());
+        if (!play(c2, pick.move) || c2.isGameOver()) continue;
+        const r2 = await eng.analyze(c2.fen(), { multipv: 1, movetime: per });
+        if (r2.lines[0]) { sum += r2.lines[0].score; n++; }
+      }
+      const practical = n ? sum / n : -s1;
+      const pressure = clamp(0.55 * gap + 0.25 * (good <= 1 ? 1 : good === 2 ? 0.4 : 0) + clamp((practical + s1) / 300, 0, 0.4));
+      out[mv] = {
+        pressure, good, gap, practical, games: n + 1,
+        note: good <= 1 ? 'el rival tiene una sola respuesta buena' : `${good} respuestas buenas para el rival`,
+        errs,
+      };
+      this.emit({ type: 'imagine', move: pvToSan(fen, [mv], 1)[0], data: out[mv] });
+    }
+    return out;
+  }
+
+  // Las fuentes de cada decisión, para mostrarlas en el panel.
+  buildTrace(fen, chosen, cands) {
+    const t = this.lastTrace || {};
+    const src = [];
+    if (t.main) src.push({ k: 'Stockfish (búsqueda principal)', v: `prof. ${t.main.depth} · ${fmtEval(t.main.score)}`, ref: 'Nasu 2018 (NNUE)' });
+    if (t.prof) src.push({ k: 'Profeta (verificación)', v: `prof. ${t.prof.depth} sobre ${cands.filter((c) => c.verified).length} candidatas` });
+    if (chosen.wdl) src.push({ k: 'Modelo WDL', v: `gana ${Math.round(chosen.wdl[0] / 10)}% · tablas ${Math.round(chosen.wdl[1] / 10)}% · pierde ${Math.round(chosen.wdl[2] / 10)}%` });
+    for (const o of t.oracles || []) {
+      const name = { cloud: 'Nube de Lichess', cdb: 'ChessDB', tb: 'Tablas Syzygy', sf: 'Contraste' }[o.source] || o.source;
+      src.push({ k: name, v: `${pvToSan(fen, [o.move], 1)[0]}${o.exact ? ' (exacto)' : ` · prof. ${o.depth}`}${o.move === chosen.move ? ' ✓' : ''}` });
+    }
+    if (t.masters?.total) {
+      const mm = t.masters.moves.find((m) => m.uci === chosen.move);
+      src.push({ k: 'Partidas de maestros', v: mm ? `${fmtInt(mm.games)} de ${fmtInt(t.masters.total)} · puntúan ${Math.round(mm.score * 100)}%` : `${fmtInt(t.masters.total)} partidas, jugada nueva`, ref: 'Lichess masters' });
+    }
+    const im = t.imagined || {};
+    const nImag = Object.values(im).reduce((a, x) => a + x.games, 0);
+    if (nImag) src.push({ k: 'Partidas imaginadas', v: `${nImag} en paralelo · ${chosen.imag ? chosen.imag.note : 'sin datos de esta jugada'}`, ref: 'Monte Carlo' });
+    if (chosen.sacPiece) src.push({ k: 'Sacrificio de pieza', v: `${chosen.sacrifice} puntos`, ref: 'criterio chess.com' });
+    if (chosen.rep) src.push({ k: 'Repertorio', v: 'lleva a una apertura que incomoda a los motores' });
+    return src;
   }
 }
 
@@ -447,6 +551,8 @@ function topAgent(c) {
     { name: 'La Memoria', v: c.mem },
     { name: 'Los absorbidos', v: (c.orac || 0) * 1.2 },
     { name: 'La ambición', v: (c.amb || 0) * 1.5 },
+    { name: 'La Presión', v: (c.pres || 0) * 1.6 },
+    { name: 'La Boa', v: (c.boa || 0) },
   ].sort((a, b) => b.v - a.v)[0].name;
 }
 
@@ -468,6 +574,7 @@ function pick(o, keys) {
 }
 
 export const fmtInt = (n) => n.toLocaleString('es-AR');
+const fmtEval = (sc) => (Math.abs(sc) >= MATE ? (sc > 0 ? `M${100000 - sc}` : `-M${100000 + sc}`) : `${sc >= 0 ? '+' : ''}${(sc / 100).toFixed(2)}`);
 
 // Lee tu forma de jugar comparándola con la teoría, con partidas de maestros y con patrones conocidos.
 class IntentReader {

@@ -169,3 +169,13 @@ export function strategicFit(before, after, move, color) {
   }
   return Math.max(-1, Math.min(1, s));
 }
+
+// Repertorio anti-motor: estructuras cerradas o trabadas, donde el cálculo concreto rinde menos
+// y la partida se alarga (la receta clásica para incomodar a una computadora).
+export const ANTI_ENGINE = {
+  w: /King's Indian Attack|London|Colle|Stonewall|Sicilian Defense: Closed|English Opening|R[ée]ti|Bird|Catalan|Torre Attack|Trompowsky|Ruy Lopez: Closed/,
+  b: /Hedgehog|Dutch Defense: Stonewall|French Defense|Caro-Kann|Pirc|Modern Defense|King's Indian Defense|Hippopotamus|Owen|Philidor|Old Indian|Czech Benoni|Slav Defense/,
+};
+
+// Familia de una apertura: lo que va antes de los dos puntos ("Sicilian Defense: Najdorf" → "Sicilian Defense").
+export const family = (name) => (name || '').split(':')[0].trim();

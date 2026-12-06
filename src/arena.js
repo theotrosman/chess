@@ -26,17 +26,23 @@ function renderGlobal(a) {
   }
   const rows = Object.entries(a.rivals).sort((x, y) => y[1].n - x[1].n).map(([id, s]) => {
     const score = s.n ? Math.round(((s.l + s.d / 2) / s.n) * 100) : 0;
-    const abs = a.absorbed.includes(id);
-    return `<tr><td><b>${s.name}</b></td><td>${s.n}</td><td>${s.l} · ${s.d} · ${s.w}</td><td>${score}%</td><td>${abs ? '<span class="pill ok">Absorbido</span>' : ''}</td></tr>`;
+    const abs = a.absorbed.includes(id.replace(/^web-/, ''));
+    const status = abs ? '<span class="pill ok">Absorbido</span>' : id === 'mutant' ? '<span class="pill">Autoajuste</span>' : `<span class="progress-txt">${s.progress || ''}</span>`;
+    return `<tr><td><b>${s.name}</b></td><td>${s.n}</td><td>${s.l} · ${s.d} · ${s.w}</td><td>${score}%</td><td>${status}</td></tr>`;
   }).join('');
   const when = new Date(a.updated).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' });
-  const recent = (a.recent || []).slice(0, 8).map((g) => {
+  const recent = (a.recent || []).slice(0, 10).map((g, i) => {
     const r = g.result === 'cabra' ? '<b style="color:var(--pos)">ganó La Cabra</b>' : g.result === 'draw' ? 'tablas' : `<b style="color:var(--neg)">ganó ${g.cabraColor === 'w' ? g.black : g.white}</b>`;
     const href = 'data:application/x-chess-pgn;charset=utf-8,' + encodeURIComponent(g.pgn);
-    return `<li>${g.white} – ${g.black}: ${r} <span class="y">· ${g.reason} · <a href="${href}" download="cabra-${g.rival}.pgn">PGN</a></span></li>`;
+    const extra = g.brilliants ? ` · <b style="color:var(--c-brilliant)">${g.brilliants} !!</b>` : '';
+    return `<li>${g.white} – ${g.black}: ${r} <span class="y">· ${g.opening ? g.opening.split(':')[0] + ' · ' : ''}${g.reason}${extra} · <a href="./?review=${i}">Revisar</a> · <a href="${href}" download="cabra-${g.rival}.pgn">PGN</a></span></li>`;
   }).join('');
   const hist = (a.history || []).slice(0, 5).map((h) => `<li>${h.text}</li>`).join('');
-  el.innerHTML = `<p class="fine" style="margin:0 0 8px">${a.totalGames} partidas · motor actual de La Cabra: <b>${a.core}</b> · actualizado ${when}</p>` +
+  const st = a.stats || {};
+  const winrate = st.games ? Math.round(((st.cabraWins + st.draws / 2) / st.games) * 100) : null;
+  el.innerHTML = `<div class="ver"><b>La Cabra v${(a.version ?? 0.43).toFixed(2)}</b> · motor ${a.core}` +
+    `${a.elo ? ` · <b>Elo ${a.elo.value} ± ${a.elo.ci}</b>` : ''}${winrate != null ? ` · puntúa ${winrate}% en ${st.games} partidas (${st.cabraWins} ganadas, ${st.draws} tablas, ${st.cabraLosses} perdidas)` : ''}</div>` +
+    `<p class="fine" style="margin:4px 0 8px">Actualizado ${when}${st.web ? ` · ${st.web} partidas aportadas desde navegadores` : ''}</p>` +
     `<table class="mtable standings"><thead><tr><th>Rival</th><th>Partidas</th><th title="La Cabra ganó · tablas · perdió">G · T · P</th><th>La Cabra</th><th></th></tr></thead><tbody>${rows}</tbody></table>` +
     (hist ? `<h3 style="margin-top:12px">Lo que absorbió</h3><ul class="games">${hist}</ul>` : '') +
     (recent ? `<h3 style="margin-top:12px">Últimas partidas</h3><ul class="games">${recent}</ul>` : '');
@@ -150,8 +156,10 @@ function log(text, kind = '') {
 }
 
 // ---------- Una partida ----------
+let lastGame = null;
 async function playGame(ch, cabraColor) {
   const game = new Chess();
+  lastGame = game;
   const flip = cabraColor === 'w' ? false : true; // La Cabra siempre abajo
   const cabraAv = '<img src="assets/cabra.png" alt="">';
   const rivalAv = `<span>${ch.short}</span>`;
@@ -221,6 +229,7 @@ async function loop() {
     else if (res === 'draw') r.d++;
     else r.l++;
     saveRecord(record);
+    queueForGlobal(ch.id, cabraColor, res, lastGame);
     log(res === 'cabra' ? `Ganó La Cabra contra ${ch.name}.` : res === 'draw' ? `Tablas con ${ch.name}.` : `¡${ch.name} le ganó a La Cabra!`, res === 'rival' ? 'brill' : res === 'cabra' ? 'ok' : '');
     const score = (r.w + r.d / 2) / r.n;
     if (!getAbsorbed().includes(ch.id) && (r.w >= 1 || (r.n >= 4 && score >= 0.5))) {
@@ -278,3 +287,33 @@ drawBoard(new Chess(), false);
 Promise.all([cabraEngine.ready, rivalEngine.ready, sf18Engine.ready]).then(() => {
   $('phase').textContent = 'Lista. Tocá ▶ para que empiece a jugar sola.';
 });
+
+// ---------- Sumar las partidas de este navegador a la Arena global ----------
+const QKEY = 'cabra-arena-queue';
+function queue() {
+  try { return JSON.parse(localStorage.getItem(QKEY) || '[]'); } catch { return []; }
+}
+function queueForGlobal(rival, cabraColor, result, game) {
+  if (!game || game.history().length < 10) return;
+  const q = queue();
+  q.push({ rival, cabraColor, result, reason: 'navegador', moves: game.history({ verbose: true }).map((m) => m.lan).join(' '), opening: openings.identify(game).opening?.name || '', date: new Date().toISOString() });
+  try { localStorage.setItem(QKEY, JSON.stringify(q.slice(-40))); } catch { /* sin almacenamiento */ }
+  paintContribute();
+}
+function paintContribute() {
+  const el = document.getElementById('contribute');
+  if (!el) return;
+  const q = queue();
+  el.innerHTML = q.length
+    ? `<p class="fine" style="margin:0 0 8px">Tenés ${q.length} partida${q.length > 1 ? 's' : ''} jugada${q.length > 1 ? 's' : ''} en este navegador.</p><button type="button" class="icon-text" id="send">${ICONS.link}Sumarlas a la Arena global</button><p class="fine">Abre un issue en GitHub con tus partidas (necesitás una cuenta). Una Action las valida jugada por jugada y las suma a las estadísticas de todos.</p>`
+    : '<p class="fine" style="margin:0">Cuando juegue partidas en tu navegador vas a poder sumarlas a la Arena global.</p>';
+  document.getElementById('send')?.addEventListener('click', () => {
+    const games = queue().slice(0, 8);
+    const body = 'Partidas jugadas en mi navegador para la Arena global de La Cabra.\n\n```json\n' + JSON.stringify({ v: 1, games }) + '\n```\n';
+    const url = `https://github.com/theotrosman/chess/issues/new?title=${encodeURIComponent(`[arena] ${games.length} partidas desde el navegador`)}&body=${encodeURIComponent(body)}`;
+    window.open(url, '_blank', 'noopener');
+    try { localStorage.setItem(QKEY, JSON.stringify(queue().slice(8))); } catch { /* sin almacenamiento */ }
+    paintContribute();
+  });
+}
+paintContribute();

@@ -423,3 +423,29 @@ button.primary, .actions > button.primary { background: var(--accent); color: va
 .evalbar.flipped .evaltext.bottom { color: #fff; }
 .standings th, .standings td:nth-child(2), .standings td:nth-child(3) { white-space: nowrap; }
 .movelist { position: relative; }
+
+/* Por qué esta jugada */
+.net { height: 250px; }
+.trace { border-top: 1px solid var(--line); margin-top: 6px; padding: 10px 0 6px; font-size: 12px; }
+.trace-head { margin-bottom: 8px; }
+.trace-head b { font-size: 14px; margin-right: 6px; }
+.tbars { display: grid; gap: 3px; margin-bottom: 8px; }
+.tbar { display: grid; grid-template-columns: 78px 1fr 44px; align-items: center; gap: 8px; }
+.tbar span { color: var(--muted); }
+.tbar b { text-align: right; font-variant-numeric: tabular-nums; font-weight: 650; }
+.tbar .track { position: relative; height: 8px; background: var(--raise); border-radius: 4px; overflow: hidden; }
+.tbar .track::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--faint); }
+.tbar .fill { position: absolute; top: 0; bottom: 0; border-radius: 4px; transition: width 0.4s ease, left 0.4s ease; }
+.tbar .fill.p { background: var(--pos); }
+.tbar .fill.n { background: var(--neg); }
+.sources { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+.sources li { display: grid; grid-template-columns: 1fr auto; column-gap: 8px; padding: 3px 0; border-top: 1px dashed var(--line); }
+.sources li span { color: var(--muted); }
+.sources li b { font-weight: 600; text-align: right; }
+.sources li i { grid-column: 1 / -1; color: var(--faint); font-size: 10.5px; font-style: normal; }
+.k-miss { background: #ff7769; }
+:root { --c-miss: #ff7769; }
+.progress-txt { font-size: 11px; color: var(--faint); }
+.ver { font-size: 13px; }
+.ver b { color: var(--ink); }
+.side { overflow: auto; }

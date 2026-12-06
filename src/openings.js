@@ -34,6 +34,11 @@ export class Openings {
     return this.book[epd(fen)] || [];
   }
 
+  // Familias de aperturas a las que todavía se puede llegar desde esta posición.
+  families(fen) {
+    return this.through?.[epd(fen)] || [];
+  }
+
   // La apertura con nombre más profunda alcanzada en la partida y hasta qué jugada siguió la teoría.
   identify(game) {
     const hist = game.history({ verbose: true });

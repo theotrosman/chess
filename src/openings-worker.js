@@ -3,6 +3,6 @@ import { buildIndex } from './openings-index.js';
 
 onmessage = async (e) => {
   const text = await (await fetch(e.data)).text();
-  const { names, book, count } = buildIndex(text);
-  postMessage({ names, book, count });
+  const { names, book, through, count } = buildIndex(text);
+  postMessage({ names, book, through, count });
 };

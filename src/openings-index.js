@@ -7,6 +7,7 @@ const epd = (fen) => fen.split(' ').slice(0, 4).join(' ');
 export function buildIndex(text) {
   const names = {};
   const book = {};
+  const through = {}; // posición → aperturas con nombre a las que se puede llegar desde ella
   const lines = [];
   const rows = text.split('\n').slice(1).filter(Boolean);
   for (const row of rows) {
@@ -26,6 +27,7 @@ export function buildIndex(text) {
       }
       ucis.push(m.lan);
       (book[before] ||= new Set()).add(m.lan);
+      (through[epd(c.fen())] ||= new Set()).add(name);
     }
     if (ok) {
       const key = epd(c.fen());
@@ -35,5 +37,7 @@ export function buildIndex(text) {
   }
   const bookOut = {};
   for (const k in book) bookOut[k] = [...book[k]];
-  return { names, book: bookOut, count: rows.length, lines };
+  const throughOut = {};
+  for (const k in through) throughOut[k] = [...through[k]].slice(0, 24);
+  return { names, book: bookOut, through: throughOut, count: rows.length, lines };
 }

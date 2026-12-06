@@ -3,6 +3,8 @@ import { AGENTS, INPUTS } from './ensemble.js';
 
 // Cuánto escucha cada inteligencia a cada rasgo.
 const RELEVANCE = {
+  pres: { material: 0.3, ataque: 0.7, defensa: 0.4, centro: 0.3, movilidad: 0.8, fase: 0.5, memoria: 0.1, 'intención': 0.6, amenaza: 0.5 },
+  boa: { material: 0.8, ataque: 0.2, defensa: 0.5, centro: 0.4, movilidad: 1, fase: 0.6, memoria: 0.1, 'intención': 0.2, amenaza: 0.2 },
   orac: { material: 0.5, ataque: 0.3, defensa: 0.3, centro: 0.2, movilidad: 0.2, fase: 0.6, memoria: 0.6, 'intención': 0.1, amenaza: 0.4 },
   mem: { material: 0.1, ataque: 0.1, defensa: 0.1, centro: 0.4, movilidad: 0.1, fase: 0.8, memoria: 1, 'intención': 0.4, amenaza: 0.1 },
   calc: { material: 0.9, ataque: 0.4, defensa: 0.4, centro: 0.3, movilidad: 0.3, fase: 0.3, 'intención': 0.1, amenaza: 0.4, memoria: 0.1 },
@@ -170,6 +172,16 @@ export class NetView {
       ctx.fillStyle = a.id === this.active ? ink : muted;
       ctx.textAlign = 'left';
       ctx.fillText(a.name, a.x + r + 6, a.y);
+      // Lo que opinó esta inteligencia de la jugada elegida.
+      const chosen = this.outputs.find((o) => o.chosen);
+      const v = chosen?.scores?.[a.id];
+      if (v != null && Math.abs(v) >= 0.01) {
+        const w = ctx.measureText(a.name).width;
+        ctx.fillStyle = v >= 0 ? pos : neg;
+        ctx.font = '600 10.5px ui-sans-serif, system-ui, sans-serif';
+        ctx.fillText(`${v >= 0 ? '+' : ''}${v.toFixed(2)}`, a.x + r + 10 + w, a.y);
+        ctx.font = '11px ui-sans-serif, system-ui, sans-serif';
+      }
     }
     // Candidatas
     for (const o of L.outputs) {

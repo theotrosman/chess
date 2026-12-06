@@ -16,6 +16,7 @@ concurrency:
 
 permissions:
   contents: write
+  issues: write
 
 jobs:
   play:
@@ -25,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        rival: [sf19, sf18, sf171, stormphrax, koivisto, halogen, cloud, cdb, tb, mutant]
+        rival: [sf19, sf18, sf171, sf16, stormphrax, koivisto, halogen, viridithas, turbulence, cloud, cdb, tb, mutant]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -35,7 +36,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: engines
-          key: engines-v1-${{ hashFiles('scripts/get-engines.sh') }}
+          key: engines-v2-${{ hashFiles('scripts/get-engines.sh') }}
       - name: Bajar motores
         run: bash scripts/get-engines.sh
       - name: Jugar
@@ -61,13 +62,29 @@ jobs:
         with:
           path: results
           pattern: arena-*
+      - name: Partidas de navegadores (issues "[arena]")
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue list --state open --search '"[arena]" in:title' --json number,body,author --limit 50 > issues.json || echo '[]' > issues.json
+          node scripts/web-games.mjs issues.json web-games.json
       - name: Absorber
-        run: node scripts/arena-merge.mjs results
+        run: node scripts/arena-merge.mjs results web-games.json
+      - name: Gráficos para el README
+        run: node scripts/charts.mjs
       - name: Guardar en el repo
         run: |
           git config user.name "la-cabra-arena"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/arena.json data/params.json
-          git diff --cached --quiet && exit 0
-          git commit -m "Arena: $(node -e "const a=require('./data/arena.json');console.log(a.totalGames+' partidas en total')")"
-          for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
+          git add data/arena.json data/params.json docs/img
+          if ! git diff --cached --quiet; then
+            git commit -m "$(node -e "const a=JSON.parse(require('fs').readFileSync('data/arena.json'));console.log('La Cabra v'+a.version.toFixed(2)+' · '+a.totalGames+' partidas · Elo '+(a.elo?a.elo.value+' ± '+a.elo.ci:'—'))")"
+            for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
+          fi
+      - name: Cerrar los issues ya procesados
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for n in $(node -e "for (const i of JSON.parse(require('fs').readFileSync('issues.json'))) console.log(i.number)"); do
+            gh issue close "$n" --comment "¡Gracias! Tus partidas ya se sumaron a la Arena global de La Cabra." || true
+          done

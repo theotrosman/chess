@@ -1,90 +1,158 @@
-# La Cabra · Ajedrez
+# La Cabra ♞
 
-**Jugá en: https://theotrosman.github.io/chess/**
+**Hasta dónde se puede empujar el ajedrez con modelos predictivos.** La Cabra (por *GOAT*) es un bot de ajedrez que combina un motor (Stockfish) con otras ocho "inteligencias": memoria de partidas de maestros, lectura de intención, imaginación por Monte Carlo, fuentes externas y estrategia. Juega sola todas las horas contra los mejores motores abiertos, **absorbe a los que le ganan** y sube de versión a medida que aprende.
 
-Un bot de ajedrez (La Cabra, por *GOAT*) que piensa en voz alta. Elegís blancas, negras o al azar; a la derecha ves la "mente" del bot trabajando en vivo: seis inteligencias que leen la posición, consultan partidas de maestros y leen tu intención, y un árbitro que decide.
+### ▶ Jugá en **https://theotrosman.github.io/chess/**
 
-Todo corre en el navegador (Stockfish 17.1 compilado a WebAssembly), sin servidor propio.
+![Partida en modo análisis: flechas, clasificación de jugadas y el panel de por qué eligió cada jugada](docs/img/jugar-analisis.jpg)
 
-## Qué tiene
+> Todo está en castellano rioplatense, incluido el código, para que se entienda sin ser programador. Corre entero en el navegador (Stockfish compilado a WebAssembly); el entrenamiento corre en GitHub Actions.
 
-- **Bot de máxima fuerza.** Stockfish 17.1 NNUE más un árbitro que nunca elige una jugada que la búsqueda profunda considere más de 0,08 peones peor que la mejor. Decide solo cuánto pensar (0,9 a 9 s) según qué tan complicada es la posición.
-- **Barra de ventaja y clasificación de jugadas.** Un segundo Stockfish, independiente del bot, evalúa cada posición. Cada jugada recibe su sticker: brillante !!, genial !, mejor ★, excelente, buena, teoría, imprecisión ?!, error ? o error grave ??. También hay precisión por jugador, gráfica de evaluación y una revisión al final de la partida.
-- **Conocimiento cargado:**
-  - 3.866 aperturas con nombre (ECO) y su libro de jugadas.
-  - La base de maestros de Lichess (≈1,4 M de partidas OTB, consultada en vivo).
-  - Planes típicos de unas 30 familias de aperturas.
-  - Detectores de patrones: enroques opuestos, peón aislado, pareja de alfiles, peones pasados, columnas abiertas, finales.
-- **Lector de intención.** Compara tus jugadas con la teoría y con lo que jugaron los maestros, busca tus amenazas con una jugada nula y predice tu próxima jugada.
-- **Modo partida / modo análisis.** En el modo partida no te sugiere jugadas. El modo análisis muestra la mejor jugada (flecha verde), lo que el bot espera que juegues (azul), tu amenaza (roja), su plan (amarilla), las líneas del motor y las jugadas de los maestros.
-- **Exportar:** PGN con `[%eval]`, NAGs y comentarios (Lichess, chess.com, ChessBase, SCID, En Croissant), PGN simple, FEN y "Abrir en Lichess".
-- **Página Aprender** ([learn.html](learn.html)): cómo piensa el bot, Elo y Glicko, de centipeones a probabilidad, la fórmula de precisión, los criterios de clasificación, búsqueda alfa-beta y NNUE, principios de apertura, medio juego, táctica y finales, cómo jugarle al bot y bibliografía (Shannon, Elo, Knuth y Moore, Glickman, Regan y Haworth, Nasu, AlphaZero, Maia…).
+---
 
-## Arena y modelos absorbidos
+## Índice
 
-En [arena.html](arena.html), La Cabra juega sola y sin parar (mientras la página esté abierta) contra Stockfish 18, Stockfish puro (17.1), la nube de Lichess, ChessDB y las tablas de finales de Lichess. Si un rival le gana una partida, o saca 50 % o más en 4 partidas, queda **absorbido**. Si es Stockfish 18, La Cabra cambia su motor por esa versión; los demás pasan a ser la séptima inteligencia: sus jugadas entran como candidatas y el Profeta las verifica. Las tablas de finales son exactas y, cuando hay 7 piezas o menos, deciden solas. Los absorbidos y el récord se guardan en el navegador.
+1. [Ciencia de datos: cómo le va y cómo aprende](#ciencia-de-datos-cómo-le-va-y-cómo-aprende)
+2. [Cómo decide cada jugada](#cómo-decide-cada-jugada)
+3. [La Arena: el cambiaformas](#la-arena-el-cambiaformas)
+4. [La página](#la-página)
+5. [Sumá tu navegador al entrenamiento](#sumá-tu-navegador-al-entrenamiento)
+6. [Archivos](#archivos)
+7. [Privacidad y licencias](#privacidad-y-licencias)
 
-## Arena global (GitHub Actions)
+---
 
-`.github/workflows/arena.yml` corre **todas las horas** y lanza 10 tareas en paralelo. En cada una, La Cabra (sobre Stockfish 19 nativo) juega 45 minutos contra un rival:
+## Ciencia de datos: cómo le va y cómo aprende
 
-- motores: Stockfish 19, 18 y 17.1, Stormphrax 8, Koivisto 9 y Halogen 16;
-- APIs: la nube de Lichess, ChessDB y las tablas de finales;
-- un **mutante** de sí misma, con los parámetros del árbitro cambiados al azar.
+Los gráficos de esta sección los regenera `scripts/charts.mjs` **cada hora**, con las partidas reales de la Arena (`data/arena.json`).
 
-Cada apertura se juega con los dos colores. Al final, `scripts/arena-merge.mjs` junta los resultados:
+### 1. Resultados contra cada rival
 
-- **Absorción:** un motor que le gana pasa a ser el motor de La Cabra; una API que le gana pasa a votar en cada jugada.
-- **Autoajuste:** si el mutante gana con claridad (al menos 2 victorias más que derrotas en 6 o más partidas), La Cabra adopta sus parámetros.
+Cada rival juega cada apertura **con los dos colores**, y piensa el mismo tiempo que La Cabra, para que la comparación sea justa.
 
-Todo se guarda en `data/arena.json` y `data/params.json`. La web lo lee al cargar, así que lo que aprende el servidor también lo usa cuando jugás vos. Se puede lanzar a mano desde *Actions → Arena de La Cabra → Run workflow*.
+![Resultados por rival](docs/img/results.svg)
 
-## Cómo jugar
+### 2. Elo estimado, con intervalo de confianza
+
+No es un número puesto a mano. Es su **Elo de rendimiento** contra los rivales que tienen Elo conocido en la lista CCRL 40/15 (Stockfish 17.1 ≈ 4080, Stormphrax 8 ≈ 4070, Halogen 16 ≈ 3895):
+
+```
+puntaje S = (victorias + tablas/2) / partidas
+Elo = Elo medio de los rivales + 400 · log10( S / (1 − S) )
+IC 95 % = ± 1,96 · √(S(1−S)/n) · 400 / (ln 10 · S(1−S))
+```
+
+Las partidas de la Arena son mucho más rápidas que las de CCRL, así que es una estimación, con el intervalo a la vista.
+
+![Elo estimado](docs/img/elo.svg)
+
+### 3. Qué aperturas le funcionan (y las usa)
+
+Las estadísticas por apertura vuelven al bot: su repertorio prefiere las aperturas en las que mejor puntúa contra motores, sumadas a un repertorio "anti-motor" de estructuras cerradas.
+
+![Puntaje por apertura](docs/img/openings.svg)
+
+### 4. Los modelos detrás de cada decisión
+
+| Modelo | Para qué |
+|---|---|
+| **Logística de Lichess** `P(ganar) = 1/(1+e^(−0,00368·cp))` | Barra de ventaja, precisión y clasificación de jugadas |
+| **WDL de Stockfish** (victoria/tablas/derrota en ‰) | Entre jugadas casi iguales, elegir la de más chances de **ganar**, no de empatar |
+| **Monte Carlo** (Presión) | Imaginar la partida varias veces, en paralelo, con un rival que se equivoca como uno real, y medir cuánto le cuesta acertar |
+| **Búsqueda evolutiva** (autoajuste) | Cada hora juega contra un "mutante" de sí misma con parámetros distintos; si el mutante gana con claridad, adopta sus parámetros |
+| **Elo con intervalo de confianza** | Medir su fuerza real contra referencias externas |
+| **Frecuencias de 1,4 M de partidas de maestros** | Saber qué se juega y con qué resultado en cada posición |
+
+---
+
+## Cómo decide cada jugada
+
+![El panel "por qué esta jugada": qué opinó cada inteligencia y qué fuentes consultó](docs/img/jugar-razones.jpg)
+
+| Inteligencia | Qué hace |
+|---|---|
+| **Calculador** | Stockfish, una sola línea lo más profunda posible (60 % del tiempo) |
+| **Profeta** | Verifica las candidatas a la misma profundidad; sólo las verificadas pueden ganar |
+| **Memoria** | 3.866 aperturas con nombre y la base de maestros de Lichess |
+| **Lector** | Tu intención: amenazas (jugada nula), plan típico de tu apertura, predicción de tu jugada |
+| **Atacante** | Presión sobre el rey y sacrificios de pieza |
+| **Estratega** | Patrones: columnas abiertas, peones pasados, pareja de alfiles, finales |
+| **Absorbidos** | Nube de Lichess (profundidad 40–70), ChessDB (~50), tablas Syzygy (perfectas con 7 piezas o menos) y los modelos absorbidos |
+| **Presión** | Monte Carlo en un segundo motor, en paralelo: jugadas que dejan al rival con una sola respuesta buena |
+| **Boa** | La estrategia de Karpov y del bot Mittens: con ventaja, restringir, no apurarse a comer peones, alargar |
+
+**La regla del árbitro.** Las inteligencias sólo **desempatan**: nunca elige una jugada más de 0,08 peones peor que la mejor. Las excepciones están acotadas: hasta 0,15 si sube claramente las chances de ganar, si es un sacrificio sano o si deja al rival con una sola respuesta buena; hasta 0,30 si la nube de Lichess, con análisis mucho más profundos, la prefiere. Si no está peor, **castiga repetir posiciones** para no conformarse con tablas.
+
+**Brillantes con el criterio de chess.com.** Un **sacrificio de pieza** (no de peones), que sea la mejor jugada o casi, que no te deje en mala posición y que sin ella no estuvieras ya ganado. Fuera del modo análisis sólo se muestran los brillantes.
+
+---
+
+## La Arena: el cambiaformas
+
+`.github/workflows/arena.yml` corre **todas las horas** con 13 tareas en paralelo. En cada una, La Cabra (sobre Stockfish 19 nativo) juega 45 minutos contra:
+
+- **motores:** Stockfish 19, 18, 17.1 y 16, Stormphrax 8, Koivisto 9, Halogen 16, Viridithas 20 y Turbulence;
+- **APIs:** nube de Lichess, ChessDB y tablas de finales;
+- **su mutante**, con parámetros cambiados al azar.
+
+Al terminar, `scripts/arena-merge.mjs` junta todo y lo sube al repo solo:
+
+- **Absorción:** con 12 partidas o más, si un motor le saca 55 % pasa a ser **su motor** (La Cabra cambia de forma); si es una API, pasa a votar en cada jugada.
+- **Autoajuste:** si el mutante gana con claridad, La Cabra adopta sus parámetros.
+- **Versiones:** cada absorción, ajuste, cambio de motor o cada 200 partidas suma versión (empezó en la **v0.43**). El historial queda en la página de la Arena.
+- **Elo y estadísticas** recalculados, y los gráficos de este README regenerados.
+
+La web carga lo aprendido (`data/arena.json`, `data/params.json`), así que cuando jugás vos, jugás contra la última versión.
+
+---
+
+## La página
+
+- **Jugar:** elegís blancas, negras o al azar; barra de ventaja; stickers de clasificación; revisión al final; rotar tablero; descarga en PGN (con `[%eval]` y NAGs), FEN o directo a Lichess.
+- **Modo análisis** (botón del ojo): mejor jugada, lo que espera que juegues, tu amenaza, su plan, las líneas del motor y todas las clasificaciones. Sin él, no te sugiere nada.
+- **Arena:** resultados globales, progreso de cada rival hacia la absorción, historial de versiones y las últimas partidas, cada una con **Revisar** (se abre con el analista completo) y su PGN.
+- **Aprender:** cómo piensa, la estadística detrás (Elo, probabilidad de ganar, precisión), principios de ajedrez, cómo jugarle y bibliografía.
+
+Para correrla localmente:
 
 ```bash
 python3 -m http.server 8000
 ```
 
-Abrí <http://localhost:8000>. Hace falta un servidor porque los motores corren en Web Workers. Sirve también GitHub Pages.
+---
 
-- Botones: ＋ nueva partida (blancas, negras o al azar), deshacer, rotar tablero, ojo = modo análisis, descargar.
-- Click o arrastre para mover. ← → para recorrer la partida; click en una jugada o en la gráfica para ir a esa posición.
-- `?fen=<FEN>` arranca desde cualquier posición (si mueven negras, el bot juega primero). Ejemplo, el mate de Philidor: [`?fen=6k1/5ppp/8/8/3qn3/Q7/6PP/5R1K b - - 0 1`](http://localhost:8000/?fen=6k1/5ppp/8/8/3qn3/Q7/6PP/5R1K%20b%20-%20-%200%201)
+## Sumá tu navegador al entrenamiento
 
-## El ensemble
+En la página de la Arena, tu navegador también puede hacer jugar a La Cabra. Con **"Sumarlas a la Arena global"** se abre un issue en este repo con tus partidas (necesitás una cuenta de GitHub). En la corrida siguiente, una Action las **valida jugada por jugada** (jugadas legales, resultado coherente con el tablero, máximo 20 por persona), las suma a las estadísticas y cierra el issue.
 
-| Inteligencia | Qué hace |
-|---|---|
-| **Calculador** | Stockfish con MultiPV 4: las mejores líneas. |
-| **Profeta** | Verifica en profundidad las candidatas (`searchmoves`). Sólo las verificadas pueden ser elegidas. |
-| **Memoria** | Libro de aperturas y partidas de maestros. Propone jugadas teóricas aunque el motor no las haya listado. |
-| **Lector** | Tu intención: amenazas (jugada nula), plan típico de tu apertura, comparación con maestros, presión sobre el enroque y predicción de tu jugada. |
-| **Atacante** | Presión sobre tu rey, jaques y sacrificios. |
-| **Estratega** | Centro, movilidad, seguridad y patrones (columnas abiertas, peones pasados, pareja de alfiles, rey activo). |
-| **Árbitro** | Evaluación verificada más el bono de las otras inteligencias. El bono sólo desempata dentro de 8 centipeones de la mejor jugada. |
+---
 
-## Estructura
+## Archivos
 
 ```
-index.html, learn.html, style.css
-src/app.js            tablero, turnos, paneles, revisión y descargas
-src/ensemble.js       las seis inteligencias, el lector de intención y el árbitro
-src/analyst.js        segundo motor: barra, clasificación de jugadas y precisión
-src/knowledge.js      planes de aperturas y detectores de patrones
-src/openings.js       libro de aperturas (se indexa en un worker)
-src/explorer.js       cliente del explorador de maestros de Lichess
-src/engine.js         cliente UCI para Stockfish en un Web Worker
-src/features.js       rasgos de la posición
-src/network.js        dibujo animado de la red
-src/export.js         PGN, FEN y enlace a Lichess
-data/openings.tsv     lichess-org/chess-openings (CC0)
-vendor/               chess.js 1.4.0 (BSD-2), Stockfish 17.1 lite (GPL-3), piezas cburnett (GPLv2+)
+index.html, arena.html, learn.html, style.css
+src/app.js             tablero, turnos, paneles, revisión y descargas
+src/ensemble.js        las nueve inteligencias, el Monte Carlo y el árbitro
+src/analyst.js         segundo motor: barra, clasificación de jugadas y precisión
+src/features.js        rasgos de la posición y detector de sacrificios de pieza
+src/knowledge.js       planes de aperturas, patrones y repertorio anti-motor
+src/oracles.js         nube de Lichess, ChessDB, tablas de finales y absorbidos
+src/openings*.js       libro de aperturas
+src/explorer.js        partidas de maestros (Lichess)
+src/arena.js           Arena del navegador y aportes a la global
+scripts/arena-node.mjs corredor de la Arena en GitHub Actions (motores nativos)
+scripts/arena-merge.mjs absorción, autoajuste, versiones, Elo y estadísticas
+scripts/web-games.mjs  validación de las partidas que mandan los navegadores
+scripts/charts.mjs     gráficos del README
+scripts/get-engines.sh motores para la Arena
+data/                  arena.json, params.json y el libro de aperturas
 ```
 
-## Privacidad
+---
 
-Las posiciones de la partida (FEN) se envían a `explorer.lichess.ovh` para consultar las partidas de maestros y, si hay modelos absorbidos, a `lichess.org` (nube), `chessdb.cn` y `tablebase.lichess.ovh`. No se envía nada más. Sin conexión, el bot sigue jugando sin esa memoria.
+## Privacidad y licencias
 
-## Licencias
+- Las posiciones de la partida (FEN) se consultan en `explorer.lichess.ovh`, `lichess.org` (nube), `chessdb.cn` y `tablebase.lichess.ovh`. No se manda nada más.
+- El récord contra vos y tus preferencias quedan en tu navegador. Sólo se publica lo que mandes vos como issue.
 
-El proyecto es GPL-3.0, porque incluye Stockfish. Las piezas son el set cburnett de Colin M. L. Burnett (GPLv2+). chess.js es BSD-2 (`vendor/chess.js.LICENSE`) y la base de aperturas es CC0 (`data/OPENINGS-LICENSE.txt`).
+GPL-3.0 (incluye Stockfish). Piezas cburnett de Colin M. L. Burnett (GPLv2+). chess.js es BSD-2 y la base de aperturas de lichess-org/chess-openings es CC0. Los motores de la Arena se bajan de sus repositorios oficiales y no se redistribuyen.

@@ -13,7 +13,7 @@ import { ICONS, hydrateIcons } from './icons.js';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const MATE = 90000;
-const BOT_NAME = 'La Cabra';
+let BOT_NAME = 'La Cabra';
 const AGENT_NAME = Object.fromEntries(AGENTS.map((a) => [a.id, a.name]));
 AGENT_NAME.arb = 'Árbitro';
 const $ = (id) => document.getElementById(id);
@@ -28,14 +28,17 @@ hydrateIcons();
 // Lo que aprendió la Arena global (GitHub Actions): absorbidos y parámetros ajustados.
 const learned = await Promise.race([loadGlobal(), new Promise((r) => setTimeout(() => r({}), 2500))]);
 if (learned.params) setParams(learned.params);
+const G = learned.arena || {};
+if (G.version) BOT_NAME = `La Cabra v${G.version.toFixed(2)}`;
 
 // ---------- Estado ----------
 const openings = new Openings();
 const explorer = new Explorer();
 const botEngine = new Engine(engineUrl());
 const anEngine = new Engine('vendor/stockfish.js');
+const imagEngine = new Engine('vendor/stockfish.js', { hash: 16 }); // Presión: imagina partidas en paralelo
 const net = new NetView($('net'));
-const ensemble = new Ensemble(botEngine, { openings, explorer }, onBotEvent);
+const ensemble = new Ensemble(botEngine, { openings, explorer, imagination: imagEngine, stats: learned.arena?.stats }, onBotEvent);
 const analyst = new Analyst(anEngine, openings, onAnalystEvent);
 
 let startFen = START;
@@ -252,8 +255,10 @@ function renderPlayers() {
     slot('avatar').className = `avatar ${isBot ? 'cabra' : 'you'}`;
     slot('avatar').innerHTML = isBot ? '<img src="assets/cabra.png" alt="">' : 'Vos';
     slot('name').textContent = isBot ? BOT_NAME : 'Vos';
+    // Elo real: el de rendimiento en la Arena global, anclado a la lista CCRL.
+    const elo = G.elo ? `Elo ${G.elo.value} ± ${G.elo.ci}` : 'Elo: se calcula en la Arena';
     slot('rating').textContent = isBot
-      ? (n ? `gana el ${Math.round((rc.w / n) * 100)}% · ${n} partida${n > 1 ? 's' : ''}` : '≈3000')
+      ? (n ? `${elo} · te gana el ${Math.round((rc.w / n) * 100)}% (${n})` : elo)
       : colorName(color);
     const opp = color === 'w' ? 'b' : 'w';
     const caps = ['q', 'r', 'b', 'n', 'p'].map((t) => {
@@ -761,6 +766,10 @@ function onBotEvent(ev) {
     case 'log':
       log(ev.kind, ev.text);
       break;
+    case 'imagine':
+      net.pulse('pres', 0.3);
+      $('phase').textContent = `Presión: imaginé ${ev.data.games} partidas desde ${ev.move} · ${ev.data.note}`;
+      break;
   }
 }
 
@@ -818,7 +827,25 @@ function paintPrediction(pred) {
   el.innerHTML = '<span class="muted">Creo que vas a jugar:</span>' + pred.map((p) => `<span><b>${p.san}</b> ${Math.round(p.p * 100)}%</span>`).join('');
 }
 
+// "Por qué esta jugada": las fuentes y estadísticas que usó La Cabra.
+function paintTrace(d) {
+  const el = $('trace');
+  if (!el || !d.trace) return;
+  const chosen = d.chosen;
+  const agents = [['Calculador', 'calc'], ['Profeta', 'prof'], ['Memoria', 'mem'], ['Lector', 'lect'], ['Atacante', 'atq'], ['Estratega', 'estr'], ['Absorbidos', 'orac'], ['Presión', 'pres'], ['Boa', 'boa']];
+  const val = { mem: chosen.mem, lect: chosen.lect, atq: chosen.atq, estr: chosen.estr, orac: chosen.orac, pres: chosen.pres, boa: chosen.boa };
+  const bars = agents.filter(([, k]) => val[k] != null).map(([name, k]) => {
+    const v = val[k] || 0;
+    const w = Math.min(50, Math.abs(v) * 50);
+    return `<div class="tbar"><span>${name}</span><div class="track"><div class="fill ${v >= 0 ? 'p' : 'n'}" style="${v >= 0 ? 'left:50%' : `left:${50 - w}%`};width:${w}%"></div></div><b>${v >= 0 ? '+' : ''}${v.toFixed(2)}</b></div>`;
+  }).join('');
+  el.innerHTML = `<div class="trace-head"><b>${d.san}${d.tag || ''}</b> <span class="muted">${d.reason}</span></div>` +
+    `<div class="tbars">${bars}</div>` +
+    `<ul class="sources">${d.trace.map((t) => `<li><span>${t.k}</span><b>${t.v}</b>${t.ref ? `<i>${t.ref}</i>` : ''}</li>`).join('')}</ul>`;
+}
+
 function paintCandidates(d) {
+  paintTrace(d);
   const sorted = [...d.candidates].sort((a, b) => (b.eligible - a.eligible) || (b.total - a.total));
   const white = (sc) => (bot === 'w' ? sc : -sc);
   $('cands').tBodies[0].innerHTML = sorted.map((c) => {
@@ -834,7 +861,7 @@ function paintCandidates(d) {
     scores: {
       calc: c.calc != null ? clamp1((c.calc - best + 40) / 40) : 0,
       prof: c.prof != null ? clamp1((c.prof - best + 40) / 40) : 0,
-      mem: c.mem, lect: c.lect, atq: c.atq, estr: c.estr, orac: c.orac || 0,
+      mem: c.mem, lect: c.lect, atq: c.atq, estr: c.estr, orac: c.orac || 0, pres: c.pres || 0, boa: c.boa || 0,
     },
   })));
 }
@@ -1019,7 +1046,11 @@ function log(kind, text) {
 $('analysis').setAttribute('aria-pressed', String(analysis));
 const abs = getAbsorbed();
 if (abs.length) log('info', `Modelos absorbidos en la Arena: ${abs.map((id) => CHALLENGERS.find((c) => c.id === id)?.name).join(', ')}.`);
-const urlFen = new URLSearchParams(location.search).get('fen');
+const params = new URLSearchParams(location.search);
+const urlFen = params.get('fen');
+// ?review=N abre la partida N de la Arena global para revisarla con el analista (sin jugar).
+const reviewIdx = params.get('review');
+const reviewGame = reviewIdx != null ? G.recent?.[+reviewIdx] : null;
 let initial = START;
 let initialColor = human;
 if (urlFen) {
@@ -1033,5 +1064,26 @@ if (urlFen) {
 }
 buildSquares();
 renderBoard();
-Promise.all([botEngine.ready, anEngine.ready]).then(() => newGame(initial, initialColor)).catch((e) => setStatus(`No se pudo cargar el motor: ${e}`));
+async function loadReview(g) {
+  const c = new Chess();
+  c.loadPgn(g.pgn);
+  await stopAll();
+  startFen = START;
+  game = c;
+  human = g.cabraColor === 'w' ? 'b' : 'w';
+  bot = g.cabraColor;
+  flipped = g.cabraColor === 'b';
+  busy = true; // no se juega: sólo se revisa
+  buildSquares();
+  setAnalysis(true);
+  analyst.reset([]);
+  analyst.setGame(game);
+  view = 0;
+  renderBoard();
+  afterMove(null);
+  setStatus(`Revisando <b>${g.white} – ${g.black}</b> (${g.result === 'draw' ? 'tablas' : g.result === 'cabra' ? 'ganó La Cabra' : 'perdió La Cabra'}, ${g.reason}). Usá ← → para recorrerla.`);
+  $('phase').textContent = 'Modo revisión';
+}
+
+Promise.all([botEngine.ready, anEngine.ready]).then(() => (reviewGame ? loadReview(reviewGame) : newGame(initial, initialColor))).catch((e) => setStatus(`No se pudo cargar el motor: ${e}`));
 openings.ready.then(() => renderOpening());

@@ -57,7 +57,8 @@ if (!rival) {
 }
 
 const openings = new Openings(buildIndex(fs.readFileSync('data/openings.tsv', 'utf8')));
-const lines = openings.lines.filter((l) => l.moves.length >= 4 && l.moves.length <= 10);
+// Aperturas cortas (2 a 4 medias jugadas): así La Cabra elige su repertorio anti-motor.
+const lines = openings.lines.filter((l) => l.moves.length >= 2 && l.moves.length <= 4);
 const explorer = new Explorer();
 const coreBin = `engines/${coreId}`;
 const cabraEngine = nativeEngine(coreBin);
@@ -66,7 +67,8 @@ if (!cabraEngine) {
   save(result);
   process.exit(0);
 }
-const cabra = new Ensemble(cabraEngine, { openings, explorer }, () => {});
+const imagEngine = nativeEngine(coreBin); // Presión: partidas imaginadas en paralelo
+const cabra = new Ensemble(cabraEngine, { openings, explorer, imagination: imagEngine, stats: arena.stats }, () => {});
 cabra.params = mergeParams(baseParams);
 
 // El rival: un motor nativo, una API con Stockfish de respaldo, o La Cabra con parámetros mutados.
@@ -76,7 +78,7 @@ if (rival.kind === 'engine') rivalEngine = nativeEngine(rival.bin);
 if (rival.kind === 'api') rivalEngine = nativeEngine(rival.fallback);
 if (rival.kind === 'mutant') {
   rivalEngine = nativeEngine(coreBin);
-  mutant = new Ensemble(rivalEngine, { openings, explorer }, () => {});
+  mutant = new Ensemble(rivalEngine, { openings, explorer, imagination: nativeEngine(coreBin), stats: arena.stats }, () => {});
   mutant.params = mutate(cabra.params);
   result.params = mutant.params;
 }
@@ -121,6 +123,8 @@ async function playGame(line, cabraColor) {
   await rivalEngine.newGame();
   let streak = 0;
   let quiet = 0;
+  let brilliants = 0;
+  let pressureMoves = 0;
   let reason = '';
   let res = null;
   while (!game.isGameOver()) {
@@ -130,6 +134,8 @@ async function playGame(line, cabraColor) {
       const d = await cabra.think(game, { timeScale: 0.5 });
       cabraAvg = cabraAvg * 0.8 + (Date.now() - t0) * 0.2;
       uci = d.move;
+      if (d.tag === '!!') brilliants++;
+      if (d.chosen?.pres >= 0.4) pressureMoves++;
       const e = d.eval ?? 0;
       streak = Math.abs(e) >= 1500 ? (Math.sign(e) === Math.sign(streak) || !streak ? streak + Math.sign(e) : Math.sign(e)) : 0;
       quiet = game.history().length >= 80 && Math.abs(e) <= 15 ? quiet + 1 : 0;
@@ -152,11 +158,15 @@ async function playGame(line, cabraColor) {
   const black = cabraColor === 'w' ? rival.name : 'La Cabra';
   game.header('Event', 'Arena de La Cabra', 'Site', 'GitHub Actions', 'Date', new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
     'White', white, 'Black', black, 'Result', resultTag, 'Opening', line.name, 'ECO', line.eco, 'Termination', reason);
-  return { date: new Date().toISOString(), white, black, cabraColor, result: res, reason, plies: game.history().length, opening: line.name, pgn: game.pgn() };
+  const reached = openings.identify(game).opening?.name || line.name;
+  return {
+    date: new Date().toISOString(), white, black, cabraColor, result: res, reason, plies: game.history().length,
+    opening: reached, brilliants, pressureMoves, cabraMs: Math.round(cabraAvg), pgn: game.pgn(),
+  };
 }
 
 const deadline = Date.now() + minutes * 60000;
-await Promise.all([cabraEngine.ready, rivalEngine.ready]);
+await Promise.all([cabraEngine.ready, rivalEngine.ready, imagEngine?.ready]);
 while (Date.now() < deadline - 4 * 60000) {
   const line = lines[Math.floor(Math.random() * lines.length)];
   // La misma apertura con los dos colores, para que sea justo.

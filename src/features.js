@@ -129,3 +129,32 @@ export function materialPath(fen, pv, me, plies = 6) {
   }
   return path;
 }
+
+/**
+ * Sacrificio de pieza al estilo chess.com: en la línea principal el rival me captura una
+ * pieza de valor 3 o más (caballo, alfil, torre o dama) y quedo al menos 2 puntos abajo
+ * después de mi respuesta, es decir, no lo recupero enseguida. Un peón no cuenta.
+ * `fen` es la posición ANTES de mi jugada y `pv` empieza con mi jugada.
+ * Devuelve { piece, value, deficit } o null.
+ */
+export function pieceSacrifice(fen, pv, me, plies = 8) {
+  const c = new Chess(fen);
+  const m0 = material(c);
+  const base = m0[me] - m0[other(me)];
+  let best = null;
+  const moves = [];
+  for (const u of pv.slice(0, plies)) {
+    const m = play(c, u);
+    if (!m) break;
+    const mt = material(c);
+    moves.push({ m, bal: mt[me] - mt[other(me)] - base });
+  }
+  for (let i = 1; i < moves.length; i += 2) {
+    const { m, bal } = moves[i]; // jugada del rival
+    if (!m.captured || VALUE[m.captured] < 3) continue;
+    const next = moves[i + 1]?.bal ?? bal; // después de mi respuesta
+    const deficit = -Math.max(bal, next);
+    if (deficit >= 2 && (!best || VALUE[m.captured] > best.value)) best = { piece: m.captured, value: VALUE[m.captured], deficit };
+  }
+  return best;
+}

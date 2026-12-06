@@ -53,21 +53,32 @@
       <p class="lede">Qué hace el bot por dentro, de dónde salen los números que ves en pantalla y cómo usar todo eso para jugar mejor.</p>
 
       <h2 id="bot">1. Cómo piensa La Cabra</h2>
-      <p>La Cabra (por <i>GOAT</i>, "el mejor de todos los tiempos") no es un motor nuevo. Es una capa de decisión sobre <b>Stockfish 17.1</b> (red neuronal NNUE, compilado a WebAssembly) que reúne seis "inteligencias". Cada una mira la posición de una forma distinta, y un árbitro combina sus opiniones.</p>
+      <p>La Cabra (por <i>GOAT</i>, "el mejor de todos los tiempos") no es un motor nuevo. Es una capa de decisión sobre <b>Stockfish 17.1</b> (red neuronal NNUE, compilado a WebAssembly) que reúne nueve "inteligencias". Cada una mira la posición de una forma distinta, y un árbitro combina sus opiniones.</p>
       <table>
         <thead><tr><th>Inteligencia</th><th>Qué mira</th></tr></thead>
         <tbody>
-          <tr><td><b>Calculador</b></td><td>Las 4 mejores líneas del motor a la vez (MultiPV).</td></tr>
+          <tr><td><b>Calculador</b></td><td>Una sola línea, lo más profunda posible (como Stockfish puro). Se le dedica el 60 % del tiempo: analizar varias líneas a la vez le restaba profundidad y la hacía perder contra Stockfish.</td></tr>
           <tr><td><b>Profeta</b></td><td>Vuelve a buscar sólo entre las candidatas, más profundo. Únicamente las jugadas que verifica pueden ser elegidas.</td></tr>
           <tr><td><b>Memoria</b></td><td>3.866 aperturas con nombre (ECO A00–E99) y la base de maestros de Lichess: unos 1,4 millones de partidas presenciales de jugadores de 2200 o más. Sabe qué se jugó en cada posición, con qué frecuencia y con qué resultado.</td></tr>
           <tr><td><b>Lector</b></td><td>Tu intención. Hace una <i>jugada nula</i> ("si yo pasara, ¿qué harías?") para encontrar tus amenazas. Compara tu jugada con lo que eligieron los maestros, reconoce la apertura y su plan típico, mide la presión sobre su enroque y predice tu próxima jugada.</td></tr>
           <tr><td><b>Atacante</b></td><td>Presión sobre tu rey, jaques y sacrificios: material entregado que no se recupera enseguida.</td></tr>
           <tr><td><b>Estratega</b></td><td>Patrones conocidos: columnas abiertas, peones pasados, pareja de alfiles, peón aislado, enroques opuestos, rey activo en el final.</td></tr>
+          <tr><td><b>Absorbidos</b></td><td>Fuentes externas mucho más profundas que el navegador: la nube de Lichess (análisis de profundidad 40–70), ChessDB (~50) y las tablas Syzygy (perfectas con 7 piezas o menos). Votan siempre, junto con los modelos que la Arena fue absorbiendo.</td></tr>
+          <tr><td><b>Presión</b></td><td>Imagina la partida varias veces en paralelo (en un segundo motor, al mismo tiempo que el Profeta). Desde cada candidata, el rival responde eligiendo al azar entre sus mejores respuestas, como se equivocaría alguien de verdad. Prefiere las jugadas que dejan al rival con una sola respuesta buena: así fuerza errores.</td></tr>
+          <tr><td><b>Boa</b></td><td>La estrategia de Anatoly Karpov y del bot Mittens: con ventaja, quitarle jugadas al rival (menos movilidad), no apurarse a comer peones que no se escapan y alargar la partida hasta que el otro se equivoque.</td></tr>
         </tbody>
       </table>
 
       <h3>La regla del árbitro</h3>
-      <p>El árbitro parte de la evaluación verificada por el Profeta y le suma un pequeño bono por las opiniones de las demás inteligencias. Ese bono <b>sólo puede desempatar</b>: nunca se elige una jugada que esté más de 8 centipeones (0,08 peones) por debajo de la mejor. Si hay mate, juega el más rápido. Por eso el estilo (atacar, seguir la teoría, desarmar tu plan) no le cuesta fuerza.</p>
+      <p>El árbitro parte de la evaluación verificada por el Profeta y le suma un pequeño bono por las opiniones de las demás inteligencias. Ese bono <b>sólo puede desempatar</b>: nunca se elige una jugada que esté más de 8 centipeones (0,08 peones) por debajo de la mejor. Hay tres excepciones acotadas:</p>
+      <ul>
+        <li>hasta 0,15 peones si la jugada sube claramente las chances de ganar (modelo WDL) o es un sacrificio que no las baja;</li>
+        <li>hasta 0,15 si la Presión ve que el rival queda con una sola respuesta buena;</li>
+        <li>hasta 0,30 si un análisis externo de profundidad 30 o más (la nube de Lichess) prefiere esa jugada.</li>
+      </ul>
+      <p>Si hay mate, juega el más rápido. Con 7 piezas o menos mandan las tablas de finales, que son exactas.</p>
+      <h3>Anti-tablas y repertorio</h3>
+      <p>Si no está peor, una jugada que repite una posición anterior recibe un castigo de 45 centipeones: busca ganar en vez de aceptar la repetición. Si está perdida, hace lo contrario. En la apertura prefiere un <b>repertorio anti-motor</b> (estructuras cerradas como la Francesa, la Caro-Kann, la Holandesa Stonewall o el Ataque Indio de Rey) y, a medida que juega en la Arena, las aperturas que mejor le funcionaron.</p>
 
       <h3>Cuánto piensa</h3>
       <p>No hay un tiempo fijo. Primero hace un sondeo de medio segundo y después decide entre 0,9 y 9 segundos según:</p>
@@ -88,7 +99,7 @@
       <table>
         <thead><tr><th>Rival</th><th>Qué es</th><th>Si lo absorbe</th></tr></thead>
         <tbody>
-          <tr><td>Stockfish 18</td><td>La versión más nueva de Stockfish (lite, para navegador), sin ensemble.</td><td>La Cabra cambia su motor 17.1 por el 18.</td></tr>
+          <tr><td>Stockfish 18</td><td>Stockfish 18 lite (navegador), sin ensemble.</td><td>La Cabra cambia su motor 17.1 por el 18.</td></tr>
           <tr><td>Stockfish puro</td><td>El mismo motor sin ensemble, una sola línea.</td><td>Suma una búsqueda completa extra de contraste.</td></tr>
           <tr><td>Nube de Lichess</td><td>Análisis guardados en la nube de Lichess, a veces de profundidad 40–60.</td><td>Consulta esos análisis profundos en cada jugada.</td></tr>
           <tr><td>ChessDB</td><td>Base de datos de posiciones evaluadas (chessdb.cn), profundidad ~50.</td><td>Consulta sus evaluaciones.</td></tr>
@@ -100,6 +111,9 @@
       <p>Además, un servidor de GitHub Actions hace jugar a La Cabra todas las horas, en paralelo, contra Stockfish 19, 18 y 17.1, Stormphrax, Koivisto, Halogen, las tres APIs y un "mutante" de sí misma con los parámetros del árbitro cambiados al azar. Si el mutante gana con claridad, sus parámetros pasan a ser los de La Cabra: es una búsqueda evolutiva simple. Los resultados y lo aprendido se publican en la página de la Arena.</p>
       <h3>Jugar a ganar sin arriesgar</h3>
       <p>Stockfish informa, además de la evaluación, sus chances estimadas de victoria, tablas y derrota (el modelo WDL). Entre las jugadas casi perfectas, La Cabra elige la que más chances de ganar le da. También acepta una jugada hasta 0,15 peones peor si sube claramente esas chances, o si es un sacrificio que no las baja. Y, si no está peor, evita repetir posiciones para no caer en tablas.</p>
+      <h3>Versiones, Elo y aportes</h3>
+      <p>Cada vez que absorbe a un rival, adopta parámetros de su mutante, cambia de motor o junta 200 partidas más, La Cabra sube de versión (empezó en la v0.43). Su <b>Elo</b> no es un número inventado: es su Elo de rendimiento contra los rivales con Elo CCRL 40/15 conocido (Stockfish 17.1 ≈ 4080, Stormphrax 8 ≈ 4070, Halogen 16 ≈ 3895), con su intervalo de confianza del 95 %. Las partidas de la Arena son mucho más rápidas que las de CCRL, así que es una estimación.</p>
+      <p>Cualquiera puede sumar las partidas de la Arena de su navegador: se mandan como un issue del repo y una Action las valida jugada por jugada antes de sumarlas.</p>
       <div class="note"><b>¿Invencible?</b> Contra humanos, en la práctica sí. Pero ningún programa juega perfecto el ajedrez completo: sólo los finales de 7 piezas o menos están resueltos. Lo que sí hace la Arena es que La Cabra sume conocimiento más profundo que el que alcanza un navegador.</div>
 
       <h2 id="estadistica">2. Estadística del ajedrez</h2>
@@ -127,8 +141,9 @@
       <table>
         <thead><tr><th>Sticker</th><th>Nombre</th><th>Criterio</th></tr></thead>
         <tbody>
-          <tr><td><span class="mini k-brilliant">!!</span></td><td>Brillante</td><td>Pierde menos de 2 puntos, es un <b>sacrificio</b> (quedás abajo en material y no lo recuperás en la jugada siguiente), no quedás perdiendo y la posición no estaba ya ganada por completo (salvo sacrificios de torre o dama que mantienen la ventaja).</td></tr>
-          <tr><td><span class="mini k-great">!</span></td><td>Genial</td><td>Pierde menos de 2 puntos y la segunda mejor jugada era al menos 12 puntos peor: la única buena.</td></tr>
+          <tr><td><span class="mini k-brilliant">!!</span></td><td>Brillante</td><td>Criterio de chess.com: un <b>sacrificio de pieza</b> (caballo, alfil, torre o dama, nunca peones) que el rival puede capturar y que no se recupera en la jugada siguiente; la jugada es la mejor o casi (pierde menos de 2 puntos); después no quedás en mala posición; y sin ella no estabas ya completamente ganado (la segunda mejor jugada no llega al 90 %).</td></tr>
+          <tr><td><span class="mini k-great">!</span></td><td>Genial</td><td>La mejor o casi, y además crítica: la única buena (la segunda era 10 puntos peor) o la que da vuelta la partida (de perdida a pareja, o de pareja a ganada).</td></tr>
+          <tr><td><span class="mini k-miss">✕</span></td><td>Oportunidad perdida</td><td>El rival acababa de equivocarse (te regaló 15 puntos o más) y no lo aprovechaste (perdiste 10 o más).</td></tr>
           <tr><td><span class="mini k-best">★</span></td><td>Mejor</td><td>La jugada del motor o una equivalente (menos de 0,5 puntos).</td></tr>
           <tr><td><span class="mini k-excellent">✓</span></td><td>Excelente</td><td>Menos de 2 puntos perdidos.</td></tr>
           <tr><td><span class="mini k-good">✓</span></td><td>Buena</td><td>De 2 a 5 puntos.</td></tr>
@@ -138,7 +153,7 @@
           <tr><td><span class="mini k-blunder">??</span></td><td>Error grave</td><td>Más de 20 puntos.</td></tr>
         </tbody>
       </table>
-      <p>Los nombres siguen la convención que popularizaron los sitios de ajedrez en línea. Los umbrales son los de "puntos esperados" que publicó chess.com. Su algoritmo exacto de "brillante" no es público; el criterio de arriba es nuestra implementación.</p>
+      <p>Los umbrales son los de "puntos esperados" que publicó chess.com. Su algoritmo exacto no es público: lo de arriba es nuestra implementación de los criterios que sí describe (sacrificio de pieza, mejor o casi mejor jugada, no quedar mal, no estar ya ganado). Fuera del modo análisis sólo se muestran los brillantes.</p>
 
       <h3 id="blancas">La ventaja de las blancas</h3>
       <p>En la base de maestros de Lichess (1,37 millones de partidas desde la posición inicial, consultada en diciembre de 2026), las blancas ganan el 31,5 %, el 44,6 % son tablas y las negras ganan el 23,8 %. Eso da a las blancas un <b>53,8 %</b> de los puntos. Mover primero vale, según el motor, unos +0,2 a +0,3 peones. A nivel de élite, la mayoría de las partidas terminan en tablas.</p>

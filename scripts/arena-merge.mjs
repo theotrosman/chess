@@ -1,82 +1,137 @@
-// Junta los resultados de todas las tareas de la Arena, aplica las reglas de absorción
-// y de autoajuste, y actualiza data/arena.json y data/params.json.
+// Junta los resultados de la Arena (GitHub Actions y navegadores), aplica absorción y autoajuste,
+// sube la versión de La Cabra, recalcula su Elo y las estadísticas, y actualiza data/*.json.
 import fs from 'node:fs';
 import path from 'node:path';
 import { RIVALS } from './rivals.mjs';
+import { validateWebGames } from './web-games.mjs';
 
 const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
 const arena = readJson('data/arena.json', {});
+arena.version ??= 0.43;
 arena.core ||= 'sf19';
 arena.rivals ||= {};
 arena.absorbed ||= [];
 arena.recent ||= [];
 arena.history ||= [];
+arena.stats ||= { openings: {}, games: 0, decisive: 0, plies: 0, brilliants: 0, cabraWins: 0, draws: 0, cabraLosses: 0, web: 0 };
+arena.eloHistory ||= [];
 arena.runs = (arena.runs || 0) + 1;
 let params = readJson('data/params.json', {});
+const events = [];
+let newGames = 0;
 
+// Elo CCRL 40/15 de referencia (lista de septiembre de 2026 y fines de 2025).
+// Las partidas de la Arena son mucho más rápidas, así que el número es una estimación.
+const ANCHORS = { sf171: 4080, stormphrax: 4070, halogen: 3895 };
+
+function addGame(id, g, source) {
+  const s = (arena.rivals[id] ||= { name: RIVALS[id]?.name || id, kind: RIVALS[id]?.kind || 'web', n: 0, w: 0, d: 0, l: 0 });
+  s.n++;
+  if (g.result === 'rival') s.w++; else if (g.result === 'draw') s.d++; else s.l++;
+  s.last = g.date;
+  const st = arena.stats;
+  st.games++;
+  st.plies += g.plies || 0;
+  st.brilliants += g.brilliants || 0;
+  if (g.result === 'cabra') st.cabraWins++; else if (g.result === 'draw') st.draws++; else st.cabraLosses++;
+  if (g.result !== 'draw') st.decisive++;
+  if (source === 'web') st.web++;
+  const fam = (g.opening || 'Desconocida').split(':')[0].trim();
+  const o = (st.openings[fam] ||= { n: 0, points: 0, score: 0 });
+  o.n++;
+  o.points += g.result === 'cabra' ? 1 : g.result === 'draw' ? 0.5 : 0;
+  o.score = +(o.points / o.n).toFixed(3);
+  arena.recent.unshift({ rival: id, source, ...g });
+  newGames++;
+}
+
+// 1. Resultados de GitHub Actions.
 const dir = process.argv[2] || 'results';
 const files = fs.existsSync(dir) ? fs.readdirSync(dir, { recursive: true }).filter((f) => String(f).endsWith('.json')) : [];
-let total = 0;
-const events = [];
-
 for (const f of files) {
   const r = readJson(path.join(dir, String(f)), null);
   if (!r?.rival || !RIVALS[r.rival]) continue;
-  const id = r.rival;
-  const s = (arena.rivals[id] ||= { name: RIVALS[id].name, kind: RIVALS[id].kind, n: 0, w: 0, d: 0, l: 0 });
-  s.name = RIVALS[id].name;
-  let rw = 0, rd = 0, rl = 0; // de esta corrida, desde el rival
-  for (const g of r.games) {
-    s.n++;
-    total++;
-    if (g.result === 'rival') { s.w++; rw++; } else if (g.result === 'draw') { s.d++; rd++; } else { s.l++; rl++; }
-    arena.recent.unshift({ rival: id, ...g });
-  }
-  s.last = r.finished || r.started;
-
-  if (id === 'mutant') {
-    // Autoajuste: si el mutante le saca ventaja clara a La Cabra, sus parámetros pasan a ser los nuevos.
+  if (r.rival === 'mutant') {
+    let rw = 0, rd = 0, rl = 0;
+    for (const g of r.games) { if (g.result === 'rival') rw++; else if (g.result === 'draw') rd++; else rl++; addGame('mutant', g, 'actions'); }
     const n = rw + rd + rl;
     if (n >= 6 && rw - rl >= 2 && r.params) {
       params = r.params;
-      events.push(`Autoajuste: el mutante ganó ${rw}-${rl} (${rd} tablas); La Cabra adopta sus parámetros.`);
+      events.push({ text: `Autoajuste: el mutante ganó ${rw}-${rl} (${rd} tablas); La Cabra adopta sus parámetros.`, bump: 0.01 });
     } else if (n) {
-      events.push(`Autoajuste: el mutante no mejoró a La Cabra (${rw}-${rl}, ${rd} tablas).`);
+      arena.history.unshift({ date: new Date().toISOString(), text: `Autoajuste: el mutante no la mejoró (${rw}-${rl}, ${rd} tablas).` });
     }
     continue;
   }
-
-  // Absorción con muestra suficiente: 12+ partidas y le saca ventaja a La Cabra
-  // (55 % para un motor, 50 % y más victorias que derrotas para una API).
-  const score = s.n ? (s.w + s.d / 2) / s.n : 0;
-  const isEngine = RIVALS[id].kind === 'engine';
-  const beats = s.n >= 12 && (isEngine ? score >= 0.55 : score >= 0.5 && s.w > s.l);
-  if (!arena.absorbed.includes(id) && beats) {
-    arena.absorbed.push(id);
-    events.push(isEngine
-      ? `${RIVALS[id].name} le gana a La Cabra (${Math.round(score * 100)}% en ${s.n} partidas): candidato a motor.`
-      : `${RIVALS[id].name} queda absorbido (${Math.round(score * 100)}% en ${s.n} partidas): ahora vota en cada jugada.`);
-  }
+  for (const g of r.games) addGame(r.rival, g, 'actions');
 }
 
-// El motor de La Cabra pasa a ser el motor absorbido que mejor le juega.
+// 2. Partidas que mandaron los navegadores (issues "[arena]"), ya validadas jugada por jugada.
+const web = readJson(process.argv[3] || 'web-games.json', []);
+for (const item of validateWebGames(web)) addGame(`web-${item.rival}`, item, 'web');
+
+// 3. Absorción con muestra suficiente.
+for (const [id, s] of Object.entries(arena.rivals)) {
+  const base = id.replace(/^web-/, '');
+  if (!RIVALS[base] || base === 'mutant') continue;
+  const score = s.n ? (s.w + s.d / 2) / s.n : 0;
+  const isEngine = RIVALS[base].kind === 'engine';
+  const beats = s.n >= 12 && (isEngine ? score >= 0.55 : score >= 0.5 && s.w > s.l);
+  s.progress = `${Math.min(s.n, 12)}/12 partidas · saca ${Math.round(score * 100)}% (necesita ${isEngine ? '55' : '50'}%)`;
+  if (!arena.absorbed.includes(base) && beats) {
+    arena.absorbed.push(base);
+    events.push({ text: isEngine
+      ? `${RIVALS[base].name} le gana (${Math.round(score * 100)}% en ${s.n}): pasa a ser candidato a motor.`
+      : `${RIVALS[base].name} queda absorbido (${Math.round(score * 100)}% en ${s.n}).`, bump: 0.01 });
+  }
+}
 const engines = arena.absorbed.filter((id) => RIVALS[id]?.kind === 'engine');
 if (engines.length) {
   const sc = (id) => { const s = arena.rivals[id]; return (s.w + s.d / 2) / s.n; };
   const best = engines.sort((a, b) => sc(b) - sc(a))[0];
   if (best !== arena.core) {
-    events.push(`La Cabra cambia de motor: ${RIVALS[arena.core]?.name || arena.core} → ${RIVALS[best].name}.`);
+    events.push({ text: `La Cabra cambia de forma: su motor pasa de ${RIVALS[arena.core]?.name || arena.core} a ${RIVALS[best].name}.`, bump: 0.05 });
     arena.core = best;
   }
 }
 
-arena.recent = arena.recent.slice(0, 120);
+// 4. Experiencia: cada 200 partidas suma conocimiento (estadísticas de aperturas que usa su repertorio).
+const before = Math.floor((arena.stats.games - newGames) / 200);
+const after = Math.floor(arena.stats.games / 200);
+if (after > before) events.push({ text: `Experiencia: ${arena.stats.games} partidas analizadas; actualiza su repertorio con lo que mejor le funciona.`, bump: 0.01 * (after - before) });
+
+// 5. Elo de rendimiento anclado a CCRL.
+let pts = 0, n = 0, anchorSum = 0;
+for (const [id, a] of Object.entries(ANCHORS)) {
+  const s = arena.rivals[id];
+  if (!s?.n) continue;
+  pts += s.l + s.d / 2; // puntos de La Cabra
+  n += s.n;
+  anchorSum += a * s.n;
+}
+if (n) {
+  const S = Math.min(0.98, Math.max(0.02, pts / n));
+  const A = anchorSum / n;
+  const elo = A + 400 * Math.log10(S / (1 - S));
+  const se = Math.sqrt(S * (1 - S) / n);
+  const ci = 1.96 * se * 400 / (Math.LN10 * S * (1 - S));
+  arena.elo = { value: Math.round(elo), ci: Math.round(ci), games: n, anchors: ANCHORS };
+  arena.eloHistory.push({ date: new Date().toISOString(), value: Math.round(elo), games: n });
+  arena.eloHistory = arena.eloHistory.slice(-300);
+}
+
+// 6. Versión: cada cosa que absorbe o aprende la hace subir.
+for (const e of events) {
+  arena.version = +(arena.version + e.bump).toFixed(2);
+  arena.history.unshift({ date: new Date().toISOString(), text: e.text, version: arena.version });
+}
+arena.history = arena.history.slice(0, 80);
+arena.recent = arena.recent.slice(0, 150);
 arena.updated = new Date().toISOString();
 arena.totalGames = Object.values(arena.rivals).reduce((a, s) => a + s.n, 0);
-for (const e of events) arena.history.unshift({ date: arena.updated, text: e });
-arena.history = arena.history.slice(0, 60);
 
 fs.mkdirSync('data', { recursive: true });
 fs.writeFileSync('data/arena.json', JSON.stringify(arena, null, 1));
 fs.writeFileSync('data/params.json', JSON.stringify(params, null, 1));
-console.log(`Partidas nuevas: ${total}. ${events.join(' ')}`);
+console.log(`La Cabra v${arena.version.toFixed(2)} · ${newGames} partidas nuevas · Elo ${arena.elo?.value ?? '—'} ± ${arena.elo?.ci ?? '—'}`);
+for (const e of events) console.log(`  ${e.text}`);
