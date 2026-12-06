@@ -182,6 +182,12 @@ try {
   }
 } catch { /* sin CHANGELOG */ }
 
+// La versión del README también se actualiza sola.
+try {
+  const rd = fs.readFileSync('README.md', 'utf8');
+  fs.writeFileSync('README.md', rd.replace(/\*\*Versión actual: v[\d.]+\*\*/, `**Versión actual: v${arena.version.toFixed(2)}**`));
+} catch { /* sin README */ }
+
 fs.mkdirSync('data', { recursive: true });
 fs.writeFileSync('data/arena.json', JSON.stringify(arena, null, 1));
 fs.writeFileSync('data/params.json', JSON.stringify(params, null, 1));

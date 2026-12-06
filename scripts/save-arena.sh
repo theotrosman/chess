@@ -8,7 +8,7 @@ for i in 1 2 3 4 5; do
   node scripts/web-games.mjs web-games.json
   node scripts/arena-merge.mjs "$RESULTS" web-games.json
   node scripts/charts.mjs
-  git add data/arena.json data/params.json docs/img CHANGELOG.md
+  git add data/arena.json data/params.json docs/img CHANGELOG.md README.md
   if git diff --cached --quiet; then echo "Nada nuevo para guardar."; exit 0; fi
   MSG=$(node -e "const a=JSON.parse(require('fs').readFileSync('data/arena.json'));console.log('La Cabra v'+a.version.toFixed(2)+' · '+a.totalGames+' partidas · Elo '+(a.elo?a.elo.value+' ± '+a.elo.ci:'—'))")
   git commit -q -m "$MSG"
