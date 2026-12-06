@@ -16,6 +16,7 @@ concurrency:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   play:
@@ -70,3 +71,8 @@ jobs:
           git config user.name "la-cabra-arena"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           bash scripts/save-arena.sh results
+      - name: Lanzar la próxima corrida (juego continuo)
+        if: always() && vars.ARENA_CONTINUA != 'no'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run arena.yml -R ${{ github.repository }} -f minutes=45
