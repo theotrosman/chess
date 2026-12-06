@@ -135,6 +135,69 @@ for (let r = 7; r >= 0; r--) for (let f = 0; f < 8; f++) {
   sq[s] = d;
   squaresEl.appendChild(d);
 }
+// Piezas persistentes: la que se mueve se desliza y la capturada se desvanece.
+const arenaPieces = new Map(); // casilla → elemento
+let lastFlip = null;
+function placeArena(el, sqr, flip) {
+  const x = flip ? 7 - fileOf(sqr) : fileOf(sqr);
+  const y = flip ? rankOf(sqr) : 7 - rankOf(sqr);
+  el.style.transform = `translate(${x * 100}%, ${y * 100}%)`;
+}
+function syncArenaPieces(game, flip) {
+  if (flip !== lastFlip) {
+    arenaPieces.forEach((el) => el.remove());
+    arenaPieces.clear();
+    lastFlip = flip;
+  }
+  const m = game.history({ verbose: true }).at(-1);
+  if (m && arenaPieces.get(m.from)?.dataset.code === m.color + m.piece) {
+    const el = arenaPieces.get(m.from);
+    const capSq = m.flags.includes('e') ? m.to[0] + m.from[1] : m.to;
+    const victim = arenaPieces.get(capSq);
+    if (victim && victim !== el) {
+      victim.classList.add('fading');
+      setTimeout(() => victim.remove(), 260);
+      arenaPieces.delete(capSq);
+    }
+    arenaPieces.delete(m.from);
+    arenaPieces.set(m.to, el);
+    el.classList.add('moving');
+    placeArena(el, m.to, flip);
+    setTimeout(() => el.classList.remove('moving'), 320);
+    if (m.flags.includes('k') || m.flags.includes('q')) {
+      const r = m.color === 'w' ? '1' : '8';
+      const [rf, rt] = m.flags.includes('k') ? ['h' + r, 'f' + r] : ['a' + r, 'd' + r];
+      const rook = arenaPieces.get(rf);
+      if (rook) { arenaPieces.delete(rf); arenaPieces.set(rt, rook); placeArena(rook, rt, flip); }
+    }
+  }
+  // Reconciliar con la posición real (coronaciones, partida nueva, etc.).
+  const want = new Map();
+  for (const row of game.board()) for (const p of row) if (p) want.set(p.square, p.color + p.type);
+  for (const [sqr, el] of [...arenaPieces]) {
+    if (want.get(sqr) !== el.dataset.code) {
+      if (m?.promotion && sqr === m.to) {
+        el.dataset.code = m.color + m.promotion;
+        setTimeout(() => (el.style.backgroundImage = `url(vendor/pieces/${m.color}${m.promotion.toUpperCase()}.svg)`), 200);
+        continue;
+      }
+      el.remove();
+      arenaPieces.delete(sqr);
+    }
+  }
+  for (const [sqr, code] of want) {
+    if (arenaPieces.has(sqr)) continue;
+    const el = document.createElement('div');
+    el.className = 'piece instant';
+    el.dataset.code = code;
+    el.style.backgroundImage = `url(vendor/pieces/${code[0]}${code[1].toUpperCase()}.svg)`;
+    placeArena(el, sqr, flip);
+    piecesEl.appendChild(el);
+    requestAnimationFrame(() => el.classList.remove('instant'));
+    arenaPieces.set(sqr, el);
+  }
+}
+
 function drawBoard(game, flip) {
   const last = game.history({ verbose: true }).at(-1);
   for (const [s, el] of Object.entries(sq)) {
@@ -143,17 +206,7 @@ function drawBoard(game, flip) {
     const r = rankOf(s);
     el.style.order = flip ? (r * 8 + (7 - f)) : ((7 - r) * 8 + f);
   }
-  piecesEl.innerHTML = '';
-  for (const row of game.board()) for (const p of row) {
-    if (!p) continue;
-    const el = document.createElement('div');
-    el.className = 'piece instant';
-    el.style.backgroundImage = `url(vendor/pieces/${p.color}${p.type.toUpperCase()}.svg)`;
-    const x = flip ? 7 - fileOf(p.square) : fileOf(p.square);
-    const y = flip ? rankOf(p.square) : 7 - rankOf(p.square);
-    el.style.transform = `translate(${x * 100}%, ${y * 100}%)`;
-    piecesEl.appendChild(el);
-  }
+  syncArenaPieces(game, flip);
   current = { ...current, game, flip };
   const hist = game.history();
   const mini = (i) => {

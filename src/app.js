@@ -111,9 +111,13 @@ function syncPieces(fen, move = null) {
     const capSq = move.flags.includes('e') ? move.to[0] + move.from[1] : move.to;
     const victim = pieceEls.get(capSq);
     if (victim && victim !== el) {
-      victim.remove();
+      // La pieza capturada se desvanece mientras llega la que la come.
+      victim.classList.add('fading');
+      setTimeout(() => victim.remove(), 260);
       pieceEls.delete(capSq);
     }
+    el.classList.add('moving');
+    setTimeout(() => el.classList.remove('moving'), 320);
     pieceEls.delete(move.from);
     pieceEls.set(move.to, el);
     place(el, move.to);
