@@ -487,3 +487,5 @@ button.primary, .actions > button.primary { background: var(--accent); color: va
   .app-page .arena-layout .mind { max-height: 42%; }
   .standings td, .standings th { padding: 3px 4px; }
 }
+.stickers { display: grid; gap: 4px; font-size: 12px; margin-bottom: 8px; }
+.stickers .mini { margin: 0 2px 0 6px; vertical-align: middle; }

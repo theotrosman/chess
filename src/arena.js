@@ -7,7 +7,7 @@ import { Explorer } from './explorer.js';
 import { NetView } from './network.js';
 import { CHALLENGERS, challengerMove, getAbsorbed, absorb, resetAbsorbed, engineUrl, loadGlobal } from './oracles.js';
 import { ICONS } from './icons.js';
-import { winProb } from './analyst.js';
+import { winProb, Analyst, CLASSES } from './analyst.js';
 import { fileOf, rankOf } from './features.js';
 
 const $ = (id) => document.getElementById(id);
@@ -50,6 +50,16 @@ function renderGlobal(a) {
 const MATE = 90000;
 
 const openings = new Openings();
+// Analista: clasifica cada jugada de la partida en vivo (brillante, mejor, teoría, errores…).
+const analystEngine = new Engine('vendor/stockfish.js', { hash: 16 });
+let current = { game: null, flip: false };
+const analyst = new Analyst(analystEngine, openings, (ev) => {
+  if (ev.type === 'class' && current.game) drawBoard(current.game, current.flip);
+  if (ev.type === 'eval' && current.game && ev.index === current.game.history().length) {
+    const e = analyst.evals[ev.index];
+    if (e) setEval(e.cp);
+  }
+});
 const explorer = new Explorer();
 let cabraEngine = new Engine(engineUrl());
 const rivalEngine = new Engine('vendor/stockfish.js');
@@ -131,10 +141,40 @@ function drawBoard(game, flip) {
     el.style.transform = `translate(${x * 100}%, ${y * 100}%)`;
     piecesEl.appendChild(el);
   }
+  current = { ...current, game, flip };
   const hist = game.history();
+  const mini = (i) => {
+    const c = analyst.classes[i];
+    return c ? `<span class="mini k-${c.cls}" title="${CLASSES[c.cls].label}">${CLASSES[c.cls].sym}</span>` : '';
+  };
   const items = [];
-  for (let i = 0; i < hist.length; i += 2) items.push(`<li><span class="num">${i / 2 + 1}.</span><span class="mv">${hist[i]}</span><span class="mv">${hist[i + 1] || ''}</span></li>`);
+  for (let i = 0; i < hist.length; i += 2) items.push(`<li><span class="num">${i / 2 + 1}.</span><span class="mv">${mini(i)}${hist[i]}</span><span class="mv">${hist[i + 1] ? mini(i + 1) + hist[i + 1] : ''}</span></li>`);
   $('movelist').innerHTML = items.join('');
+  // Sticker de la última jugada clasificada, sobre su casilla.
+  const badges = $('badges');
+  badges.innerHTML = '';
+  const vh = game.history({ verbose: true });
+  for (let i = vh.length - 1; i >= Math.max(0, vh.length - 2); i--) {
+    const c = analyst.classes[i];
+    if (!c) continue;
+    const m = vh[i];
+    const x = flip ? 7 - fileOf(m.to) : fileOf(m.to);
+    const y = flip ? rankOf(m.to) : 7 - rankOf(m.to);
+    const b = document.createElement('div');
+    b.className = `badge k-${c.cls} ${c.cls}`;
+    b.textContent = CLASSES[c.cls].sym;
+    b.title = CLASSES[c.cls].label;
+    b.style.left = `${(x + 1) * 12.5}%`;
+    b.style.top = `${y * 12.5}%`;
+    badges.appendChild(b);
+    break;
+  }
+  // Resumen de stickers de la partida.
+  const sum = {};
+  analyst.classes.forEach((c, i) => { if (c) { const who = vh[i]?.color === current.cabraColor ? 'cabra' : 'rival'; (sum[who] ||= {})[c.cls] = (sum[who][c.cls] || 0) + 1; } });
+  const fmt = (o) => ['brilliant', 'great', 'best', 'excellent', 'good', 'book', 'inaccuracy', 'mistake', 'miss', 'blunder'].filter((k) => o?.[k]).map((k) => `<span class="mini k-${k}" title="${CLASSES[k].label}">${CLASSES[k].sym}</span>${o[k]}`).join(' ');
+  const el = $('stickers');
+  if (el) el.innerHTML = vh.length ? `<div><b>La Cabra</b> ${fmt(sum.cabra) || '—'}</div><div><b>Rival</b> ${fmt(sum.rival) || '—'}</div>` : '';
   // Sólo la lista se desplaza; la página queda quieta.
   $('movelist').scrollTop = $('movelist').scrollHeight;
 }
@@ -160,6 +200,9 @@ let lastGame = null;
 async function playGame(ch, cabraColor) {
   const game = new Chess();
   lastGame = game;
+  analyst.reset([]);
+  analyst.setGame(game);
+  current = { game, flip: cabraColor === 'b', cabraColor };
   const flip = cabraColor === 'w' ? false : true; // La Cabra siempre abajo
   const cabraAv = '<img src="assets/cabra.png" alt="">';
   const rivalAv = `<span>${ch.short}</span>`;
@@ -187,7 +230,6 @@ async function playGame(ch, cabraColor) {
       const d = await cabra.think(game, { timeScale: 0.3 });
       uci = d.move;
       lastCabraEval = d.eval ?? lastCabraEval;
-      setEval(cabraColor === 'w' ? lastCabraEval : -lastCabraEval);
       quiet = game.history().length >= 80 && Math.abs(lastCabraEval) <= 15 ? quiet + 1 : 0;
       streak = Math.abs(lastCabraEval) >= 1500 ? (Math.sign(lastCabraEval) === Math.sign(streak) || !streak ? streak + Math.sign(lastCabraEval) : Math.sign(lastCabraEval)) : 0;
     } else {
@@ -198,6 +240,8 @@ async function playGame(ch, cabraColor) {
       uci = r.move;
     }
     game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+    current.cabraColor = cabraColor;
+    analyst.setGame(game);
     drawBoard(game, flip);
     // Adjudicación: ventaja decisiva sostenida 3 jugadas o partida demasiado larga.
     if (streak >= 3) return 'cabra';
@@ -284,7 +328,7 @@ $('reset').addEventListener('click', () => {
 setRunButton();
 renderStandings();
 drawBoard(new Chess(), false);
-Promise.all([cabraEngine.ready, rivalEngine.ready, sf18Engine.ready]).then(() => {
+Promise.all([cabraEngine.ready, rivalEngine.ready, sf18Engine.ready, analystEngine.ready]).then(() => {
   $('phase').textContent = 'Lista. Tocá ▶ para que empiece a jugar sola.';
 });
 

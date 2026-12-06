@@ -47,6 +47,8 @@ function nativeEngine(bin) {
   return new Engine(t, { hash: 64, threads: 1 });
 }
 
+const deadline = Date.now() + minutes * 60000;
+
 // Tiempo parejo: el rival piensa lo mismo que viene pensando La Cabra (promedio móvil).
 let cabraAvg = 1500;
 const result = { rival: rivalId, name: rival?.name, core: coreId, started: new Date().toISOString(), games: [], params: null };
@@ -148,6 +150,8 @@ async function playGame(line, cabraColor) {
     if (streak <= -3) { res = 'rival'; reason = 'adjudicada: ventaja decisiva'; break; }
     if (quiet >= 6) { res = 'draw'; reason = 'adjudicada: evaluación en 0'; break; }
     if (game.history().length >= 260) { res = 'draw'; reason = 'demasiado larga'; break; }
+    // Corte de seguridad: que ninguna partida haga pasar a la tarea de su límite de tiempo.
+    if (Date.now() > deadline + 6 * 60000) { res = 'draw'; reason = 'fin del tiempo de la corrida'; break; }
   }
   if (!res) {
     if (game.isCheckmate()) { res = game.turn() === cabraColor ? 'rival' : 'cabra'; reason = 'jaque mate'; }
@@ -165,7 +169,6 @@ async function playGame(line, cabraColor) {
   };
 }
 
-const deadline = Date.now() + minutes * 60000;
 await Promise.all([cabraEngine.ready, rivalEngine.ready, imagEngine?.ready]);
 while (Date.now() < deadline - 4 * 60000) {
   const line = lines[Math.floor(Math.random() * lines.length)];
