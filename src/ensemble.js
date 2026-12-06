@@ -159,8 +159,8 @@ export class Ensemble {
     let changes = 0;
     let lastBest = null;
     const probe = await this.engine.analyze(fen, {
-      multipv: Math.min(3, legal.length),
-      movetime: 500,
+      multipv: Math.min(2, legal.length),
+      movetime: 300,
       onInfo: (info) => {
         if (info.multipv === 1) {
           if (lastBest && info.move !== lastBest && info.depth > 6) changes++;
@@ -173,20 +173,23 @@ export class Ensemble {
     if (timeScale !== 1) budget.ms = Math.max(250, Math.round(budget.ms * timeScale));
     this.emit({ type: 'clock', ms: budget.ms, reasons: budget.reasons });
 
-    // 2. Calculador: las mejores líneas.
-    this.emit({ type: 'phase', agent: 'calc', text: `Calculando ${Math.min(4, legal.length)} líneas` });
+    // 2. Calculador: una sola línea, lo más profunda posible (como Stockfish puro).
+    // Analizar varias líneas a la vez cuesta mucha profundidad, así que las alternativas
+    // sólo las mira el Profeta, con la tabla de transposición ya caliente.
+    this.emit({ type: 'phase', agent: 'calc', text: 'Búsqueda principal, una sola línea a fondo' });
     const calc = budget.ms > 0
       ? await this.engine.analyze(fen, {
-        multipv: Math.min(4, legal.length),
-        movetime: Math.round(budget.ms * 0.4),
+        multipv: 1,
+        movetime: Math.round(budget.ms * 0.6),
         onInfo: (info) => this.emit({ type: 'info', agent: 'calc', info, san: pvToSan(fen, info.pv, 12), fen }),
       })
       : probe;
-    const lines = calc.lines.length ? calc.lines : probe.lines;
-    const cands = lines.map((l) => ({ move: l.move, calc: l.score, eval: l.score, pv: l.pv, depth: l.depth, wdl: l.wdl, verified: false }));
+    const main = calc.lines[0] || probe.lines[0];
+    const lines = [main, ...probe.lines.filter((l) => l.move !== main.move)].slice(0, 2);
+    const cands = lines.map((l) => ({ move: l.move, calc: l.score, eval: l.score, pv: l.pv, depth: l.depth, wdl: l.wdl, verified: false, main: l === main }));
 
     // La Memoria propone jugadas de maestros que el motor no listó.
-    const mastersTop = (masters?.moves || []).filter((m) => m.games >= 20).slice(0, 2);
+    const mastersTop = (masters?.moves || []).filter((m) => m.games >= 20).slice(0, 1);
     for (const m of mastersTop) {
       if (!cands.find((c) => c.move === m.uci) && legal.find((x) => x.lan === m.uci)) {
         cands.push({ move: m.uci, calc: null, eval: -Infinity, pv: [m.uci], depth: 0, fromMemory: true, verified: false });
@@ -211,9 +214,9 @@ export class Ensemble {
 
     // 3. Lector: tu amenaza (jugada nula) y tu plan.
     let threat = null;
-    if (!now.inCheck() && budget.ms > 0) {
+    if (!now.inCheck() && budget.ms >= 1500) {
       this.emit({ type: 'phase', agent: 'lect', text: 'Buscando tu amenaza: ¿qué harías si yo pasara?' });
-      threat = await this.threatOf(fen, Math.max(250, Math.round(budget.ms * 0.1)));
+      threat = await this.threatOf(fen, Math.max(200, Math.round(budget.ms * 0.06)));
       const cap = (x) => Math.max(-2000, Math.min(2000, x));
       if (threat) threat.gain = threat.real ? cap(threat.score) + cap(lines[0].score) : 0;
     }
@@ -222,12 +225,12 @@ export class Ensemble {
     this.emit({ type: 'inputs', inputs: { 'intención': intent.confidence, amenaza: threat ? clamp(threat.gain / 300, 0, 1) : 0 } });
 
     // 4. Profeta: verifica en profundidad las candidatas (sólo las verificadas pueden ganar).
-    const deep = cands.slice(0, 6).map((c) => c.move);
+    const deep = cands.slice(0, 4).map((c) => c.move);
     this.emit({ type: 'phase', agent: 'prof', text: `Verificando ${deep.length} candidatas en profundidad` });
     const prof = budget.ms > 0
       ? await this.engine.analyze(fen, {
         multipv: deep.length,
-        movetime: Math.max(400, Math.round(budget.ms * 0.5)),
+        movetime: Math.max(300, Math.round(budget.ms * 0.32)),
         searchmoves: deep,
         onInfo: (info) => this.emit({ type: 'info', agent: 'prof', info, san: pvToSan(fen, info.pv, 16), fen }),
       })
@@ -236,7 +239,10 @@ export class Ensemble {
       const c = cands.find((x) => x.move === l.move);
       if (c) Object.assign(c, { prof: l.score, eval: l.score, pv: l.pv, depth: l.depth, wdl: l.wdl ?? c.wdl, verified: true });
     }
-    if (!cands.some((c) => c.verified)) for (const c of cands) if (c.calc != null) c.verified = true;
+    // Si el Profeta no llegó a mirar la jugada principal, manda la búsqueda principal.
+    if (!cands.find((c) => c.main)?.verified) {
+      for (const c of cands) c.verified = !!c.main;
+    }
     const live = cands.filter((c) => c.eval > -Infinity);
 
     // 5. Memoria, Atacante, Estratega y Lector opinan.

@@ -47,7 +47,8 @@ function nativeEngine(bin) {
   return new Engine(t, { hash: 64, threads: 1 });
 }
 
-const RIVAL_MS = 1200;
+// Tiempo parejo: el rival piensa lo mismo que viene pensando La Cabra (promedio móvil).
+let cabraAvg = 1500;
 const result = { rival: rivalId, name: rival?.name, core: coreId, started: new Date().toISOString(), games: [], params: null };
 if (!rival) {
   console.error(`Rival desconocido: ${rivalId}`);
@@ -104,12 +105,12 @@ function mutate(p) {
 
 async function rivalMove(game) {
   const fen = game.fen();
-  if (mutant) return (await mutant.think(game, { timeScale: 0.25 })).move;
+  if (mutant) return (await mutant.think(game, { timeScale: 0.5 })).move;
   if (rival.kind === 'api') {
     const r = await consult(rival.api, fen).catch(() => null);
     if (r) return r.move;
   }
-  const r = await rivalEngine.analyze(fen, { multipv: 1, movetime: RIVAL_MS });
+  const r = await rivalEngine.analyze(fen, { multipv: 1, movetime: Math.round(Math.max(400, Math.min(5000, cabraAvg))) });
   return r.lines[0]?.move || r.bestmove;
 }
 
@@ -125,7 +126,9 @@ async function playGame(line, cabraColor) {
   while (!game.isGameOver()) {
     let uci;
     if (game.turn() === cabraColor) {
-      const d = await cabra.think(game, { timeScale: 0.25 });
+      const t0 = Date.now();
+      const d = await cabra.think(game, { timeScale: 0.5 });
+      cabraAvg = cabraAvg * 0.8 + (Date.now() - t0) * 0.2;
       uci = d.move;
       const e = d.eval ?? 0;
       streak = Math.abs(e) >= 1500 ? (Math.sign(e) === Math.sign(streak) || !streak ? streak + Math.sign(e) : Math.sign(e)) : 0;

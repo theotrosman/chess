@@ -46,16 +46,27 @@ for (const f of files) {
     continue;
   }
 
-  // Absorción: le ganó alguna partida o, con 8+ partidas, saca 50 % o más.
+  // Absorción con muestra suficiente: 12+ partidas y le saca ventaja a La Cabra
+  // (55 % para un motor, 50 % y más victorias que derrotas para una API).
   const score = s.n ? (s.w + s.d / 2) / s.n : 0;
-  if (!arena.absorbed.includes(id) && (s.w >= 1 || (s.n >= 8 && score >= 0.5))) {
+  const isEngine = RIVALS[id].kind === 'engine';
+  const beats = s.n >= 12 && (isEngine ? score >= 0.55 : score >= 0.5 && s.w > s.l);
+  if (!arena.absorbed.includes(id) && beats) {
     arena.absorbed.push(id);
-    if (RIVALS[id].kind === 'engine') {
-      events.push(`${RIVALS[id].name} le ganó a La Cabra: pasa a ser su motor.`);
-      arena.core = id;
-    } else {
-      events.push(`${RIVALS[id].name} queda absorbido: ahora vota en cada jugada.`);
-    }
+    events.push(isEngine
+      ? `${RIVALS[id].name} le gana a La Cabra (${Math.round(score * 100)}% en ${s.n} partidas): candidato a motor.`
+      : `${RIVALS[id].name} queda absorbido (${Math.round(score * 100)}% en ${s.n} partidas): ahora vota en cada jugada.`);
+  }
+}
+
+// El motor de La Cabra pasa a ser el motor absorbido que mejor le juega.
+const engines = arena.absorbed.filter((id) => RIVALS[id]?.kind === 'engine');
+if (engines.length) {
+  const sc = (id) => { const s = arena.rivals[id]; return (s.w + s.d / 2) / s.n; };
+  const best = engines.sort((a, b) => sc(b) - sc(a))[0];
+  if (best !== arena.core) {
+    events.push(`La Cabra cambia de motor: ${RIVALS[arena.core]?.name || arena.core} → ${RIVALS[best].name}.`);
+    arena.core = best;
   }
 }
 
