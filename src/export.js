@@ -15,15 +15,16 @@ function evalTag(e) {
  * opts: { withEvals, result, opening, startFen, analyst, accuracy }
  */
 export function buildPgn(game, opts = {}) {
-  const { withEvals = false, result = '*', opening, startFen, analyst } = opts;
+  const { withEvals = false, result = '*', opening, startFen, analyst, human = 'w', botName = 'La Cabra' } = opts;
+  const botLabel = `${botName} (Stockfish 17.1 + ensemble)`;
   const hist = game.history({ verbose: true });
   const headers = [
-    ['Event', 'Partida contra Ensemble'],
+    ['Event', `Partida contra ${botName}`],
     ['Site', location.origin + location.pathname],
     ['Date', pgnDate()],
     ['Round', '-'],
-    ['White', 'Vos'],
-    ['Black', 'Ensemble (Stockfish 17.1 + ensemble)'],
+    ['White', human === 'w' ? 'Vos' : botLabel],
+    ['Black', human === 'b' ? 'Vos' : botLabel],
     ['Result', result],
   ];
   if (opening) {
@@ -37,7 +38,7 @@ export function buildPgn(game, opts = {}) {
     const ab = analyst.accuracy('b');
     if (aw != null) headers.push(['WhiteAccuracy', aw.toFixed(1)]);
     if (ab != null) headers.push(['BlackAccuracy', ab.toFixed(1)]);
-    headers.push(['Annotator', 'Ensemble Chess']);
+    headers.push(['Annotator', botName]);
   }
   const head = headers.map(([k, v]) => `[${k} "${String(v).replace(/"/g, "'")}"]`).join('\n');
 

@@ -1,0 +1,234 @@
+// Arena: La Cabra juega sin parar contra otros modelos y absorbe a los que le ganan.
+import { Chess } from '../vendor/chess.js';
+import { Engine } from './engine.js';
+import { Ensemble } from './ensemble.js';
+import { Openings } from './openings.js';
+import { Explorer } from './explorer.js';
+import { NetView } from './network.js';
+import { CHALLENGERS, challengerMove, getAbsorbed, absorb, resetAbsorbed } from './oracles.js';
+import { ICONS } from './icons.js';
+import { winProb } from './analyst.js';
+import { fileOf, rankOf } from './features.js';
+
+const $ = (id) => document.getElementById(id);
+const KEY = 'cabra-arena';
+const MATE = 90000;
+
+const openings = new Openings();
+const explorer = new Explorer();
+const cabraEngine = new Engine('vendor/stockfish.js');
+const rivalEngine = new Engine('vendor/stockfish.js');
+const net = new NetView($('net'));
+const cabra = new Ensemble(cabraEngine, { openings, explorer }, (ev) => {
+  if (ev.type === 'phase') {
+    net.setActive(ev.agent);
+    $('phase').textContent = `La Cabra · ${ev.text}`;
+  } else if (ev.type === 'inputs') net.setInputs(ev.inputs);
+  else if (ev.type === 'info') net.pulse(ev.agent, 0.05);
+  else if (ev.type === 'decision') {
+    net.setOutputs([...ev.decision.candidates].sort((a, b) => b.total - a.total).map((c) => ({
+      label: c.san, chosen: c === ev.decision.chosen, eligible: c.eligible,
+      scores: { mem: c.mem, lect: c.lect, atq: c.atq, estr: c.estr, orac: c.orac || 0, calc: c.eligible ? 1 : -0.5, prof: c.eligible ? 1 : -0.5 },
+    })));
+  }
+});
+
+let running = false;
+let stopRequested = false;
+
+// ---------- Récord ----------
+function loadRecord() {
+  try {
+    return JSON.parse(localStorage.getItem(KEY) || '{}');
+  } catch {
+    return {};
+  }
+}
+function saveRecord(r) {
+  try { localStorage.setItem(KEY, JSON.stringify(r)); } catch { /* sin almacenamiento */ }
+}
+let record = loadRecord();
+const rec = (id) => (record[id] ||= { w: 0, d: 0, l: 0, n: 0 }); // w = ganó el rival
+
+function renderStandings() {
+  const abs = getAbsorbed();
+  $('standings').innerHTML = '<thead><tr><th>Rival</th><th>Partidas</th><th title="Victorias del rival · tablas · derrotas">G · T · P</th><th>Estado</th></tr></thead><tbody>' +
+    CHALLENGERS.map((c) => {
+      const r = rec(c.id);
+      return `<tr><td><b>${c.name}</b><div class="fine" style="margin:0">${c.desc}</div></td><td>${r.n}</td><td>${r.w} · ${r.d} · ${r.l}</td><td>${abs.includes(c.id) ? '<span class="pill ok">Absorbido</span>' : r.n ? '<span class="pill">En prueba</span>' : '<span class="pill">Sin jugar</span>'}</td></tr>`;
+    }).join('') + '</tbody>';
+  $('absorbed').innerHTML = abs.length
+    ? abs.map((id) => {
+      const c = CHALLENGERS.find((x) => x.id === id);
+      return `<div class="abs-item"><span class="pill ok">${c.short}</span><div><b>${c.name}</b><div class="muted">${c.absorbedAs}</div></div></div>`;
+    }).join('')
+    : '<span class="muted">Nadie le ganó todavía.</span>';
+}
+
+// ---------- Tablero ----------
+const squaresEl = $('squares');
+const piecesEl = $('pieces');
+const sq = {};
+for (let r = 7; r >= 0; r--) for (let f = 0; f < 8; f++) {
+  const s = 'abcdefgh'[f] + (r + 1);
+  const d = document.createElement('div');
+  d.className = `sq ${(f + r) % 2 ? 'light' : 'dark'}`;
+  sq[s] = d;
+  squaresEl.appendChild(d);
+}
+function drawBoard(game, flip) {
+  const last = game.history({ verbose: true }).at(-1);
+  for (const [s, el] of Object.entries(sq)) {
+    el.classList.toggle('hl', !!last && (last.from === s || last.to === s));
+    const f = fileOf(s);
+    const r = rankOf(s);
+    el.style.order = flip ? (r * 8 + (7 - f)) : ((7 - r) * 8 + f);
+  }
+  piecesEl.innerHTML = '';
+  for (const row of game.board()) for (const p of row) {
+    if (!p) continue;
+    const el = document.createElement('div');
+    el.className = 'piece instant';
+    el.style.backgroundImage = `url(vendor/pieces/${p.color}${p.type.toUpperCase()}.svg)`;
+    const x = flip ? 7 - fileOf(p.square) : fileOf(p.square);
+    const y = flip ? rankOf(p.square) : 7 - rankOf(p.square);
+    el.style.transform = `translate(${x * 100}%, ${y * 100}%)`;
+    piecesEl.appendChild(el);
+  }
+  const hist = game.history();
+  const items = [];
+  for (let i = 0; i < hist.length; i += 2) items.push(`<li><span class="num">${i / 2 + 1}.</span><span class="mv">${hist[i]}</span><span class="mv">${hist[i + 1] || ''}</span></li>`);
+  $('movelist').innerHTML = items.join('');
+  $('movelist').lastElementChild?.scrollIntoView({ block: 'nearest' });
+}
+
+function setEval(cpWhite) {
+  const wp = winProb(cpWhite);
+  $('evalfill').style.height = `${wp * 100}%`;
+  const t = Math.abs(cpWhite) >= MATE ? 'M' : (Math.abs(cpWhite) / 100).toFixed(1);
+  $('evalbottom').textContent = wp >= 0.5 ? t : '';
+  $('evaltop').textContent = wp < 0.5 ? t : '';
+}
+
+function log(text, kind = '') {
+  const li = document.createElement('li');
+  li.className = kind;
+  li.textContent = text;
+  $('log').prepend(li);
+  while ($('log').children.length > 80) $('log').lastChild.remove();
+}
+
+// ---------- Una partida ----------
+async function playGame(ch, cabraColor) {
+  const game = new Chess();
+  const flip = cabraColor === 'w' ? false : true; // La Cabra siempre abajo
+  const cabraAv = '<img src="assets/cabra.png" alt="">';
+  const rivalAv = `<span>${ch.short}</span>`;
+  $('bot-av').innerHTML = cabraAv;
+  $('bot-av').className = 'avatar cabra';
+  $('top-av').innerHTML = rivalAv;
+  $('top-av').className = 'avatar rival';
+  $('bot-name').innerHTML = `La Cabra <span class="rating">${cabraColor === 'w' ? 'blancas' : 'negras'}</span>`;
+  $('top-name').innerHTML = `${ch.name} <span class="rating">${cabraColor === 'w' ? 'negras' : 'blancas'}</span>`;
+  $('top-sub').textContent = ch.desc;
+  $('bot-sub').textContent = `Absorbidos: ${getAbsorbed().map((id) => CHALLENGERS.find((c) => c.id === id).short).join(', ') || 'ninguno'}`;
+  await cabraEngine.newGame();
+  await rivalEngine.newGame();
+  drawBoard(game, flip);
+  setEval(0);
+  let streak = 0; // jugadas seguidas con ventaja decisiva
+  let lastCabraEval = 0;
+  while (!game.isGameOver()) {
+    if (stopRequested) return null;
+    const fen = game.fen();
+    let uci;
+    if (game.turn() === cabraColor) {
+      const d = await cabra.think(game, { timeScale: 0.3 });
+      uci = d.move;
+      lastCabraEval = d.eval ?? lastCabraEval;
+      setEval(cabraColor === 'w' ? lastCabraEval : -lastCabraEval);
+      streak = Math.abs(lastCabraEval) >= 1500 ? (Math.sign(lastCabraEval) === Math.sign(streak) || !streak ? streak + Math.sign(lastCabraEval) : Math.sign(lastCabraEval)) : 0;
+    } else {
+      $('phase').textContent = `${ch.name} piensa…`;
+      net.setActive(null);
+      const r = await challengerMove(ch.id, fen, rivalEngine, 900);
+      if (!r) return 'draw';
+      uci = r.move;
+    }
+    game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+    drawBoard(game, flip);
+    // Adjudicación: ventaja decisiva sostenida 3 jugadas o partida demasiado larga.
+    if (streak >= 3) return 'cabra';
+    if (streak <= -3) return 'rival';
+    if (game.history().length >= 220) return 'draw';
+  }
+  if (game.isCheckmate()) return game.turn() === cabraColor ? 'rival' : 'cabra';
+  return 'draw';
+}
+
+async function loop() {
+  running = true;
+  stopRequested = false;
+  setRunButton();
+  let i = 0;
+  while (!stopRequested) {
+    const ch = CHALLENGERS[i % CHALLENGERS.length];
+    const r = rec(ch.id);
+    const cabraColor = r.n % 2 === 0 ? 'w' : 'b';
+    log(`Empieza: La Cabra (${cabraColor === 'w' ? 'blancas' : 'negras'}) contra ${ch.name}.`);
+    const res = await playGame(ch, cabraColor);
+    if (res == null) break;
+    r.n++;
+    if (res === 'rival') r.w++;
+    else if (res === 'draw') r.d++;
+    else r.l++;
+    saveRecord(record);
+    log(res === 'cabra' ? `Ganó La Cabra contra ${ch.name}.` : res === 'draw' ? `Tablas con ${ch.name}.` : `¡${ch.name} le ganó a La Cabra!`, res === 'rival' ? 'brill' : res === 'cabra' ? 'ok' : '');
+    const score = (r.w + r.d / 2) / r.n;
+    if (!getAbsorbed().includes(ch.id) && (r.w >= 1 || (r.n >= 4 && score >= 0.5))) {
+      absorb(ch.id);
+      log(`${ch.name} queda absorbido: desde ahora vota en cada jugada de La Cabra.`, 'brill');
+    }
+    renderStandings();
+    i++;
+  }
+  running = false;
+  $('phase').textContent = 'Detenida';
+  net.setActive(null);
+  setRunButton();
+}
+
+function setRunButton() {
+  const b = $('run');
+  b.innerHTML = running && !stopRequested ? ICONS.pause : ICONS.play;
+  b.title = running && !stopRequested ? 'Pausar (termina la jugada en curso)' : 'Empezar';
+  b.setAttribute('aria-label', b.title);
+}
+
+$('run').addEventListener('click', () => {
+  if (running) {
+    stopRequested = true;
+    cabraEngine.stop();
+    rivalEngine.stop();
+    $('phase').textContent = 'Pausando…';
+    setRunButton();
+  } else loop();
+});
+
+$('reset').innerHTML = ICONS.trash;
+$('reset').addEventListener('click', () => {
+  if (running) return;
+  if (!confirm('¿Borrar el récord de la Arena y los modelos absorbidos?')) return;
+  record = {};
+  saveRecord(record);
+  resetAbsorbed();
+  renderStandings();
+  log('Récord y absorbidos borrados.');
+});
+
+setRunButton();
+renderStandings();
+drawBoard(new Chess(), false);
+Promise.all([cabraEngine.ready, rivalEngine.ready]).then(() => {
+  $('phase').textContent = 'Lista. Tocá ▶ para que empiece a jugar sola.';
+});

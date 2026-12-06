@@ -1,6 +1,8 @@
-# Ensemble Chess
+# La Cabra · Ajedrez
 
-Un bot de ajedrez que piensa en voz alta. Vos jugás siempre con blancas; a la derecha ves la "mente" del bot trabajando en vivo: seis inteligencias que leen la posición, consultan partidas de maestros y leen tu intención, y un árbitro que decide.
+**Jugá en: https://theotrosman.github.io/chess/**
+
+Un bot de ajedrez (La Cabra, por *GOAT*) que piensa en voz alta. Elegís blancas, negras o al azar; a la derecha ves la "mente" del bot trabajando en vivo: seis inteligencias que leen la posición, consultan partidas de maestros y leen tu intención, y un árbitro que decide.
 
 Todo corre en el navegador (Stockfish 17.1 compilado a WebAssembly), sin servidor propio.
 
@@ -18,6 +20,10 @@ Todo corre en el navegador (Stockfish 17.1 compilado a WebAssembly), sin servido
 - **Exportar:** PGN con `[%eval]`, NAGs y comentarios (Lichess, chess.com, ChessBase, SCID, En Croissant), PGN simple, FEN y "Abrir en Lichess".
 - **Página Aprender** ([learn.html](learn.html)): cómo piensa el bot, Elo y Glicko, de centipeones a probabilidad, la fórmula de precisión, los criterios de clasificación, búsqueda alfa-beta y NNUE, principios de apertura, medio juego, táctica y finales, cómo jugarle al bot y bibliografía (Shannon, Elo, Knuth y Moore, Glickman, Regan y Haworth, Nasu, AlphaZero, Maia…).
 
+## Arena y modelos absorbidos
+
+En [arena.html](arena.html), La Cabra juega sola y sin parar (mientras la página esté abierta) contra Stockfish puro, la nube de Lichess, ChessDB y las tablas de finales de Lichess. Si un rival le gana una partida, o saca 50 % o más en 4 partidas, queda **absorbido**: pasa a ser la séptima inteligencia, sus jugadas entran como candidatas y el Profeta las verifica. Las tablas de finales son exactas y, cuando hay 7 piezas o menos, deciden solas. Los absorbidos y el récord se guardan en el navegador.
+
 ## Cómo jugar
 
 ```bash
@@ -26,6 +32,7 @@ python3 -m http.server 8000
 
 Abrí <http://localhost:8000>. Hace falta un servidor porque los motores corren en Web Workers. Sirve también GitHub Pages.
 
+- Botones: ＋ nueva partida (blancas, negras o al azar), deshacer, rotar tablero, ojo = modo análisis, descargar.
 - Click o arrastre para mover. ← → para recorrer la partida; click en una jugada o en la gráfica para ir a esa posición.
 - `?fen=<FEN>` arranca desde cualquier posición (si mueven negras, el bot juega primero). Ejemplo, el mate de Philidor: [`?fen=6k1/5ppp/8/8/3qn3/Q7/6PP/5R1K b - - 0 1`](http://localhost:8000/?fen=6k1/5ppp/8/8/3qn3/Q7/6PP/5R1K%20b%20-%20-%200%201)
 
@@ -61,7 +68,7 @@ vendor/               chess.js 1.4.0 (BSD-2), Stockfish 17.1 lite (GPL-3), pieza
 
 ## Privacidad
 
-Las posiciones de la partida (FEN) se envían a `explorer.lichess.ovh` para consultar las partidas de maestros. No se envía nada más. Sin conexión, el bot sigue jugando sin esa memoria.
+Las posiciones de la partida (FEN) se envían a `explorer.lichess.ovh` para consultar las partidas de maestros y, si hay modelos absorbidos, a `lichess.org` (nube), `chessdb.cn` y `tablebase.lichess.ovh`. No se envía nada más. Sin conexión, el bot sigue jugando sin esa memoria.
 
 ## Licencias
 

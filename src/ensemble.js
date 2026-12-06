@@ -6,6 +6,7 @@ import {
   snapshot, play, pvToSan, materialPath, kingZone, kingSquare, pressure, fileOf, clamp,
 } from './features.js';
 import { planFor, detectPatterns, strategicFit } from './knowledge.js';
+import { CHALLENGERS, getAbsorbed, consult } from './oracles.js';
 
 export const AGENTS = [
   { id: 'calc', name: 'Calculador', desc: 'Stockfish 17.1 NNUE, varias líneas a la vez' },
@@ -14,12 +15,18 @@ export const AGENTS = [
   { id: 'lect', name: 'Lector', desc: 'Lee tu intención y tus amenazas' },
   { id: 'atq', name: 'Atacante', desc: 'Ataques al rey y sacrificios' },
   { id: 'estr', name: 'Estratega', desc: 'Patrones, estructura y finales' },
+  { id: 'orac', name: 'Absorbidos', desc: 'Modelos que le ganaron en la Arena y ahora votan' },
 ];
 
 export const INPUTS = ['material', 'ataque', 'defensa', 'centro', 'movilidad', 'fase', 'memoria', 'intención', 'amenaza'];
 
-const BOT = 'b';
-const HUMAN = 'w';
+// Colores: el bot juega con negras contra vos, pero en la Arena puede jugar con cualquiera.
+let BOT = 'b';
+let HUMAN = 'w';
+function setSides(me) {
+  BOT = me;
+  HUMAN = me === 'w' ? 'b' : 'w';
+}
 const MATE = 90000;
 const MARGIN = 8; // cp: tolerancia máxima frente a la mejor jugada verificada
 
@@ -41,6 +48,7 @@ export class Ensemble {
 
   // Mientras pensás, el bot lee la posición desde tu lado para predecir tu jugada.
   async ponder(game) {
+    setSides(game.turn() === 'w' ? 'b' : 'w');
     const fen = game.fen();
     this.pondering = true;
     this.emit({ type: 'phase', agent: 'lect', text: 'Leyendo tus opciones mientras pensás' });
@@ -76,8 +84,9 @@ export class Ensemble {
     this.engine.stop();
   }
 
-  async think(game) {
+  async think(game, { timeScale = 1, quiet = false } = {}) {
     await this.openings.ready; // sólo espera en la primera jugada, mientras carga el libro
+    setSides(game.turn());
     const fen = game.fen();
     const now = new Chess(fen);
     const base = snapshot(now, BOT);
@@ -93,6 +102,10 @@ export class Ensemble {
       this.reader.recordPrediction(hit);
       this.emit({ type: 'log', kind: hit ? 'ok' : 'info', text: hit ? `Predije ${lastHuman.san} (${Math.round(top.p * 100)}%).` : `Jugaste ${lastHuman.san}; esperaba ${top.san}.` });
     }
+
+    // Modelos absorbidos (Arena): se consultan en paralelo mientras piensa.
+    const absorbed = getAbsorbed().filter((id) => id !== 'sf');
+    const oraclesP = Promise.all(absorbed.map((id) => consult(id, fen).catch(() => null)));
 
     // 0. Memoria: libro y partidas de maestros.
     this.emit({ type: 'phase', agent: 'mem', text: 'Buscando esta posición en partidas de maestros' });
@@ -134,6 +147,7 @@ export class Ensemble {
       },
     });
     const budget = this.decideTime(now, probe.lines, changes, masters, book, ply);
+    if (timeScale !== 1) budget.ms = Math.max(250, Math.round(budget.ms * timeScale));
     this.emit({ type: 'clock', ms: budget.ms, reasons: budget.reasons });
 
     // 2. Calculador: las mejores líneas.
@@ -156,6 +170,22 @@ export class Ensemble {
       }
     }
 
+    // Absorbidos: sus jugadas entran como candidatas y el Profeta las verifica.
+    const oracles = [];
+    if (absorbed.length || getAbsorbed().includes('sf')) {
+      this.emit({ type: 'phase', agent: 'orac', text: `Consultando a ${getAbsorbed().map((id) => CHALLENGERS.find((c) => c.id === id)?.name).join(', ')}` });
+      for (const o of await oraclesP) if (o) oracles.push(o);
+      if (getAbsorbed().includes('sf') && budget.ms > 0) {
+        const sf = await consult('sf', fen, this.engine, Math.round(budget.ms * 0.2));
+        if (sf) oracles.push(sf);
+      }
+      for (const o of oracles) {
+        if (!cands.find((c) => c.move === o.move)) cands.push({ move: o.move, calc: null, eval: -Infinity, pv: [o.move], depth: 0, fromOracle: true, verified: false });
+        const label = CHALLENGERS.find((c) => c.id === o.source)?.name;
+        this.emit({ type: 'log', kind: 'info', text: `${label} propone ${pvToSan(fen, [o.move], 1)[0]}${o.exact ? ' (perfecto)' : o.depth ? ` (prof. ${o.depth})` : ''}.` });
+      }
+    }
+
     // 3. Lector: tu amenaza (jugada nula) y tu plan.
     let threat = null;
     if (!now.inCheck() && budget.ms > 0) {
@@ -169,7 +199,7 @@ export class Ensemble {
     this.emit({ type: 'inputs', inputs: { 'intención': intent.confidence, amenaza: threat ? clamp(threat.gain / 300, 0, 1) : 0 } });
 
     // 4. Profeta: verifica en profundidad las candidatas (sólo las verificadas pueden ganar).
-    const deep = cands.slice(0, 5).map((c) => c.move);
+    const deep = cands.slice(0, 6).map((c) => c.move);
     this.emit({ type: 'phase', agent: 'prof', text: `Verificando ${deep.length} candidatas en profundidad` });
     const prof = budget.ms > 0
       ? await this.engine.analyze(fen, {
@@ -188,10 +218,24 @@ export class Ensemble {
 
     // 5. Memoria, Atacante, Estratega y Lector opinan.
     this.emit({ type: 'phase', agent: 'atq', text: 'Midiendo ataque, sacrificios, patrones y teoría' });
-    for (const c of live) this.judge(now, base, c, intent, threat, masters, book);
+    for (const c of live) {
+      this.judge(now, base, c, intent, threat, masters, book);
+      // Voto de los absorbidos, pesado por la profundidad de su análisis.
+      c.orac = clamp(oracles.filter((o) => o.move === c.move).reduce((a, o) => a + (o.exact ? 1 : Math.min(1, (o.depth || 20) / 40)), 0));
+    }
+    // Las tablas de finales son exactas: si hablan, mandan.
+    const tb = oracles.find((o) => o.exact);
+    if (tb) {
+      const c = live.find((x) => x.move === tb.move) || cands.find((x) => x.move === tb.move);
+      if (c) {
+        Object.assign(c, { eval: tb.score, verified: true, tablebase: true });
+        if (!live.includes(c)) live.push(c);
+        if (!c.san) this.judge(now, base, c, intent, threat, masters, book);
+      }
+    }
 
     // 6. Árbitro.
-    this.emit({ type: 'phase', agent: 'arb', text: 'El árbitro combina las seis opiniones' });
+    this.emit({ type: 'phase', agent: 'arb', text: `El árbitro combina ${oracles.length ? 'siete' : 'seis'} opiniones` });
     const decision = this.arbitrate(fen, live, intent, threat);
     decision.thinkMs = budget.ms;
     this.emit({ type: 'decision', decision });
@@ -306,22 +350,25 @@ export class Ensemble {
   arbitrate(fen, cands, intent, threat) {
     const verified = cands.filter((c) => c.verified);
     const best = Math.max(...verified.map((c) => c.eval));
-    const W = { atq: 5, estr: 5, lect: 3 + 4 * intent.confidence, mem: 6, sac: 6 };
+    const W = { atq: 5, estr: 5, lect: 3 + 4 * intent.confidence, mem: 6, sac: 6, orac: 8 };
     for (const c of cands) {
       c.eligible = c.verified && (best >= MATE ? c.eval === best : c.eval >= best - MARGIN);
       const sacBonus = c.sacrifice && c.eval > -60 ? W.sac * Math.min(1, c.sacrifice / 3) : 0;
-      c.bonus = W.atq * c.atq + W.estr * c.estr + W.lect * c.lect + W.mem * c.mem + sacBonus;
+      c.bonus = W.atq * c.atq + W.estr * c.estr + W.lect * c.lect + W.mem * c.mem + W.orac * (c.orac || 0) + sacBonus;
       c.total = c.eval + (best >= MATE ? 0 : c.bonus);
     }
     const pool = cands.filter((c) => c.eligible).sort((a, b) => b.total - a.total);
-    const chosen = pool[0];
+    const exact = cands.find((c) => c.tablebase);
+    const chosen = exact || pool[0];
     const byEval = [...verified].sort((a, b) => b.eval - a.eval);
     const second = byEval.find((c) => c !== chosen);
 
     let tag = '';
     let reason;
     const mateIn = chosen.eval >= MATE ? 100000 - chosen.eval : null;
-    if (chosen.sacrifice && chosen.eval > -50) {
+    if (chosen.tablebase) {
+      reason = 'Tablas de finales: juego perfecto en esta posición.';
+    } else if (chosen.sacrifice && chosen.eval > -50) {
       tag = '!!';
       reason = `Sacrificio: entrego ${chosen.sacrifice} punto${chosen.sacrifice > 1 ? 's' : ''} de material ` +
         (mateIn ? `y es mate en ${mateIn}.` : chosen.recovers ? 'y la línea lo recupera con intereses.' : 'a cambio de iniciativa sobre tu rey.');
@@ -349,6 +396,7 @@ function topAgent(c) {
     { name: 'El Estratega', v: c.estr },
     { name: 'El Lector', v: c.lect },
     { name: 'La Memoria', v: c.mem },
+    { name: 'Los absorbidos', v: (c.orac || 0) * 1.2 },
   ].sort((a, b) => b.v - a.v)[0].name;
 }
 
@@ -400,7 +448,7 @@ class IntentReader {
     for (let i = 0; i < Math.min(6, hist.length); i++) past.undo();
     const pressurePast = pressure(past, kingZone(past, BOT), HUMAN);
 
-    const kingFile = fileOf(kingSquare(now, BOT) || 'e8');
+    const kingFile = fileOf(kingSquare(now, BOT) || (BOT === 'b' ? 'e8' : 'e1'));
     const avgFile = mine.length ? mine.reduce((a, m) => a + fileOf(m.to), 0) / mine.length : 3.5;
     const pawnStorm = mine.filter((m) => m.piece === 'p' && Math.abs(fileOf(m.to) - kingFile) <= 1).length;
     const captures = mine.filter((m) => m.captured).length;
@@ -430,12 +478,12 @@ class IntentReader {
       { label: avgFile < 3 ? 'Juego en el flanco de dama' : 'Juego en el flanco de rey', s: Math.abs(avgFile - 3.5) > 1.2 ? 0.45 : 0, targets: [] },
     ];
     if (plan && hist.length < 30) {
-      plans.push({ label: `Plan típico: ${plan.w}`, s: outOfBook ? 0.5 : 0.8, targets: plan.breaks.w });
+      plans.push({ label: `Plan típico: ${plan[HUMAN]}`, s: outOfBook ? 0.5 : 0.8, targets: plan.breaks[HUMAN] });
     }
     for (const p of patterns) {
       if (p.id === 'opposite') plans.push({ label: 'Tormenta de peones contra mi rey (enroques opuestos)', s: 0.5 + 0.2 * pawnStorm, targets: hottest(now, zone, HUMAN) });
-      if (p.id === 'passed-w') plans.push({ label: 'Empujar tu peón pasado', s: 0.7, targets: p.squares });
-      if (p.id === 'king-center-b') plans.push({ label: 'Abrir el centro contra mi rey sin enrocar', s: 0.7, targets: ['e5', 'd5', 'e6'] });
+      if (p.id === `passed-${HUMAN}`) plans.push({ label: 'Empujar tu peón pasado', s: 0.7, targets: p.squares });
+      if (p.id === `king-center-${BOT}`) plans.push({ label: 'Abrir el centro contra mi rey sin enrocar', s: 0.7, targets: ['e5', 'd5', 'e6'] });
     }
     if (threat && threat.gain > 100) {
       plans.push({ label: `Amenaza concreta: ${threat.san}`, s: 0.6 + Math.min(1.2, threat.gain / 300), targets: [threat.to] });

@@ -3,16 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Aprender · Ensemble</title>
-  <meta name="description" content="Cómo piensa Ensemble, la estadística detrás del ajedrez, principios de juego, cómo jugarle al bot y bibliografía.">
-  <link rel="icon" href="vendor/pieces/bN.svg">
+  <title>Aprender · La Cabra</title>
+  <meta name="description" content="Cómo piensa La Cabra, la estadística detrás del ajedrez, principios de juego, cómo jugarle al bot y bibliografía.">
+  <link rel="icon" href="assets/cabra.png">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="./"><img src="vendor/pieces/wN.svg" alt=""><span>Ensemble</span></a>
+    <a class="brand" href="./"><img src="assets/cabra.png" alt="" class="brand-avatar"><span>La Cabra</span></a>
     <nav>
       <a href="./">Jugar</a>
+      <a href="arena.html">Arena</a>
       <a href="learn.html" aria-current="page">Aprender</a>
     </nav>
   </header>
@@ -21,7 +22,8 @@
     <nav class="toc" aria-label="Contenido">
       <h2>Contenido</h2>
       <ol>
-        <li><a href="#bot">1. Cómo piensa Ensemble</a></li>
+        <li><a href="#bot">1. Cómo piensa La Cabra</a></li>
+        <li><a href="#arena">Arena y modelos absorbidos</a></li>
         <li><a href="#estadistica">2. Estadística del ajedrez</a>
           <ol>
             <li><a href="#elo">Elo y Glicko</a></li>
@@ -50,8 +52,8 @@
       <h1>Aprender</h1>
       <p class="lede">Qué hace el bot por dentro, de dónde salen los números que ves en pantalla y cómo usar todo eso para jugar mejor.</p>
 
-      <h2 id="bot">1. Cómo piensa Ensemble</h2>
-      <p>Ensemble no es un motor nuevo. Es una capa de decisión sobre <b>Stockfish 17.1</b> (red neuronal NNUE, compilado a WebAssembly) que reúne seis "inteligencias". Cada una mira la posición de una forma distinta, y un árbitro combina sus opiniones.</p>
+      <h2 id="bot">1. Cómo piensa La Cabra</h2>
+      <p>La Cabra (por <i>GOAT</i>, "el mejor de todos los tiempos") no es un motor nuevo. Es una capa de decisión sobre <b>Stockfish 17.1</b> (red neuronal NNUE, compilado a WebAssembly) que reúne seis "inteligencias". Cada una mira la posición de una forma distinta, y un árbitro combina sus opiniones.</p>
       <table>
         <thead><tr><th>Inteligencia</th><th>Qué mira</th></tr></thead>
         <tbody>
@@ -79,6 +81,21 @@
       <p>El motivo aparece en la pestaña <b>Pensamiento</b>.</p>
 
       <div class="note"><b>Honestidad sobre la fuerza.</b> Ningún motor es infalible. Usamos la versión <i>lite</i> de Stockfish en un solo hilo, para que funcione en cualquier navegador sin descargar 80 MB. Es más débil que el Stockfish de escritorio, pero sigue estando muy por encima de cualquier humano: el "≈3000" del cartel es una estimación, no un rating medido. Que un humano le gane sin ayuda es, en la práctica, imposible.</div>
+
+
+      <h3 id="arena">Arena y modelos absorbidos</h3>
+      <p>En la <a href="arena.html">Arena</a>, La Cabra juega sola y sin parar (mientras la página esté abierta) contra cuatro rivales, alternando colores:</p>
+      <table>
+        <thead><tr><th>Rival</th><th>Qué es</th><th>Si lo absorbe</th></tr></thead>
+        <tbody>
+          <tr><td>Stockfish puro</td><td>El mismo motor sin ensemble, una sola línea.</td><td>Suma una búsqueda completa extra de contraste.</td></tr>
+          <tr><td>Nube de Lichess</td><td>Análisis guardados en la nube de Lichess, a veces de profundidad 40–60.</td><td>Consulta esos análisis profundos en cada jugada.</td></tr>
+          <tr><td>ChessDB</td><td>Base de datos de posiciones evaluadas (chessdb.cn), profundidad ~50.</td><td>Consulta sus evaluaciones.</td></tr>
+          <tr><td>Tablas de finales</td><td>Tablas Syzygy: juego perfecto con 7 piezas o menos.</td><td>En esos finales juega perfecto.</td></tr>
+        </tbody>
+      </table>
+      <p>Cuando un modelo no sabe la posición, juega Stockfish en su lugar. Un rival queda <b>absorbido</b> si le gana una partida a La Cabra, o si tras 4 partidas saca 50 % o más. Desde entonces es la séptima inteligencia ("Absorbidos"): sus jugadas entran como candidatas, el Profeta las verifica y su voto pesa según la profundidad de su análisis. La regla del árbitro sigue valiendo; la única excepción son las tablas de finales, que son exactas y deciden solas.</p>
+      <div class="note"><b>¿Invencible?</b> Contra humanos, en la práctica sí. Pero ningún programa juega perfecto el ajedrez completo: sólo los finales de 7 piezas o menos están resueltos. Lo que sí hace la Arena es que La Cabra sume conocimiento más profundo que el que alcanza un navegador.</div>
 
       <h2 id="estadistica">2. Estadística del ajedrez</h2>
 
@@ -124,7 +141,7 @@
       <h3 id="busqueda">Búsqueda y complejidad</h3>
       <p>Shannon (1950) estimó unas 10<sup>120</sup> partidas posibles (el "número de Shannon"), con un factor de ramificación medio de ~35 jugadas por posición. Ningún programa puede recorrer ese árbol completo. Los motores usan <b>minimax con poda alfa-beta</b>: Knuth y Moore (1975) probaron que, con un orden de jugadas perfecto, reduce los nodos de b<sup>d</sup> a cerca de b<sup>d/2</sup>, o sea que con el mismo esfuerzo se busca el doble de profundo.</p>
       <p>Encima de eso, Stockfish suma profundización iterativa, tablas de transposición, poda de jugada nula y reducciones de jugadas tardías (LMR). Desde 2020 usa además una red <b>NNUE</b> (Nasu, 2018), una red neuronal que se actualiza de forma incremental en cada jugada y por eso se puede evaluar millones de veces por segundo en CPU. AlphaZero (Silver et al., 2018) mostró otro camino: una red mucho más grande con búsqueda Monte Carlo, aprendida sólo jugando contra sí misma. Ferreira (2013) midió cuánta fuerza aporta cada nivel extra de profundidad.</p>
-      <p>Para leer intención humana, el trabajo más cercano es <b>Maia</b> (McIlroy-Young et al., 2020): redes entrenadas para predecir la jugada que haría un humano de un nivel dado, no la mejor. El Lector de Ensemble sigue esa idea con herramientas más simples: combina la evaluación del motor, la frecuencia de cada jugada entre maestros y tus patrones recientes.</p>
+      <p>Para leer intención humana, el trabajo más cercano es <b>Maia</b> (McIlroy-Young et al., 2020): redes entrenadas para predecir la jugada que haría un humano de un nivel dado, no la mejor. El Lector de La Cabra sigue esa idea con herramientas más simples: combina la evaluación del motor, la frecuencia de cada jugada entre maestros y tus patrones recientes.</p>
 
       <h2 id="principios">3. Principios de ajedrez</h2>
 

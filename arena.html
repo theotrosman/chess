@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Arena · La Cabra</title>
+  <meta name="description" content="La Cabra juega sola contra otros modelos de ajedrez y absorbe a los que le ganan.">
+  <link rel="icon" href="assets/cabra.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./"><img src="assets/cabra.png" alt="" class="brand-avatar"><span>La Cabra</span></a>
+    <nav>
+      <a href="./">Jugar</a>
+      <a href="arena.html" aria-current="page">Arena</a>
+      <a href="learn.html">Aprender</a>
+    </nav>
+  </header>
+
+  <main class="layout arena-layout">
+    <section class="arena" aria-label="Partida en curso">
+      <div class="evalbar" title="Ventaja"><div class="evalfill" id="evalfill"></div><span class="evaltext top" id="evaltop"></span><span class="evaltext bottom" id="evalbottom"></span></div>
+      <div class="board-col">
+        <div class="player"><div class="avatar" id="top-av"></div><div class="pinfo"><div class="pname" id="top-name">—</div><div class="captured" id="top-sub"></div></div></div>
+        <div class="board-holder static" id="holder"><div class="squares" id="squares"></div><div class="pieces" id="pieces"></div></div>
+        <div class="player"><div class="avatar" id="bot-av"></div><div class="pinfo"><div class="pname" id="bot-name">—</div><div class="captured" id="bot-sub"></div></div></div>
+      </div>
+    </section>
+
+    <aside class="side">
+      <section class="card mind">
+        <header class="mind-head">
+          <div><h2>Arena automática</h2><p class="phase" id="phase">Detenida</p></div>
+          <div class="icon-row">
+            <button type="button" class="icon-btn primary" id="run" title="Empezar" aria-label="Empezar"></button>
+            <button type="button" class="icon-btn" id="reset" title="Borrar récord y absorbidos" aria-label="Borrar récord y absorbidos"></button>
+          </div>
+        </header>
+        <canvas id="net" class="net"></canvas>
+      </section>
+
+      <section class="card pad">
+        <h3>Rivales</h3>
+        <table class="mtable standings" id="standings"></table>
+        <p class="fine">Un rival queda absorbido si le gana una partida a La Cabra o si, tras 4 partidas, saca 50 % o más. Desde ese momento La Cabra lo consulta en cada jugada, también cuando juega contra vos.</p>
+      </section>
+
+      <section class="card pad">
+        <h3>Absorbidos</h3>
+        <div id="absorbed" class="absorbed"></div>
+      </section>
+
+      <section class="card pad">
+        <h3>Partida en curso</h3>
+        <ol class="movelist" id="movelist"></ol>
+        <h3 style="margin-top:12px">Bitácora</h3>
+        <ol class="log" id="log"></ol>
+      </section>
+    </aside>
+  </main>
+  <script type="module" src="src/arena.js"></script>
+</body>
+</html>

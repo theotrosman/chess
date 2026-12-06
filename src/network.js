@@ -3,6 +3,7 @@ import { AGENTS, INPUTS } from './ensemble.js';
 
 // Cuánto escucha cada inteligencia a cada rasgo.
 const RELEVANCE = {
+  orac: { material: 0.5, ataque: 0.3, defensa: 0.3, centro: 0.2, movilidad: 0.2, fase: 0.6, memoria: 0.6, 'intención': 0.1, amenaza: 0.4 },
   mem: { material: 0.1, ataque: 0.1, defensa: 0.1, centro: 0.4, movilidad: 0.1, fase: 0.8, memoria: 1, 'intención': 0.4, amenaza: 0.1 },
   calc: { material: 0.9, ataque: 0.4, defensa: 0.4, centro: 0.3, movilidad: 0.3, fase: 0.3, 'intención': 0.1, amenaza: 0.4, memoria: 0.1 },
   prof: { material: 0.7, ataque: 0.6, defensa: 0.6, centro: 0.2, movilidad: 0.2, fase: 0.3, 'intención': 0.1, amenaza: 0.5, memoria: 0.1 },

@@ -359,3 +359,66 @@ button.primary, .actions > button.primary { background: var(--accent); color: va
 .chip[hidden], .toast[hidden] { display: none; }
 
 .k-book { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M3 5.5C5.5 4 8.5 4 11 5.5V19c-2.5-1.4-5.5-1.4-8 0zM13 5.5c2.5-1.5 5.5-1.5 8 0V19c-2.5-1.4-5.5-1.4-8 0z'/%3E%3C/svg%3E"); background-size: 62%; background-position: center; background-repeat: no-repeat; }
+
+/* ---------- La Cabra: iconos, banner, material ---------- */
+.brand-avatar { width: 30px !important; height: 30px !important; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px var(--accent); }
+.avatar.cabra { padding: 0; overflow: hidden; background: #fff; }
+.avatar.cabra img { width: 100%; height: 100%; object-fit: cover; }
+.avatar.rival { background: #4b4844; color: #fff; }
+.icon-btn {
+  display: inline-grid; place-items: center; width: 42px; height: 40px; padding: 0;
+  background: var(--raise); color: var(--ink); border: 0; border-radius: 8px; cursor: pointer; list-style: none;
+}
+.icon-btn:hover { filter: brightness(1.15); }
+.icon-btn:disabled { opacity: 0.4; cursor: default; filter: none; }
+.icon-btn.primary { background: var(--accent); color: #fff; box-shadow: 0 3px 0 #5d8a35; }
+.icon-btn.toggle[aria-pressed="true"] { background: var(--accent-2); color: #fff; }
+.menu summary.icon-btn::after { content: none; }
+.actions { gap: 10px; }
+.actions .menu summary.icon-btn { padding: 0; }
+.menu-list.color-pick { left: 0; right: auto; min-width: 180px; }
+.menu-title { font-size: 11px; color: var(--faint); font-weight: 600; padding: 4px 10px; }
+.color-pick button { display: flex; align-items: center; gap: 10px; }
+.color-pick img { width: 26px; height: 26px; }
+.dice { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 6px; background: linear-gradient(135deg, #f2f1ee 50%, #1c1b19 50%); color: #81b64c; font-weight: 800; }
+.record { margin-left: auto; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.nav button { display: grid; place-items: center; }
+.icon-row { display: flex; gap: 8px; }
+.icon-text { display: inline-flex; align-items: center; gap: 6px; }
+.rv-actions .primary { background: var(--accent); color: #fff; }
+
+.matpill { margin-left: 6px; font-weight: 750; font-size: 12px; color: #fff; background: var(--accent); padding: 1px 7px; border-radius: 99px; }
+
+.banner {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 8;
+  display: grid; justify-items: center; gap: 2px; padding: 16px 26px; border-radius: 12px;
+  background: rgba(30, 29, 27, 0.92); color: #fff; text-align: center; pointer-events: none;
+  box-shadow: 0 16px 40px rgba(0,0,0,0.45); animation: bannerIn 0.35s cubic-bezier(.3,1.5,.5,1);
+}
+.banner[hidden] { display: none; }
+.banner b { font-size: clamp(22px, 4vw, 38px); letter-spacing: -0.02em; }
+.banner span { color: #d6d4cf; font-size: 15px; font-weight: 600; }
+.banner.mate b { color: #fff; }
+.banner.check { top: 12%; padding: 8px 18px; }
+.banner.check b { font-size: 22px; color: #ff8a73; }
+.banner .crown { color: #f0c341; }
+.banner .crown svg { width: 34px; height: 34px; }
+@keyframes bannerIn { from { transform: translate(-50%, -50%) scale(0.6); opacity: 0; } }
+.badge.mate { background: var(--c-blunder); font-size: clamp(12px, 1.6vw, 16px); }
+.badge.k-win { background: #f0c341; color: #3a2a00; }
+.badge.k-win svg { width: 70%; height: 70%; }
+
+/* Arena */
+.arena-layout .board-col { width: min(100%, calc(100vh - 190px), 640px); }
+.board-holder.static { cursor: default; }
+.card.pad { padding: 12px 14px; }
+.standings td { vertical-align: top; }
+.pill { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: var(--raise); color: var(--muted); white-space: nowrap; }
+.pill.ok { background: var(--accent); color: #fff; }
+.absorbed { display: grid; gap: 8px; font-size: 12.5px; }
+.abs-item { display: flex; gap: 10px; align-items: flex-start; }
+.evalbar.flipped { background: #f3f1ec; }
+.evalbar.flipped .evalfill { background: #403d39; }
+.evalbar.flipped .evaltext.top { color: #403d39; }
+.evalbar.flipped .evaltext.bottom { color: #fff; }
+.standings th, .standings td:nth-child(2), .standings td:nth-child(3) { white-space: nowrap; }
