@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ensemble Chess</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app">
+    <section class="play">
+      <header class="bar">
+        <h1>Ensemble</h1>
+        <div class="controls">
+          <label>Pensar
+            <select id="think">
+              <option value="1500">1,5 s</option>
+              <option value="3000" selected>3 s</option>
+              <option value="6000">6 s</option>
+              <option value="12000">12 s</option>
+            </select>
+          </label>
+          <button id="undo" type="button">Deshacer</button>
+          <button id="new" type="button" class="primary">Nueva partida</button>
+        </div>
+      </header>
+
+      <div class="board-wrap">
+        <div class="evalbar" id="evalbar" aria-label="Evaluación"><div class="fill" id="evalfill"></div><span id="evaltext">0.0</span></div>
+        <div class="board-holder">
+          <div class="board" id="board" aria-label="Tablero"></div>
+          <svg class="arrows" id="arrows" viewBox="0 0 800 800" aria-hidden="true"></svg>
+          <div class="promo" id="promo" hidden></div>
+        </div>
+      </div>
+
+      <p class="status" id="status">Cargando el motor…</p>
+      <ol class="moves" id="moves"></ol>
+    </section>
+
+    <aside class="mind" aria-label="Mente del bot">
+      <header class="mind-head">
+        <div>
+          <h2>Mente del bot</h2>
+          <p class="phase" id="phase">Esperando</p>
+        </div>
+        <div class="nps" id="nps"></div>
+      </header>
+
+      <canvas id="net" class="net"></canvas>
+
+      <section class="card">
+        <h3>Leyendo adelante</h3>
+        <div class="reading" id="reading"><span class="muted">—</span></div>
+      </section>
+
+      <section class="card">
+        <h3>Tu intención</h3>
+        <div id="intent"><span class="muted">Todavía no jugaste.</span></div>
+      </section>
+
+      <section class="card">
+        <h3>Candidatas</h3>
+        <table class="cands" id="cands">
+          <thead><tr><th>Jugada</th><th>Eval</th><th title="Atacante">Atq</th><th title="Estratega">Estr</th><th title="Lector">Lect</th><th title="Bonificación del ensemble en centipeones (solo decide entre jugadas casi iguales)">Bono</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </section>
+
+      <section class="card">
+        <h3>Bitácora</h3>
+        <ol class="log" id="log"></ol>
+      </section>
+    </aside>
+  </main>
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>
