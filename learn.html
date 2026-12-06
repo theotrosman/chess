@@ -95,7 +95,7 @@
 
 
       <h3 id="arena">Arena y modelos absorbidos</h3>
-      <p>En la <a href="arena.html">Arena</a>, La Cabra juega sola y sin parar (mientras la página esté abierta) contra cinco rivales, alternando colores:</p>
+      <p>En la <a href="arena.html">Arena</a>, La Cabra juega sola y sin parar (mientras la página esté abierta) contra varios rivales, alternando colores:</p>
       <table>
         <thead><tr><th>Rival</th><th>Qué es</th><th>Si lo absorbe</th></tr></thead>
         <tbody>
@@ -111,6 +111,10 @@
       <p>Además, un servidor de GitHub Actions hace jugar a La Cabra todas las horas, en paralelo, contra Stockfish 19, 18 y 17.1, Stormphrax, Koivisto, Halogen, las tres APIs y un "mutante" de sí misma con los parámetros del árbitro cambiados al azar. Si el mutante gana con claridad, sus parámetros pasan a ser los de La Cabra: es una búsqueda evolutiva simple. Los resultados y lo aprendido se publican en la página de la Arena.</p>
       <h3>Jugar a ganar sin arriesgar</h3>
       <p>Stockfish informa, además de la evaluación, sus chances estimadas de victoria, tablas y derrota (el modelo WDL). Entre las jugadas casi perfectas, La Cabra elige la que más chances de ganar le da. También acepta una jugada hasta 0,15 peones peor si sube claramente esas chances, o si es un sacrificio que no las baja. Y, si no está peor, evita repetir posiciones para no caer en tablas.</p>
+      <h3>¿Incomodar funciona? El experimento</h3>
+      <p>Que la Presión elija jugadas "incómodas" no prueba que sirva. Por eso cada partida de la Arena mide, después de cada jugada de La Cabra, si el rival se equivocó: su evaluación sube 60 centipeones o más para la jugada siguiente. Después se comparan dos tasas, la de errores tras jugadas de presión y la de errores tras jugadas normales, con un <b>test z de dos proporciones</b>:</p>
+      <div class="formula">z = (p̂₁ − p̂₂) / √( p̂ (1 − p̂) (1/n₁ + 1/n₂) )</div>
+      <p>Recién con p &lt; 0,05 se considera que incomodar provoca más errores. El resultado se actualiza cada hora en la Arena y en el README.</p>
       <h3>Versiones, Elo y aportes</h3>
       <p>Cada vez que absorbe a un rival, adopta parámetros de su mutante, cambia de motor o junta 200 partidas más, La Cabra sube de versión (empezó en la v0.43). Su <b>Elo</b> no es un número inventado: es su Elo de rendimiento contra los rivales con Elo CCRL 40/15 conocido (Stockfish 17.1 ≈ 4080, Stormphrax 8 ≈ 4070, Halogen 16 ≈ 3895), con su intervalo de confianza del 95 %. Las partidas de la Arena son mucho más rápidas que las de CCRL, así que es una estimación.</p>
       <p>Las partidas que juega la Arena en cualquier navegador se suman solas: cada una se manda a un canal público (sólo jugadas y resultado) y, en la corrida horaria, una Action las valida jugada por jugada antes de sumarlas.</p>
