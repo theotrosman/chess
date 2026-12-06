@@ -38,23 +38,32 @@ export function validateWebGames(items) {
   return ok;
 }
 
-// Modo línea de comandos: de la lista de issues a una lista de partidas crudas.
+// Modo línea de comandos: baja las partidas nuevas del canal de ntfy.sh (desde el último mensaje leído).
+// Uso: node scripts/web-games.mjs web-games.json
 if (process.argv[1]?.endsWith('web-games.mjs')) {
-  const issues = JSON.parse(fs.readFileSync(process.argv[2] || 'issues.json', 'utf8'));
-  const perAuthor = {};
+  const CHANNEL = 'https://ntfy.sh/la-cabra-arena-global-7f3k9x';
+  const out = process.argv[2] || 'web-games.json';
+  let cursor = 'all';
+  try { cursor = JSON.parse(fs.readFileSync('data/arena.json', 'utf8')).webCursor || 'all'; } catch { /* primera vez */ }
   const games = [];
-  for (const is of issues) {
-    const m = String(is.body || '').match(/```json\s*([\s\S]*?)```/);
-    if (!m) continue;
-    let data;
-    try { data = JSON.parse(m[1]); } catch { continue; }
-    const author = is.author?.login || 'anon';
-    for (const g of (data.games || []).slice(0, MAX_PER_AUTHOR)) {
-      perAuthor[author] = (perAuthor[author] || 0) + 1;
-      if (perAuthor[author] > MAX_PER_AUTHOR) break;
-      games.push(g);
+  let last = null;
+  try {
+    const r = await fetch(`${CHANNEL}/json?poll=1&since=${encodeURIComponent(cursor)}`);
+    const text = r.ok ? await r.text() : '';
+    for (const line of text.split('\n').filter(Boolean)) {
+      let msg;
+      try { msg = JSON.parse(line); } catch { continue; }
+      if (msg.event !== 'message') continue;
+      last = msg.id;
+      try {
+        const data = JSON.parse(msg.message);
+        if (data?.game) games.push(data.game);
+      } catch { /* mensaje que no es una partida */ }
+      if (games.length >= 300) break; // tope por corrida
     }
+  } catch (e) {
+    console.log(`No se pudo leer el canal: ${e.message}`);
   }
-  fs.writeFileSync(process.argv[3] || 'web-games.json', JSON.stringify(games));
+  fs.writeFileSync(out, JSON.stringify({ games, cursor: last }));
   console.log(`Partidas de navegadores recibidas: ${games.length} (se validan al juntar).`);
 }

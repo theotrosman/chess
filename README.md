@@ -123,7 +123,13 @@ python3 -m http.server 8000
 
 ## Sumá tu navegador al entrenamiento
 
-En la página de la Arena, tu navegador también puede hacer jugar a La Cabra. Con **"Sumarlas a la Arena global"** se abre un issue en este repo con tus partidas (necesitás una cuenta de GitHub). En la corrida siguiente, una Action las **valida jugada por jugada** (jugadas legales, resultado coherente con el tablero, máximo 20 por persona), las suma a las estadísticas y cierra el issue.
+Si abrís la página de la Arena y la dejás jugando, tu navegador también entrena a La Cabra, **sin hacer nada más**:
+
+1. Cada partida terminada se manda sola a un canal público de [ntfy.sh](https://ntfy.sh). Sólo viajan las jugadas y el resultado.
+2. En la corrida horaria, la Action lee el canal desde el último mensaje procesado y **valida cada partida jugada por jugada**: jugadas legales y un resultado coherente con el tablero.
+3. Las partidas válidas se suman a las estadísticas, al Elo y a la versión, igual que las de GitHub Actions.
+
+Si no hay conexión, las partidas esperan en el navegador y se mandan después.
 
 ---
 
@@ -142,7 +148,7 @@ src/explorer.js        partidas de maestros (Lichess)
 src/arena.js           Arena del navegador y aportes a la global
 scripts/arena-node.mjs corredor de la Arena en GitHub Actions (motores nativos)
 scripts/arena-merge.mjs absorción, autoajuste, versiones, Elo y estadísticas
-scripts/web-games.mjs  validación de las partidas que mandan los navegadores
+scripts/web-games.mjs  lee y valida las partidas que mandan los navegadores
 scripts/charts.mjs     gráficos del README
 scripts/get-engines.sh motores para la Arena
 data/                  arena.json, params.json y el libro de aperturas
@@ -153,6 +159,6 @@ data/                  arena.json, params.json y el libro de aperturas
 ## Privacidad y licencias
 
 - Las posiciones de la partida (FEN) se consultan en `explorer.lichess.ovh`, `lichess.org` (nube), `chessdb.cn` y `tablebase.lichess.ovh`. No se manda nada más.
-- El récord contra vos y tus preferencias quedan en tu navegador. Sólo se publica lo que mandes vos como issue.
+- El récord contra vos y tus preferencias quedan en tu navegador. Las partidas de la Arena del navegador (sólo jugadas y resultado, sin datos de quien juega) se publican en el canal de ntfy.sh para sumarse a la Arena global.
 
 GPL-3.0 (incluye Stockfish). Piezas cburnett de Colin M. L. Burnett (GPLv2+). chess.js es BSD-2 y la base de aperturas de lichess-org/chess-openings es CC0. Los motores de la Arena se bajan de sus repositorios oficiales y no se redistribuyen.

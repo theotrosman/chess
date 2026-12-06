@@ -67,8 +67,12 @@ for (const f of files) {
 }
 
 // 2. Partidas que mandaron los navegadores (issues "[arena]"), ya validadas jugada por jugada.
-const web = readJson(process.argv[3] || 'web-games.json', []);
-for (const item of validateWebGames(web)) addGame(`web-${item.rival}`, item, 'web');
+const web = readJson(process.argv[3] || 'web-games.json', { games: [] });
+const webGames = Array.isArray(web) ? web : web.games || [];
+const accepted = validateWebGames(webGames);
+for (const item of accepted) addGame(`web-${item.rival}`, item, 'web');
+if (web.cursor) arena.webCursor = web.cursor; // la próxima vez se lee desde acá
+if (webGames.length) console.log(`Navegadores: ${accepted.length} de ${webGames.length} partidas válidas.`);
 
 // 3. Absorción con muestra suficiente.
 for (const [id, s] of Object.entries(arena.rivals)) {

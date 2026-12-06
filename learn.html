@@ -113,7 +113,7 @@
       <p>Stockfish informa, además de la evaluación, sus chances estimadas de victoria, tablas y derrota (el modelo WDL). Entre las jugadas casi perfectas, La Cabra elige la que más chances de ganar le da. También acepta una jugada hasta 0,15 peones peor si sube claramente esas chances, o si es un sacrificio que no las baja. Y, si no está peor, evita repetir posiciones para no caer en tablas.</p>
       <h3>Versiones, Elo y aportes</h3>
       <p>Cada vez que absorbe a un rival, adopta parámetros de su mutante, cambia de motor o junta 200 partidas más, La Cabra sube de versión (empezó en la v0.43). Su <b>Elo</b> no es un número inventado: es su Elo de rendimiento contra los rivales con Elo CCRL 40/15 conocido (Stockfish 17.1 ≈ 4080, Stormphrax 8 ≈ 4070, Halogen 16 ≈ 3895), con su intervalo de confianza del 95 %. Las partidas de la Arena son mucho más rápidas que las de CCRL, así que es una estimación.</p>
-      <p>Cualquiera puede sumar las partidas de la Arena de su navegador: se mandan como un issue del repo y una Action las valida jugada por jugada antes de sumarlas.</p>
+      <p>Las partidas que juega la Arena en cualquier navegador se suman solas: cada una se manda a un canal público (sólo jugadas y resultado) y, en la corrida horaria, una Action las valida jugada por jugada antes de sumarlas.</p>
       <div class="note"><b>¿Invencible?</b> Contra humanos, en la práctica sí. Pero ningún programa juega perfecto el ajedrez completo: sólo los finales de 7 piezas o menos están resueltos. Lo que sí hace la Arena es que La Cabra sume conocimiento más profundo que el que alcanza un navegador.</div>
 
       <h2 id="estadistica">2. Estadística del ajedrez</h2>

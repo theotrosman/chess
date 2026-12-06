@@ -288,32 +288,48 @@ Promise.all([cabraEngine.ready, rivalEngine.ready, sf18Engine.ready]).then(() =>
   $('phase').textContent = 'Lista. Tocá ▶ para que empiece a jugar sola.';
 });
 
-// ---------- Sumar las partidas de este navegador a la Arena global ----------
-const QKEY = 'cabra-arena-queue';
-function queue() {
-  try { return JSON.parse(localStorage.getItem(QKEY) || '[]'); } catch { return []; }
+// ---------- Las partidas de este navegador se suman solas a la Arena global ----------
+// Cada partida terminada se manda a un canal público de ntfy.sh. La Action de GitHub lo lee
+// cada hora, valida cada partida jugada por jugada y la suma a las estadísticas de todos.
+// Sólo viajan las jugadas y el resultado: nada que identifique a quien juega.
+const CHANNEL = 'https://ntfy.sh/la-cabra-arena-global-7f3k9x';
+const QKEY = 'cabra-arena-pending';
+const SKEY = 'cabra-arena-sent';
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || JSON.stringify(d)); } catch { return d; } };
+const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sin almacenamiento */ } };
+
+async function sendGame(g) {
+  try {
+    const r = await fetch(CHANNEL, { method: 'POST', body: JSON.stringify({ v: 1, game: g }) });
+    return r.ok;
+  } catch {
+    return false;
+  }
 }
-function queueForGlobal(rival, cabraColor, result, game) {
-  if (!game || game.history().length < 10) return;
-  const q = queue();
-  q.push({ rival, cabraColor, result, reason: 'navegador', moves: game.history({ verbose: true }).map((m) => m.lan).join(' '), opening: openings.identify(game).opening?.name || '', date: new Date().toISOString() });
-  try { localStorage.setItem(QKEY, JSON.stringify(q.slice(-40))); } catch { /* sin almacenamiento */ }
+
+async function flushPending() {
+  const pending = load(QKEY, []);
+  const left = [];
+  for (const g of pending) if (!(await sendGame(g))) left.push(g);
+  store(QKEY, left.slice(-40));
+  store(SKEY, load(SKEY, 0) + pending.length - left.length);
   paintContribute();
 }
+
+function queueForGlobal(rival, cabraColor, result, game) {
+  if (!game || game.history().length < 10) return;
+  const g = { rival, cabraColor, result, reason: 'navegador', moves: game.history({ verbose: true }).map((m) => m.lan).join(' '), opening: openings.identify(game).opening?.name || '', date: new Date().toISOString() };
+  store(QKEY, [...load(QKEY, []), g]);
+  flushPending();
+}
+
 function paintContribute() {
   const el = document.getElementById('contribute');
   if (!el) return;
-  const q = queue();
-  el.innerHTML = q.length
-    ? `<p class="fine" style="margin:0 0 8px">Tenés ${q.length} partida${q.length > 1 ? 's' : ''} jugada${q.length > 1 ? 's' : ''} en este navegador.</p><button type="button" class="icon-text" id="send">${ICONS.link}Sumarlas a la Arena global</button><p class="fine">Abre un issue en GitHub con tus partidas (necesitás una cuenta). Una Action las valida jugada por jugada y las suma a las estadísticas de todos.</p>`
-    : '<p class="fine" style="margin:0">Cuando juegue partidas en tu navegador vas a poder sumarlas a la Arena global.</p>';
-  document.getElementById('send')?.addEventListener('click', () => {
-    const games = queue().slice(0, 8);
-    const body = 'Partidas jugadas en mi navegador para la Arena global de La Cabra.\n\n```json\n' + JSON.stringify({ v: 1, games }) + '\n```\n';
-    const url = `https://github.com/theotrosman/chess/issues/new?title=${encodeURIComponent(`[arena] ${games.length} partidas desde el navegador`)}&body=${encodeURIComponent(body)}`;
-    window.open(url, '_blank', 'noopener');
-    try { localStorage.setItem(QKEY, JSON.stringify(queue().slice(8))); } catch { /* sin almacenamiento */ }
-    paintContribute();
-  });
+  const sent = load(SKEY, 0);
+  const pending = load(QKEY, []).length;
+  el.innerHTML = `<p class="fine" style="margin:0">Las partidas que juegue tu navegador se suman <b>solas</b> a la Arena global: en la próxima corrida horaria se validan jugada por jugada y cuentan para el Elo y las estadísticas.</p>` +
+    `<p class="ver" style="margin:8px 0 0">Enviadas desde acá: <b>${sent}</b>${pending ? ` · ${pending} esperando conexión` : ''}</p>`;
 }
 paintContribute();
+flushPending();
