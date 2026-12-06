@@ -40,7 +40,7 @@ function renderGlobal(a) {
     const score = s.n ? Math.round(((s.l + s.d / 2) / s.n) * 100) : 0;
     const abs = a.absorbed.includes(id.replace(/^web-/, ''));
     const status = abs ? '<span class="pill ok">Absorbido</span>' : id === 'mutant' ? '<span class="pill">Autoajuste</span>' : `<span class="progress-txt">${s.progress || ''}</span>`;
-    return `<tr><td><b>${s.name}</b></td><td>${s.n}</td><td>${s.l} · ${s.d} · ${s.w}</td><td>${score}%</td><td>${status}</td></tr>`;
+    return `<tr><td><b>${s.name}</b></td><td>${s.n}</td><td class="c-win">${s.l}</td><td>${s.d}</td><td class="c-loss">${s.w}</td><td>${score}%</td><td>${status}</td></tr>`;
   }).join('');
   const when = new Date(a.updated).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' });
   const recent = (a.recent || []).slice(0, 10).map((g, i) => {
@@ -56,7 +56,7 @@ function renderGlobal(a) {
     `${a.elo ? ` · <b>Elo ${a.elo.value} ± ${a.elo.ci}</b>` : ''}${winrate != null ? ` · puntúa ${winrate}% en ${st.games} partidas (${st.cabraWins} ganadas, ${st.draws} tablas, ${st.cabraLosses} perdidas)` : ''}</div>` +
     pressureLine(st) + colorLine(st) +
     `<p class="fine" style="margin:4px 0 8px">Actualizado ${when}${st.web ? ` · ${st.web} partidas aportadas desde navegadores` : ''}</p>` +
-    `<table class="mtable standings"><thead><tr><th>Rival</th><th>Partidas</th><th title="La Cabra ganó · tablas · perdió">G · T · P</th><th>La Cabra</th><th></th></tr></thead><tbody>${rows}</tbody></table>` +
+    `<table class="mtable standings"><thead><tr><th>Rival</th><th>Partidas</th><th class="c-win">Ganó La Cabra</th><th>Tablas</th><th class="c-loss">Ganó el rival</th><th>Puntaje de La Cabra</th><th></th></tr></thead><tbody>${rows}</tbody></table>` +
     (hist ? `<h3 style="margin-top:12px">Lo que absorbió</h3><ul class="games">${hist}</ul>` : '') +
     (recent ? `<h3 style="margin-top:12px">Últimas partidas</h3><ul class="games">${recent}</ul>` : '');
 }
@@ -111,10 +111,10 @@ const rec = (id) => (record[id] ||= { w: 0, d: 0, l: 0, n: 0 }); // w = ganó el
 
 function renderStandings() {
   const abs = getAbsorbed();
-  $('standings').innerHTML = '<thead><tr><th>Rival</th><th>Partidas</th><th title="Victorias del rival · tablas · derrotas">G · T · P</th><th>Estado</th></tr></thead><tbody>' +
+  $('standings').innerHTML = '<thead><tr><th>Rival</th><th>Partidas</th><th class="c-win">Ganó La Cabra</th><th>Tablas</th><th class="c-loss">Ganó el rival</th><th>Estado</th></tr></thead><tbody>' +
     CHALLENGERS.map((c) => {
       const r = rec(c.id);
-      return `<tr><td><b title="${c.desc}">${c.name}</b></td><td>${r.n}</td><td>${r.w} · ${r.d} · ${r.l}</td><td>${abs.includes(c.id) ? '<span class="pill ok">Absorbido</span>' : r.n ? '<span class="pill">En prueba</span>' : '<span class="pill">Sin jugar</span>'}</td></tr>`;
+      return `<tr><td><b title="${c.desc}">${c.name}</b></td><td>${r.n}</td><td class="c-win">${r.l}</td><td>${r.d}</td><td class="c-loss">${r.w}</td><td>${abs.includes(c.id) ? '<span class="pill ok">Absorbido</span>' : r.n ? '<span class="pill">En prueba</span>' : '<span class="pill">Sin jugar</span>'}</td></tr>`;
     }).join('') + '</tbody>';
   $('absorbed').innerHTML = abs.length
     ? abs.map((id) => {

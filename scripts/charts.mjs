@@ -11,22 +11,22 @@ const svg = (w, h, body, title) => `<svg xmlns="http://www.w3.org/2000/svg" view
 // 1. Resultados por rival (desde La Cabra).
 {
   const rows = Object.entries(a.rivals || {}).filter(([, s]) => s.n).sort((x, y) => y[1].n - x[1].n);
-  const W = 760, rowH = 26, top = 46, left = 190, barW = 440;
+  const W = 820, rowH = 26, top = 46, left = 190, barW = 400;
   const H = top + rows.length * rowH + 40;
   let b = `<text x="0" y="22" font-size="17" font-weight="700" fill="${C.ink}">La Cabra contra cada rival</text>`;
-  b += `<text x="0" y="40" font-size="12" fill="${C.ink}">ganó · tablas · perdió (${a.totalGames || 0} partidas)</text>`;
+  b += `<text x="0" y="40" font-size="12" fill="${C.ink}">verde: ganó La Cabra · gris: tablas · rojo: ganó el rival (${a.totalGames || 0} partidas)</text>`;
   rows.forEach(([, s], i) => {
     const y = top + i * rowH;
     const wW = (s.l / s.n) * barW, dW = (s.d / s.n) * barW, lW = (s.w / s.n) * barW;
     b += `<text x="${left - 10}" y="${y + 15}" font-size="12.5" text-anchor="end" fill="${C.ink}">${esc(s.name)}</text>`;
     b += `<rect x="${left}" y="${y + 3}" width="${wW}" height="18" fill="${C.win}"/><rect x="${left + wW}" y="${y + 3}" width="${dW}" height="18" fill="${C.draw}"/><rect x="${left + wW + dW}" y="${y + 3}" width="${lW}" height="18" fill="${C.loss}"/>`;
     const score = Math.round(((s.l + s.d / 2) / s.n) * 100);
-    b += `<text x="${left + barW + 10}" y="${y + 16}" font-size="12" fill="${C.ink}">${s.l}-${s.d}-${s.w} · ${score}%</text>`;
+    b += `<text x="${left + barW + 10}" y="${y + 16}" font-size="12" fill="${C.ink}">Cabra ${s.l} · tablas ${s.d} · rival ${s.w}</text>`;
   });
   const ly = H - 14;
-  b += `<rect x="${left}" y="${ly - 10}" width="12" height="12" fill="${C.win}"/><text x="${left + 18}" y="${ly}" font-size="12" fill="${C.ink}">ganó</text>`;
-  b += `<rect x="${left + 70}" y="${ly - 10}" width="12" height="12" fill="${C.draw}"/><text x="${left + 88}" y="${ly}" font-size="12" fill="${C.ink}">tablas</text>`;
-  b += `<rect x="${left + 150}" y="${ly - 10}" width="12" height="12" fill="${C.loss}"/><text x="${left + 168}" y="${ly}" font-size="12" fill="${C.ink}">perdió</text>`;
+  b += `<rect x="${left}" y="${ly - 10}" width="12" height="12" fill="${C.win}"/><text x="${left + 18}" y="${ly}" font-size="12" fill="${C.ink}">ganó La Cabra</text>`;
+  b += `<rect x="${left + 110}" y="${ly - 10}" width="12" height="12" fill="${C.draw}"/><text x="${left + 128}" y="${ly}" font-size="12" fill="${C.ink}">tablas</text>`;
+  b += `<rect x="${left + 190}" y="${ly - 10}" width="12" height="12" fill="${C.loss}"/><text x="${left + 208}" y="${ly}" font-size="12" fill="${C.ink}">ganó el rival</text>`;
   fs.writeFileSync('docs/img/results.svg', svg(W, H, b, 'Resultados de La Cabra por rival'));
 }
 

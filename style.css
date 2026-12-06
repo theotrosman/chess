@@ -489,3 +489,6 @@ button.primary, .actions > button.primary { background: var(--accent); color: va
 }
 .stickers { display: grid; gap: 4px; font-size: 12px; margin-bottom: 8px; }
 .stickers .mini { margin: 0 2px 0 6px; vertical-align: middle; }
+.c-win { color: var(--pos); }
+.c-loss { color: var(--neg); }
+th.c-win, th.c-loss { font-weight: 650; }
