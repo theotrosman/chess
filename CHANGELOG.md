@@ -17,6 +17,9 @@ _Actualizado 2026-12-06 22:12 UTC · 116 partidas · Elo 4061 ± 134_
 
 ## Mejoras al código
 
+### v0.46 — 6 de diciembre de 2026
+- **Corte de repeticiones:** detecta cuando la jugada principal repite una posición o cuando su línea vuelve a una posición ya vista. En ese caso busca a fondo sólo entre las jugadas que no repiten. Una jugada que completaría la triple repetición vale exactamente 0 (tablas): si está mejor, juega una alternativa que siga siendo positiva aunque sea hasta 0,5 peones peor. Si está perdida, la repetición le conviene y la acepta. Pruebas en `scripts/test-repetition.mjs`.
+
 ### v0.45 — 6 de diciembre de 2026
 - **Arena sin adjudicaciones:** se gana sólo por jaque mate; las tablas son sólo las del reglamento. Las partidas sin terminar se descartan.
 - **Brillantes más estrictos (criterio chess.com):** tiene que ser la propia jugada la que entrega una pieza (caballo o más) que antes estaba a salvo, y que no se recupera enseguida. Pruebas automáticas en `scripts/test-sacrifices.mjs`.

@@ -61,8 +61,10 @@ jobs:
         with:
           path: results
           pattern: arena-*
-      - name: Pruebas del detector de sacrificios
-        run: node scripts/test-sacrifices.mjs
+      - name: Pruebas (sacrificios y corte de repeticiones)
+        run: |
+          node scripts/test-sacrifices.mjs
+          node scripts/test-repetition.mjs
       - name: Juntar, absorber y guardar en el repo
         run: |
           git config user.name "la-cabra-arena"

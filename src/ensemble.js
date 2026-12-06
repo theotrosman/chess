@@ -39,6 +39,7 @@ export const DEFAULT_PARAMS = {
   sacMargin: 15, // cp: tolerancia para un sacrificio que no baja las chances de ganar
   ambitionMinW: 25, // ‰ de victoria extra que exige ambMargin
   repetition: 45, // cp: castigo por repetir posición cuando no estoy peor (anti-tablas)
+  repMargin: 50, // cp: hasta cuánto peor puede ser una jugada que corta una repetición (si sigue ganando)
   oracleMargin: 30, // cp: tolerancia si un análisis externo de profundidad ≥ 30 prefiere la jugada
   w: { atq: 5, estr: 5, lect: 3, lectConf: 4, mem: 6, sac: 6, orac: 8, amb: 12, pres: 10, boa: 6, rep: 5 },
 };
@@ -253,6 +254,38 @@ export class Ensemble {
     if (!cands.find((c) => c.main)?.verified) {
       for (const c of cands) c.verified = !!c.main;
     }
+    // Anti-repetición: si la jugada principal repite una posición estando mejor,
+    // se buscan a fondo las jugadas que NO repiten, para tener con qué cortar el patrón.
+    const keyAfter = (u) => { const c = new Chess(fen); return play(c, u) ? c.fen().split(' ').slice(0, 4).join(' ') : null; };
+    const loopsBack = (pv) => {
+      const c = new Chess(fen);
+      for (const u of pv.slice(0, 6)) {
+        if (!play(c, u)) break;
+        if ((this.seen.get(c.fen().split(' ').slice(0, 4).join(' ')) || 0) > 0) return true;
+      }
+      return false;
+    };
+    const mainC = cands.find((c) => c.main);
+    this.repCut = null;
+    if (mainC && mainC.eval > 15 && mainC.eval < MATE && budget.ms > 0 && (loopsBack(mainC.pv) || (this.seen.get(keyAfter(mainC.move)) || 0) > 0)) {
+      const fresh = legal.map((m) => m.lan).filter((u) => !(this.seen.get(keyAfter(u)) || 0));
+      if (fresh.length) {
+        this.emit({ type: 'phase', agent: 'estr', text: 'Patrón de repetición: busco cómo cortarlo' });
+        const alt = await this.engine.analyze(fen, {
+          multipv: Math.min(3, fresh.length),
+          movetime: Math.max(300, Math.round(budget.ms * 0.3)),
+          searchmoves: fresh,
+          onInfo: (info) => this.emit({ type: 'info', agent: 'estr', info, san: pvToSan(fen, info.pv, 10), fen }),
+        });
+        for (const l of alt.lines) {
+          let c = cands.find((x) => x.move === l.move);
+          if (!c) { c = { move: l.move, calc: null }; cands.push(c); }
+          Object.assign(c, { eval: l.score, pv: l.pv, depth: l.depth, wdl: l.wdl, verified: true, antiRep: true });
+        }
+        this.repCut = { mainEval: mainC.eval, options: alt.lines.length };
+      }
+    }
+    for (const c of cands) if (c.pv) c.loopsBack = loopsBack(c.pv);
     const live = cands.filter((c) => c.eval > -Infinity);
     const imagined = await imagP;
     this.lastTrace = { main, prof: prof.lines[0], oracles, masters, imagined, budget, book };
@@ -347,7 +380,8 @@ export class Ensemble {
     const mv = play(after, c.move);
     c.san = mv.san;
     c.isCheck = after.inCheck();
-    c.repeats = (this.seen?.get(after.fen().split(' ').slice(0, 4).join(' ')) || 0) > 0;
+    c.repeatCount = this.seen?.get(after.fen().split(' ').slice(0, 4).join(' ')) || 0;
+    c.repeats = c.repeatCount > 0;
     const snapAfter = snapshot(after, BOT);
     const reply = new Chess(after.fen());
     if (c.pv[1]) play(reply, c.pv[1]);
@@ -408,9 +442,13 @@ export class Ensemble {
 
   arbitrate(fen, cands, intent, threat) {
     const P = this.params ?? GP; // cada instancia puede tener los suyos (La Cabra contra su mutante)
+    // Una jugada que completa la triple repetición vale exactamente tablas (0).
+    for (const c of cands) if (c.repeatCount >= 2 && c.eval < MATE) { c.evalRaw = c.eval; c.eval = 0; }
     const verified = cands.filter((c) => c.verified);
     const best = Math.max(...verified.map((c) => c.eval));
     const top = verified.find((c) => c.eval === best);
+    // ¿La mejor jugada entra en un patrón de repetición estando mejor? Entonces se puede cortar.
+    const repPattern = top && best > 15 && best < MATE && (top.repeats || top.loopsBack);
     const W = { ...P.w, lect: P.w.lect + P.w.lectConf * intent.confidence };
     // Chances de ganar y perder (modelo WDL de Stockfish, en milésimas) de la mejor jugada.
     const topW = top?.wdl?.[0] ?? null;
@@ -428,12 +466,18 @@ export class Ensemble {
       if (!ok && c.sacrifice && c.eval > -60 && c.eval >= best - P.sacMargin && (w == null || topW == null || w >= topW)) ok = true;
       // Presión: una jugada casi igual que le deja al rival una sola respuesta buena.
       if (!ok && c.pres >= 0.5 && c.eval >= best - P.ambMargin && (w == null || topW == null || w >= topW - 10)) ok = true;
+      // Cortar la repetición: si estoy mejor, una jugada que no repite y sigue siendo positiva es válida
+      // aunque sea un poco peor (repetir sería conformarse con 0).
+      if (!ok && repPattern && !c.repeats && !c.loopsBack && c.eval >= Math.max(15, best - P.repMargin)) { ok = true; c.cutsRep = true; }
       // Un análisis externo mucho más profundo (nube de Lichess a profundidad 30+) pesa más que el nuestro.
       if (!ok && c.deepOracle && c.eval >= best - P.oracleMargin) ok = true;
       c.eligible = c.verified && (best >= MATE ? c.eval === best : ok);
       const sacBonus = c.sacrifice && c.eval > -60 ? W.sac * Math.min(1, c.sacrifice / 3) : 0;
       // Anti-tablas: si no estoy peor, no repito; si estoy perdido, busco la repetición.
-      const rep = c.repeats ? (best > -40 ? -P.repetition : best < -80 ? P.repetition : 0) : 0;
+      // Anti-tablas: castigo por repetir (o por una línea que vuelve a una posición vista) si no estoy peor;
+      // si estoy perdido, la repetición es buena.
+      const repHit = c.repeats ? 1 : c.loopsBack ? 0.5 : 0;
+      const rep = repHit ? (best > -40 ? -P.repetition * repHit * (repPattern ? 2 : 1) : best < -80 ? P.repetition * repHit : 0) : 0;
       const ahead = best >= 50 && best < MATE;
       c.bonus = W.atq * c.atq + W.estr * c.estr + W.lect * c.lect + W.mem * c.mem + W.orac * (c.orac || 0) + W.amb * c.amb +
         W.pres * (c.pres || 0) + (ahead ? W.boa * (c.boa || 0) : 0) + W.rep * (c.rep || 0) + sacBonus + rep;
@@ -448,7 +492,12 @@ export class Ensemble {
     let tag = '';
     let reason;
     const mateIn = chosen.eval >= MATE ? 100000 - chosen.eval : null;
-    if (chosen.tablebase) {
+    const avoidedThreefold = cands.find((c) => c.repeatCount >= 2 && (c.evalRaw ?? 0) > 15 && c !== chosen);
+    if (avoidedThreefold) {
+      reason = `Evita la triple repetición: ${avoidedThreefold.san} serían tablas y estoy mejor.`;
+    } else if (repPattern && !chosen.repeats && !chosen.loopsBack && chosen !== top) {
+      reason = `Corta la repetición: ${top.san} repetía la posición y con ventaja no me conformo con tablas.`;
+    } else if (chosen.tablebase) {
       reason = 'Tablas de finales: juego perfecto en esta posición.';
     } else if (chosen.sacPiece && chosen.eval > -50 && (second ? second.eval < 600 : best < 600)) {
       tag = '!!';
