@@ -40,32 +40,28 @@
         <canvas id="net" class="net"></canvas>
       </section>
 
-      <section class="card pad">
-        <h3>Arena global · GitHub Actions, todas las horas</h3>
-        <div id="global"><span class="muted">Cargando…</span></div>
-      </section>
-
-      <section class="card pad">
-        <h3>Tu navegador también entrena a La Cabra</h3>
-        <div id="contribute"></div>
-      </section>
-
-      <section class="card pad">
-        <h3>Arena en tu navegador</h3>
-        <table class="mtable standings" id="standings"></table>
-        <p class="fine">Un rival queda absorbido si le gana una partida a La Cabra o si, tras 4 partidas, saca 50 % o más. Desde ese momento La Cabra lo consulta en cada jugada, también cuando juega contra vos.</p>
-      </section>
-
-      <section class="card pad">
-        <h3>Absorbidos</h3>
-        <div id="absorbed" class="absorbed"></div>
-      </section>
-
-      <section class="card pad">
-        <h3>Partida en curso</h3>
-        <ol class="movelist" id="movelist"></ol>
-        <h3 style="margin-top:12px">Bitácora</h3>
-        <ol class="log" id="log"></ol>
+      <section class="card tabs-card">
+        <div class="tabs" role="tablist">
+          <button role="tab" aria-selected="true" data-tab="global">Global</button>
+          <button role="tab" aria-selected="false" data-tab="local">Tu navegador</button>
+          <button role="tab" aria-selected="false" data-tab="game">Partida</button>
+        </div>
+        <div class="tabpanel" data-panel="global">
+          <div id="global"><span class="muted">Cargando…</span></div>
+        </div>
+        <div class="tabpanel" data-panel="local" hidden>
+          <div id="contribute"></div>
+          <h3 style="margin-top:12px">Resultados en este navegador</h3>
+          <table class="mtable standings" id="standings"></table>
+          <h3 style="margin-top:12px">Absorbidos</h3>
+          <div id="absorbed" class="absorbed"></div>
+          <p class="fine">Un rival queda absorbido si le gana una partida a La Cabra o si, tras 4 partidas, saca 50 % o más.</p>
+        </div>
+        <div class="tabpanel" data-panel="game" hidden>
+          <ol class="movelist" id="movelist"></ol>
+          <h3 style="margin-top:12px">Bitácora</h3>
+          <ol class="log" id="log"></ol>
+        </div>
       </section>
     </aside>
   </main>

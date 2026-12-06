@@ -91,7 +91,7 @@ function renderStandings() {
   $('standings').innerHTML = '<thead><tr><th>Rival</th><th>Partidas</th><th title="Victorias del rival · tablas · derrotas">G · T · P</th><th>Estado</th></tr></thead><tbody>' +
     CHALLENGERS.map((c) => {
       const r = rec(c.id);
-      return `<tr><td><b>${c.name}</b><div class="fine" style="margin:0">${c.desc}</div></td><td>${r.n}</td><td>${r.w} · ${r.d} · ${r.l}</td><td>${abs.includes(c.id) ? '<span class="pill ok">Absorbido</span>' : r.n ? '<span class="pill">En prueba</span>' : '<span class="pill">Sin jugar</span>'}</td></tr>`;
+      return `<tr><td><b title="${c.desc}">${c.name}</b></td><td>${r.n}</td><td>${r.w} · ${r.d} · ${r.l}</td><td>${abs.includes(c.id) ? '<span class="pill ok">Absorbido</span>' : r.n ? '<span class="pill">En prueba</span>' : '<span class="pill">Sin jugar</span>'}</td></tr>`;
     }).join('') + '</tbody>';
   $('absorbed').innerHTML = abs.length
     ? abs.map((id) => {
@@ -333,3 +333,11 @@ function paintContribute() {
 }
 paintContribute();
 flushPending();
+
+// Pestañas del panel derecho.
+document.querySelector('.tabs').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-tab]');
+  if (!b) return;
+  document.querySelectorAll('.tabs button').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+  document.querySelectorAll('.tabpanel').forEach((p) => (p.hidden = p.dataset.panel !== b.dataset.tab));
+});
