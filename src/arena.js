@@ -77,6 +77,8 @@ const explorer = new Explorer();
 let cabraEngine = new Engine(engineUrl());
 const rivalEngine = new Engine('vendor/stockfish.js');
 const sf18Engine = new Engine('vendor/stockfish18.js');
+let sf19Engine = null; // se carga recién cuando se elige
+const engineFor = (id) => id === 'sf18' ? sf18Engine : id === 'sf19' ? (sf19Engine ||= new Engine('vendor/stockfish19.js')) : rivalEngine;
 const net = new NetView($('net'));
 let cabra = new Ensemble(cabraEngine, { openings, explorer }, (ev) => {
   if (ev.type === 'phase') {
@@ -198,6 +200,28 @@ function syncArenaPieces(game, flip) {
   }
 }
 
+// Material: piezas capturadas por cada bando y ventaja (+N), como en Jugar.
+function paintMaterial(game, flip) {
+  const count = { w: { p: 0, n: 0, b: 0, r: 0, q: 0 }, b: { p: 0, n: 0, b: 0, r: 0, q: 0 } };
+  for (const row of game.board()) for (const p of row) if (p && p.type !== 'k') count[p.color][p.type]++;
+  const full = { p: 8, n: 2, b: 2, r: 2, q: 1 };
+  const val = { p: 1, n: 3, b: 3, r: 5, q: 9 };
+  const mat = (c) => Object.entries(count[c]).reduce((a, [t, n]) => a + n * val[t], 0);
+  const diff = mat('w') - mat('b');
+  const bar = (color) => {
+    const opp = color === 'w' ? 'b' : 'w';
+    const caps = ['q', 'r', 'b', 'n', 'p'].map((t) => {
+      const k = Math.max(0, full[t] - count[opp][t]);
+      return k ? `<span class="grp">${Array.from({ length: k }, () => `<img src="vendor/pieces/${opp}${t.toUpperCase()}.svg" alt="">`).join('')}</span>` : '';
+    }).join('');
+    const mine = color === 'w' ? diff : -diff;
+    return caps + (mine > 0 ? `<span class="matpill" title="Ventaja de material">+${mine}</span>` : '');
+  };
+  const bottom = flip ? 'b' : 'w';
+  $('bot-sub').innerHTML = bar(bottom);
+  $('top-sub').innerHTML = bar(bottom === 'w' ? 'b' : 'w');
+}
+
 function drawBoard(game, flip) {
   const last = game.history({ verbose: true }).at(-1);
   for (const [s, el] of Object.entries(sq)) {
@@ -207,6 +231,7 @@ function drawBoard(game, flip) {
     el.style.order = flip ? (r * 8 + (7 - f)) : ((7 - r) * 8 + f);
   }
   syncArenaPieces(game, flip);
+  paintMaterial(game, flip);
   current = { ...current, game, flip };
   const hist = game.history();
   const mini = (i) => {
@@ -278,10 +303,12 @@ async function playGame(ch, cabraColor) {
   $('top-av').className = 'avatar rival';
   $('bot-name').innerHTML = `La Cabra <span class="rating">${cabraColor === 'w' ? 'blancas' : 'negras'}</span>`;
   $('top-name').innerHTML = `${ch.name} <span class="rating">${cabraColor === 'w' ? 'negras' : 'blancas'}</span>`;
-  $('top-sub').textContent = ch.desc;
-  $('bot-sub').textContent = `Absorbidos: ${getAbsorbed().map((id) => CHALLENGERS.find((c) => c.id === id).short).join(', ') || 'ninguno'}`;
+  // La descripción va de tooltip: la barra queda para el material.
+  $('top-name').title = ch.desc;
+  $('bot-name').title = `Absorbidos: ${getAbsorbed().map((id) => CHALLENGERS.find((c) => c.id === id).short).join(', ') || 'ninguno'}`;
   await cabraEngine.newGame();
-  const rival = ch.id === 'sf18' ? sf18Engine : rivalEngine;
+  const rival = engineFor(ch.id);
+  await rival.ready;
   await rival.newGame();
   drawBoard(game, flip);
   setEval(0);
@@ -321,7 +348,9 @@ async function loop() {
   setRunButton();
   let i = 0;
   while (!stopRequested) {
-    const ch = CHALLENGERS[i % CHALLENGERS.length];
+    // Rival elegido en el selector, o todos rotando.
+    const pickId = $('rival').value;
+    const ch = (pickId !== 'all' && CHALLENGERS.find((c) => c.id === pickId)) || CHALLENGERS[i % CHALLENGERS.length];
     const r = rec(ch.id);
     const cabraColor = r.n % 2 === 0 ? 'w' : 'b';
     log(`Empieza: La Cabra (${cabraColor === 'w' ? 'blancas' : 'negras'}) contra ${ch.name}.`);
@@ -457,4 +486,16 @@ function showEnd(res, reason, ch) {
   el.innerHTML = `${res === 'cabra' ? `<span class="crown">${ICONS.crown}</span>` : ''}<b>${title}</b><span>${reason[0].toUpperCase() + reason.slice(1)}</span>`;
   el.hidden = false;
   setTimeout(() => (el.hidden = true), 4000);
+}
+
+// Selector de rival (se recuerda en este navegador).
+{
+  const sel = $('rival');
+  sel.innerHTML = '<option value="all">Todos, rotando</option>' + CHALLENGERS.map((c) => `<option value="${c.id}">${c.name}</option>`).join('');
+  try { sel.value = localStorage.getItem('cabra-arena-rival') || 'all'; } catch { /* sin almacenamiento */ }
+  if (!sel.value || ![...sel.options].some((o) => o.value === sel.value)) sel.value = 'all';
+  sel.addEventListener('change', () => {
+    try { localStorage.setItem('cabra-arena-rival', sel.value); } catch { /* sin almacenamiento */ }
+    log(`Próximo rival: ${sel.value === 'all' ? 'todos, rotando' : CHALLENGERS.find((c) => c.id === sel.value).name}. Empieza al terminar la partida en curso.`);
+  });
 }

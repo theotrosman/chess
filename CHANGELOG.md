@@ -1,0 +1,45 @@
+# Versiones de La Cabra
+
+La Cabra cambia de dos maneras:
+
+1. **Mejoras al código** (abajo, escritas a mano): cada una sube la versión.
+2. **Lo que aprende sola en la Arena** (sección automática): cada vez que absorbe a un rival, adopta los parámetros de su mutante, cambia de motor o junta 200 partidas más, la versión sube sola (+0,01; +0,05 si cambia de motor). Esa sección la escribe la GitHub Action cada hora.
+
+La versión actual se ve en la página, junto al nombre ("La Cabra v0.45"), y en `data/arena.json`.
+
+## Lo que aprendió sola en la Arena
+
+<!-- auto:inicio -->
+- Todavía nada: ningún rival le sacó ventaja suficiente ni el mutante la mejoró.
+<!-- auto:fin -->
+
+## Mejoras al código
+
+### v0.45 — 6 de diciembre de 2026
+- **Arena sin adjudicaciones:** se gana sólo por jaque mate; las tablas son sólo las del reglamento. Las partidas sin terminar se descartan.
+- **Brillantes más estrictos (criterio chess.com):** tiene que ser la propia jugada la que entrega una pieza (caballo o más) que antes estaba a salvo, y que no se recupera enseguida. Pruebas automáticas en `scripts/test-sacrifices.mjs`.
+- **Experimento de la Presión:** cada partida mide si el rival se equivoca más después de jugadas de presión (test z de dos proporciones).
+- **Más rivales:** Berserk 14 y Obsidian 16 compilados en la Action (15 en total).
+- **Arena de compus de voluntarios** (`scripts/local-arena.sh`) y partidas de navegadores que se suman solas.
+- **Arena más clara:** stickers de cada jugada, contador de material, motivo de cada final, "Ganó La Cabra / Tablas / Ganó el rival", elegir el rival y movimientos animados.
+- Guardado de la Arena a prueba de choques entre commits.
+
+### v0.44 — 6 de diciembre de 2026
+- **Presión** por Monte Carlo en un segundo motor: imagina la partida varias veces en paralelo y prefiere jugadas que le dejan al rival una sola respuesta buena.
+- **Boa** (estrategia Karpov/Mittens): con ventaja, restringir y no apurarse a comer peones.
+- **Anti-tablas**, **repertorio anti-motor**, y la nube de Lichess, ChessDB y las tablas Syzygy votando siempre.
+- **Elo real** anclado a CCRL con intervalo de confianza, panel "Por qué esta jugada", página de Arena global.
+
+### v0.43 — 6 de diciembre de 2026
+- **Arena global en GitHub Actions** (cada hora, en paralelo) con absorción, autoajuste por mutante y versiones.
+- **Búsqueda principal de una sola línea a fondo:** arregló el problema que la hacía perder (pasó de 20 % a 53 % de puntaje contra los mejores motores).
+- Juega a ganar con el modelo WDL de Stockfish.
+
+### v0.30 — La Cabra
+- Nombre y foto nuevos, jugar con blancas o negras, rotar tablero, botones con íconos, aviso de jaque y mate, récord de victorias.
+
+### v0.20 — Analista y conocimiento
+- Segundo motor para la barra de ventaja y la clasificación de jugadas, 3.866 aperturas, base de maestros de Lichess, planes por apertura y patrones, página Aprender.
+
+### v0.10 — El ensemble
+- Cinco inteligencias sobre Stockfish 17.1 en el navegador y la red neuronal animada.

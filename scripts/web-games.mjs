@@ -7,7 +7,7 @@ import { Chess } from '../vendor/chess.js';
 import { RIVALS } from './rivals.mjs';
 
 // Navegadores: motores WASM. Compus de voluntarios (--post): los mismos motores nativos que GitHub Actions.
-const WEB_RIVALS = new Set(['sf', 'sf18', 'cloud', 'cdb', 'tb']);
+const WEB_RIVALS = new Set(['sf', 'sf18', 'sf19', 'cloud', 'cdb', 'tb']);
 const LOCAL_RIVALS = new Set(Object.keys(RIVALS).filter((k) => k !== 'mutant'));
 const MAX_PER_AUTHOR = 20;
 
@@ -33,7 +33,7 @@ export async function validateWebGames(items) {
     } else if (c.isDraw() && g.result !== 'draw') continue;
     else if (g.result !== 'draw') continue; // se gana sólo por jaque mate
     else if (!c.isGameOver()) continue; // y las tablas tienen que ser las del reglamento
-    const name = local ? RIVALS[g.rival].name : g.rival === 'sf' ? 'Stockfish 17.1 (web)' : g.rival === 'sf18' ? 'Stockfish 18 (web)' : g.rival;
+    const name = local ? RIVALS[g.rival].name : g.rival === 'sf' ? 'Stockfish 17.1 (web)' : g.rival === 'sf18' ? 'Stockfish 18 (web)' : g.rival === 'sf19' ? 'Stockfish 19 (web)' : g.rival;
     c.header('Event', 'Arena de La Cabra (navegador)', 'White', g.cabraColor === 'w' ? 'La Cabra' : name, 'Black', g.cabraColor === 'b' ? 'La Cabra' : name);
     ok.push({
       rival: g.rival, source: local ? 'local' : 'web', cabraColor: g.cabraColor, result: g.result, reason: String(g.reason || 'navegador').slice(0, 60),

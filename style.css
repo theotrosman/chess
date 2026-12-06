@@ -495,3 +495,4 @@ button.primary, .actions > button.primary { background: var(--accent); color: va
 .c-win { color: var(--pos); }
 .c-loss { color: var(--neg); }
 th.c-win, th.c-loss { font-weight: 650; }
+.rival-select { background: var(--raise); color: var(--ink); border: 0; border-radius: 8px; padding: 0 8px; height: 40px; max-width: 170px; font-weight: 600; }

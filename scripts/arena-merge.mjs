@@ -169,6 +169,19 @@ arena.recent = arena.recent.slice(0, 150);
 arena.updated = new Date().toISOString();
 arena.totalGames = Object.values(arena.rivals).reduce((a, s) => a + s.n, 0);
 
+// CHANGELOG.md: la sección automática lista lo que La Cabra aprendió sola en la Arena.
+try {
+  const ch = fs.readFileSync('CHANGELOG.md', 'utf8');
+  const a0 = ch.indexOf('<!-- auto:inicio -->');
+  const a1 = ch.indexOf('<!-- auto:fin -->');
+  if (a0 >= 0 && a1 > a0) {
+    const items = arena.history.filter((h) => h.version != null).map((h) => `- **v${h.version.toFixed(2)}** (${h.date.slice(0, 10)}): ${h.text}`);
+    const body = items.length ? items.join('\n') : '- Todavía nada: ningún rival le sacó ventaja suficiente ni el mutante la mejoró.';
+    const stamp = `_Actualizado ${arena.updated.slice(0, 16).replace('T', ' ')} UTC · ${arena.totalGames} partidas · Elo ${arena.elo ? `${arena.elo.value} ± ${arena.elo.ci}` : '—'}_`;
+    fs.writeFileSync('CHANGELOG.md', `${ch.slice(0, a0 + 20)}\n${stamp}\n\n${body}\n${ch.slice(a1)}`);
+  }
+} catch { /* sin CHANGELOG */ }
+
 fs.mkdirSync('data', { recursive: true });
 fs.writeFileSync('data/arena.json', JSON.stringify(arena, null, 1));
 fs.writeFileSync('data/params.json', JSON.stringify(params, null, 1));

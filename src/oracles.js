@@ -3,6 +3,7 @@
 import { Chess } from '../vendor/chess.js';
 
 export const CHALLENGERS = [
+  { id: 'sf19', name: 'Stockfish 19', short: '19', desc: 'Stockfish 19 lite (navegador), una sola línea.', absorbedAs: 'Contraste con Stockfish 19.' },
   { id: 'sf18', name: 'Stockfish 18', short: '18', desc: 'La versión más nueva de Stockfish (lite, una sola línea). ¿Le gana al ensemble sobre Stockfish 17.1?', absorbedAs: 'La Cabra cambia su motor por Stockfish 18 (el ensemble sigue igual encima).' },
   { id: 'sf', name: 'Stockfish puro', short: 'SF', desc: 'Stockfish 17.1 sin ensemble: una sola línea, búsqueda completa.', absorbedAs: 'Contraste: una búsqueda completa extra que caza jugadas que el MultiPV dejó afuera.' },
   { id: 'cloud', name: 'Nube de Lichess', short: 'LC', desc: 'Análisis guardados en la nube de Lichess, a veces de profundidad 40–60. Si la posición no está, juega Stockfish.', absorbedAs: 'Consulta la nube de Lichess: análisis mucho más profundos que los del navegador.' },
@@ -132,13 +133,13 @@ export async function consult(id, fen, engine, movetime = 800) {
 
 // Cómo juega cada rival en la Arena: su modelo y, si no sabe, Stockfish.
 export async function challengerMove(id, fen, engine, movetime = 1000) {
-  if (id !== 'sf' && id !== 'sf18') {
+  if (id !== 'sf' && id !== 'sf18' && id !== 'sf19') {
     const r = await consult(id, fen, null);
     if (r) return { ...r, fallback: false };
   }
   const r = await engine.analyze(fen, { multipv: 1, movetime });
   const l = r.lines[0];
-  return l ? { move: l.move, score: l.score, depth: l.depth, source: 'sf', fallback: id !== 'sf' && id !== 'sf18' } : null;
+  return l ? { move: l.move, score: l.score, depth: l.depth, source: 'sf', fallback: id !== 'sf' && id !== 'sf18' && id !== 'sf19' } : null;
 }
 
 // Motor de La Cabra: Stockfish 18 si lo absorbió en la Arena, si no 17.1.

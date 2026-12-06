@@ -61,27 +61,10 @@ jobs:
         with:
           path: results
           pattern: arena-*
-      - name: Motores (para verificar partidas)
-        uses: actions/cache@v4
-        with:
-          path: engines
-          key: engines-v3-${{ hashFiles('scripts/get-engines.sh') }}
-      - name: Bajar motores si faltan
-        run: bash scripts/get-engines.sh
       - name: Pruebas del detector de sacrificios
         run: node scripts/test-sacrifices.mjs
-      - name: Partidas de los navegadores (canal ntfy.sh)
-        run: node scripts/web-games.mjs web-games.json
-      - name: Absorber
-        run: node scripts/arena-merge.mjs results web-games.json
-      - name: Gráficos para el README
-        run: node scripts/charts.mjs
-      - name: Guardar en el repo
+      - name: Juntar, absorber y guardar en el repo
         run: |
           git config user.name "la-cabra-arena"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/arena.json data/params.json docs/img
-          if ! git diff --cached --quiet; then
-            git commit -m "$(node -e "const a=JSON.parse(require('fs').readFileSync('data/arena.json'));console.log('La Cabra v'+a.version.toFixed(2)+' · '+a.totalGames+' partidas · Elo '+(a.elo?a.elo.value+' ± '+a.elo.ci:'—'))")"
-            for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
-          fi
+          bash scripts/save-arena.sh results
