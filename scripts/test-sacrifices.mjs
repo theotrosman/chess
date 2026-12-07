@@ -32,5 +32,11 @@ for (const [name, fen, pv, me, want] of cases) {
   console.log(`${got === want ? 'OK ' : 'MAL'} ${name}: ${got ? `sacrificio de ${r.piece} (${r.deficit})` : 'no es sacrificio'}`);
   if (got === want) ok++;
 }
+// Horquilla de peón: salvar un caballo y dejar el otro no es sacrificio (pérdida forzada, sin mate ni combinación).
+const fork = pieceSacrifice('7k/6pp/8/3p4/4p3/3N1N2/6PP/7K w - - 0 1', ['d3b4', 'e4f3', 'g2f3'], 'w');
+const forkOk = fork?.forced === true && fork.payoff === 'positional';
+console.log(`${forkOk ? 'OK ' : 'MAL'} Horquilla: dejar una pieza para no perder dos es pérdida forzada, no brillante`);
+if (forkOk) ok++;
+cases.push(null);
 console.log(`${ok}/${cases.length}`);
 process.exit(ok === cases.length ? 0 : 1);

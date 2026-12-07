@@ -1,13 +1,13 @@
-# Versiones de La Cabra
+# Gruff versions
 
-La Cabra cambia de dos maneras:
+Gruff (formerly "La Cabra") changes in two ways:
 
-1. **Mejoras al código** (abajo, escritas a mano): cada una sube la versión.
-2. **Lo que aprende sola en la Arena** (sección automática): cada vez que absorbe a un rival, adopta los parámetros de su mutante, cambia de motor o junta 200 partidas más, la versión sube sola (+0,01; +0,05 si cambia de motor). Esa sección la escribe la GitHub Action cada hora.
+1. **Code improvements** (below, written by hand): each one bumps the version.
+2. **What it learns on its own in the Arena** (automatic section): every time it absorbs an opponent, adopts its mutant's parameters, changes engine or plays 200 more games, the version goes up on its own (+0.01; +0.05 for an engine change). A GitHub Action writes that section every hour.
 
-La versión actual se ve en la página, junto al nombre ("La Cabra v0.45"), y en `data/arena.json`.
+The current version is shown on the site next to the name ("Gruff v0.68") and in `data/arena.json`.
 
-## Lo que aprendió sola en la Arena
+## What it learned on its own in the Arena
 
 <!-- auto:inicio -->
 _Actualizado 2026-12-07 19:22 UTC · 1921 partidas · Elo 4076 ± 34_
@@ -30,7 +30,14 @@ _Actualizado 2026-12-07 19:22 UTC · 1921 partidas · Elo 4076 ± 34_
 - **v0.47** (2026-12-06): Aprendió de sus derrotas: 3 jugadas que no va a volver a repetir (3 en su libro de errores).
 <!-- auto:fin -->
 
-## Mejoras al código
+## Code improvements
+
+### v0.68 — December 7, 2026
+- **New name: Gruff.** After the goat in *Three Billy Goats Gruff* that knocks the troll off the bridge (and the chess GOAT). The whole site, the README and the charts are now in English; old Arena data is translated on display.
+- **Brilliants need a purpose.** A piece sacrifice is only brilliant if it buys something concrete: a mating attack, material back with interest, or a move clearly better than any safe alternative. Giving up a piece because every other move loses more (for example, a fork where one piece has to stay behind) no longer counts. Still matches chess.com on the reference games.
+- README charts redrawn in the vintage club-bulletin style, with fresh screenshots.
+
+_Entries before v0.68 are in Spanish, the project's original language._
 
 ### v0.67 — 7 de diciembre de 2026
 - **Interfaz nueva con identidad propia:** boletín de club de ajedrez de los años 70. Papel crema con grano, tinta negra y **bordes negros en todo**, sombras duras como de imprenta, tablero de madera con marco, títulos en mayúsculas condensadas y números de máquina de escribir.

@@ -1,263 +1,263 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Aprender · La Cabra</title>
-  <meta name="description" content="Cómo piensa La Cabra, la estadística detrás del ajedrez, principios de juego, cómo jugarle al bot y bibliografía.">
+  <title>Learn · Gruff</title>
+  <meta name="description" content="How Gruff thinks, the statistics behind chess, playing principles, how to play the bot, and references.">
   <link rel="icon" href="assets/cabra.png">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="./"><img src="assets/cabra.png" alt="" class="brand-avatar"><span>La Cabra</span></a>
+    <a class="brand" href="./"><img src="assets/cabra.png" alt="" class="brand-avatar"><span>Gruff</span></a>
     <nav>
-      <a href="./">Jugar</a>
+      <a href="./">Play</a>
       <a href="arena.html">Arena</a>
-      <a href="learn.html" aria-current="page">Aprender</a>
+      <a href="learn.html" aria-current="page">Learn</a>
     </nav>
   </header>
 
   <div class="doc-wrap">
-    <nav class="toc" aria-label="Contenido">
-      <h2>Contenido</h2>
+    <nav class="toc" aria-label="Contents">
+      <h2>Contents</h2>
       <ol>
-        <li><a href="#bot">1. Cómo piensa La Cabra</a></li>
-        <li><a href="#arena">Arena y modelos absorbidos</a></li>
-        <li><a href="#estadistica">2. Estadística del ajedrez</a>
+        <li><a href="#bot">1. How Gruff thinks</a></li>
+        <li><a href="#arena">The Arena and absorbed models</a></li>
+        <li><a href="#estadistica">2. Chess statistics</a>
           <ol>
-            <li><a href="#elo">Elo y Glicko</a></li>
-            <li><a href="#winprob">De centipeones a probabilidad</a></li>
-            <li><a href="#precision">Precisión</a></li>
-            <li><a href="#clasificacion">Clasificación de jugadas</a></li>
-            <li><a href="#blancas">La ventaja de las blancas</a></li>
-            <li><a href="#busqueda">Búsqueda y complejidad</a></li>
+            <li><a href="#elo">Elo and Glicko</a></li>
+            <li><a href="#winprob">From centipawns to win probability</a></li>
+            <li><a href="#precision">Accuracy</a></li>
+            <li><a href="#clasificacion">Move classification</a></li>
+            <li><a href="#blancas">White's advantage</a></li>
+            <li><a href="#busqueda">Search and complexity</a></li>
           </ol>
         </li>
-        <li><a href="#principios">3. Principios de ajedrez</a>
+        <li><a href="#principios">3. Chess principles</a>
           <ol>
-            <li><a href="#apertura">Apertura</a></li>
-            <li><a href="#mediojuego">Medio juego</a></li>
-            <li><a href="#tactica">Táctica</a></li>
-            <li><a href="#finales">Finales</a></li>
+            <li><a href="#apertura">Opening</a></li>
+            <li><a href="#mediojuego">Middlegame</a></li>
+            <li><a href="#tactica">Tactics</a></li>
+            <li><a href="#finales">Endgames</a></li>
           </ol>
         </li>
-        <li><a href="#jugarle">4. Cómo jugarle al bot</a></li>
-        <li><a href="#exportar">5. Llevar la partida a otro analizador</a></li>
-        <li><a href="#referencias">6. Referencias</a></li>
+        <li><a href="#jugarle">4. How to play the bot</a></li>
+        <li><a href="#exportar">5. Taking the game to another analyzer</a></li>
+        <li><a href="#referencias">6. References</a></li>
       </ol>
     </nav>
 
     <article class="doc">
-      <h1>Aprender</h1>
-      <p class="lede">Qué hace el bot por dentro, de dónde salen los números que ves en pantalla y cómo usar todo eso para jugar mejor.</p>
+      <h1>Learn</h1>
+      <p class="lede">What the bot does inside, where the numbers on screen come from, and how to use all of it to play better.</p>
 
-      <h2 id="bot">1. Cómo piensa La Cabra</h2>
-      <p>La Cabra (por <i>GOAT</i>, "el mejor de todos los tiempos") no es un motor nuevo. Es una capa de decisión sobre <b>Stockfish 17.1</b> (red neuronal NNUE, compilado a WebAssembly) que reúne nueve "inteligencias". Cada una mira la posición de una forma distinta, y un árbitro combina sus opiniones.</p>
+      <h2 id="bot">1. How Gruff thinks</h2>
+      <p>Gruff is named after the goat in <i>Three Billy Goats Gruff</i>, the one that knocks the troll off the bridge, and after the chess <i>GOAT</i>. It is not a new engine. It is a decision layer on top of <b>Stockfish</b> (NNUE neural network, compiled to WebAssembly in the browser) that brings together nine "intelligences". Each one looks at the position in its own way, and an arbiter combines their opinions.</p>
       <table>
-        <thead><tr><th>Inteligencia</th><th>Qué mira</th></tr></thead>
+        <thead><tr><th>Intelligence</th><th>What it looks at</th></tr></thead>
         <tbody>
-          <tr><td><b>Calculador</b></td><td>Una sola línea, lo más profunda posible (como Stockfish puro). Se le dedica el 60 % del tiempo: analizar varias líneas a la vez le restaba profundidad y la hacía perder contra Stockfish.</td></tr>
-          <tr><td><b>Profeta</b></td><td>Vuelve a buscar sólo entre las candidatas, más profundo. Únicamente las jugadas que verifica pueden ser elegidas.</td></tr>
-          <tr><td><b>Memoria</b></td><td>3.866 aperturas con nombre (ECO A00–E99) y la base de maestros de Lichess: unos 1,4 millones de partidas presenciales de jugadores de 2200 o más. Sabe qué se jugó en cada posición, con qué frecuencia y con qué resultado.</td></tr>
-          <tr><td><b>Lector</b></td><td>Tu intención. Hace una <i>jugada nula</i> ("si yo pasara, ¿qué harías?") para encontrar tus amenazas. Compara tu jugada con lo que eligieron los maestros, reconoce la apertura y su plan típico, mide la presión sobre su enroque y predice tu próxima jugada.</td></tr>
-          <tr><td><b>Atacante</b></td><td>Presión sobre tu rey, jaques y sacrificios: material entregado que no se recupera enseguida.</td></tr>
-          <tr><td><b>Estratega</b></td><td>Patrones conocidos: columnas abiertas, peones pasados, pareja de alfiles, peón aislado, enroques opuestos, rey activo en el final.</td></tr>
-          <tr><td><b>Absorbidos</b></td><td>Fuentes externas mucho más profundas que el navegador: la nube de Lichess (análisis de profundidad 40–70), ChessDB (~50) y las tablas Syzygy (perfectas con 7 piezas o menos). Votan siempre, junto con los modelos que la Arena fue absorbiendo.</td></tr>
-          <tr><td><b>Presión</b></td><td>Imagina la partida varias veces en paralelo (en un segundo motor, al mismo tiempo que el Profeta). Desde cada candidata, el rival responde eligiendo al azar entre sus mejores respuestas, como se equivocaría alguien de verdad. Prefiere las jugadas que dejan al rival con una sola respuesta buena: así fuerza errores.</td></tr>
-          <tr><td><b>Boa</b></td><td>La estrategia de Anatoly Karpov y del bot Mittens: con ventaja, quitarle jugadas al rival (menos movilidad), no apurarse a comer peones que no se escapan y alargar la partida hasta que el otro se equivoque.</td></tr>
+          <tr><td><b>Calculator</b></td><td>A single line, as deep as possible (like plain Stockfish). It gets 60% of the time: analyzing several lines at once cost depth and made it lose to Stockfish.</td></tr>
+          <tr><td><b>Prophet</b></td><td>Searches again among the candidates only, deeper. Only moves it verifies can be chosen.</td></tr>
+          <tr><td><b>Memory</b></td><td>3,866 named openings (ECO A00–E99) and the Lichess masters database: about 1.4 million over-the-board games by 2200+ players. It knows what was played in each position, how often and with what result.</td></tr>
+          <tr><td><b>Reader</b></td><td>Your intent. It makes a <i>null move</i> ("if I passed, what would you do?") to find your threats. It compares your move with what masters chose, recognizes the opening and its typical plan, measures the pressure on its castled king and predicts your next move.</td></tr>
+          <tr><td><b>Attacker</b></td><td>Pressure on your king, checks and sacrifices: material given up that is not immediately regained.</td></tr>
+          <tr><td><b>Strategist</b></td><td>Known patterns: open files, passed pawns, the bishop pair, isolated pawns, opposite-side castling, an active king in the endgame.</td></tr>
+          <tr><td><b>Absorbed</b></td><td>External sources far deeper than a browser: the Lichess cloud (depth 40–70), ChessDB (~50) and Syzygy tablebases (perfect with 7 pieces or fewer). They always vote, together with every model the Arena has absorbed.</td></tr>
+          <tr><td><b>Pressure</b></td><td>Imagines the game many times in parallel (on a second engine, while the Prophet works). From each candidate, the opponent replies by picking at random among its best answers, the way a real player slips. It prefers moves that leave the opponent a single good reply: that is how it forces mistakes.</td></tr>
+          <tr><td><b>Boa</b></td><td>The strategy of Anatoly Karpov and of the bot Mittens: when ahead, take moves away from the opponent (less mobility), never rush to grab pawns that are not going anywhere, and drag the game out until the other side cracks.</td></tr>
         </tbody>
       </table>
 
-      <h3>La regla del árbitro</h3>
-      <p>El árbitro parte de la evaluación verificada por el Profeta y le suma un pequeño bono por las opiniones de las demás inteligencias. Ese bono <b>sólo puede desempatar</b>: nunca se elige una jugada que esté más de 8 centipeones (0,08 peones) por debajo de la mejor. Hay tres excepciones acotadas:</p>
+      <h3>The arbiter's rule</h3>
+      <p>The arbiter starts from the evaluation verified by the Prophet and adds a small bonus from the other intelligences' opinions. That bonus <b>can only break ties</b>: it never picks a move more than 8 centipawns (0.08 pawns) below the best one. There are three bounded exceptions:</p>
       <ul>
-        <li>hasta 0,15 peones si la jugada sube claramente las chances de ganar (modelo WDL) o es un sacrificio que no las baja;</li>
-        <li>hasta 0,15 si la Presión ve que el rival queda con una sola respuesta buena;</li>
-        <li>hasta 0,30 si un análisis externo de profundidad 30 o más (la nube de Lichess) prefiere esa jugada.</li>
+        <li>up to 0.15 pawns if the move clearly raises the winning chances (WDL model) or is a sacrifice that does not lower them;</li>
+        <li>up to 0.15 if Pressure sees the opponent left with a single good reply;</li>
+        <li>up to 0.30 if an external analysis of depth 30 or more (the Lichess cloud) prefers that move.</li>
       </ul>
-      <p>Si hay mate, juega el más rápido. Con 7 piezas o menos mandan las tablas de finales, que son exactas.</p>
-      <h3>Anti-tablas y repertorio</h3>
-      <p><b>Corte de repeticiones.</b> Una triple repetición son tablas, o sea 0. Si La Cabra está mejor y su jugada principal repite una posición (o su línea vuelve a una ya vista), hace una búsqueda extra sólo entre las jugadas que no repiten. Si alguna sigue siendo positiva, aunque sea hasta 0,5 peones peor, la juega: ganar algo es mejor que empatar. Si está perdida, hace lo contrario y busca la repetición. En la apertura prefiere un <b>repertorio anti-motor</b> (estructuras cerradas como la Francesa, la Caro-Kann, la Holandesa Stonewall o el Ataque Indio de Rey) y, a medida que juega en la Arena, las aperturas que mejor le funcionaron.</p>
+      <p>If there is a mate, it plays the fastest one. With 7 pieces or fewer the tablebases rule, because they are exact.</p>
+      <h3>Anti-draw and repertoire</h3>
+      <p><b>Breaking repetitions.</b> Threefold repetition is a draw, a zero. If Gruff is better and its main move repeats a position (or its line returns to one already seen), it runs an extra search among the non-repeating moves only. If any of them is still positive, even up to 0.5 pawns worse, it plays it: winning something beats drawing. When it is losing it does the opposite and looks for the repetition. In the opening it prefers an <b>anti-engine repertoire</b> (closed structures like the French, the Caro-Kann, the Stonewall Dutch or the King's Indian Attack) and, as it plays in the Arena, the openings that worked best for it.</p>
 
-      <h3>Cuánto piensa</h3>
-      <p>No hay un tiempo fijo. Primero hace un sondeo de medio segundo y después decide entre 0,9 y 9 segundos según:</p>
+      <h3>How long it thinks</h3>
+      <p>There is no fixed time. It first runs a half-second probe and then decides between 0.9 and 9 seconds based on:</p>
       <ul>
-        <li>la diferencia entre la mejor y la segunda jugada (si están parejas, piensa más);</li>
-        <li>cuántas veces cambió la mejor jugada al aumentar la profundidad (inestabilidad);</li>
-        <li>la tensión de la posición: jaque o muchas capturas posibles;</li>
-        <li>la fase de la partida (el medio juego recibe más tiempo);</li>
-        <li>si es teoría conocida (casi no piensa) o si la partida ya está decidida (piensa menos).</li>
+        <li>the gap between the best and second-best move (if they are close, it thinks more);</li>
+        <li>how many times the best move changed as depth grew (instability);</li>
+        <li>the tension in the position: check or many possible captures;</li>
+        <li>the phase of the game (the middlegame gets more time);</li>
+        <li>whether it is known theory (barely thinks) or the game is already decided (thinks less).</li>
       </ul>
-      <p>El motivo aparece en la pestaña <b>Pensamiento</b>.</p>
+      <p>The reason appears in the <b>Thinking</b> tab.</p>
 
-      <div class="note"><b>Honestidad sobre la fuerza.</b> Ningún motor es infalible. Usamos la versión <i>lite</i> de Stockfish en un solo hilo, para que funcione en cualquier navegador sin descargar 80 MB. Es más débil que el Stockfish de escritorio, pero sigue estando muy por encima de cualquier humano: el "≈3000" del cartel es una estimación, no un rating medido. Que un humano le gane sin ayuda es, en la práctica, imposible.</div>
+      <div class="note"><b>Honest about strength.</b> No engine is infallible. The browser runs a <i>lite</i> build of Stockfish so it works anywhere without an 80 MB download. It is weaker than desktop Stockfish, but still far beyond any human. Beating it unaided is, in practice, impossible.</div>
 
 
-      <h3 id="arena">Arena y modelos absorbidos</h3>
-      <p>En la <a href="arena.html">Arena</a>, La Cabra juega sola y sin parar (mientras la página esté abierta) contra varios rivales, alternando colores:</p>
+      <h3 id="arena">The Arena and absorbed models</h3>
+      <p>In the <a href="arena.html">Arena</a>, Gruff plays on its own, nonstop, against other models, alternating colors. In your browser it faces:</p>
       <table>
-        <thead><tr><th>Rival</th><th>Qué es</th><th>Si lo absorbe</th></tr></thead>
+        <thead><tr><th>Opponent</th><th>What it is</th><th>If absorbed</th></tr></thead>
         <tbody>
-          <tr><td>Stockfish 18</td><td>Stockfish 18 lite (navegador), sin ensemble.</td><td>La Cabra cambia su motor 17.1 por el 18.</td></tr>
-          <tr><td>Stockfish puro</td><td>El mismo motor sin ensemble, una sola línea.</td><td>Suma una búsqueda completa extra de contraste.</td></tr>
-          <tr><td>Nube de Lichess</td><td>Análisis guardados en la nube de Lichess, a veces de profundidad 40–60.</td><td>Consulta esos análisis profundos en cada jugada.</td></tr>
-          <tr><td>ChessDB</td><td>Base de datos de posiciones evaluadas (chessdb.cn), profundidad ~50.</td><td>Consulta sus evaluaciones.</td></tr>
-          <tr><td>Tablas de finales</td><td>Tablas Syzygy: juego perfecto con 7 piezas o menos.</td><td>En esos finales juega perfecto.</td></tr>
+          <tr><td>Stockfish 18 / 19</td><td>Stockfish lite (browser), without the ensemble.</td><td>Gruff swaps its engine for the stronger one.</td></tr>
+          <tr><td>Plain Stockfish</td><td>The same engine without the ensemble, single line.</td><td>Adds an extra full search as a cross-check.</td></tr>
+          <tr><td>Lichess Cloud</td><td>Analyses stored in the Lichess cloud, sometimes depth 40–60.</td><td>Queries those deep analyses on every move.</td></tr>
+          <tr><td>ChessDB</td><td>Database of evaluated positions (chessdb.cn), depth ~50.</td><td>Queries its evaluations.</td></tr>
+          <tr><td>Endgame tablebases</td><td>Syzygy tablebases: perfect play with 7 pieces or fewer.</td><td>Plays those endgames perfectly.</td></tr>
         </tbody>
       </table>
-      <p>Cuando un modelo no sabe la posición, juega Stockfish en su lugar. Un rival queda <b>absorbido</b> si le gana una partida a La Cabra, o si tras 4 partidas saca 50 % o más. Desde entonces es la séptima inteligencia ("Absorbidos"): sus jugadas entran como candidatas, el Profeta las verifica y su voto pesa según la profundidad de su análisis. La regla del árbitro sigue valiendo; la única excepción son las tablas de finales, que son exactas y deciden solas.</p>
-      <h3>Arena global y autoajuste</h3>
-      <p>Además, un servidor de GitHub Actions hace jugar a La Cabra todas las horas, en paralelo, contra Stockfish 19, 18 y 17.1, Stormphrax, Koivisto, Halogen, las tres APIs y un "mutante" de sí misma con los parámetros del árbitro cambiados al azar. Si el mutante gana con claridad, sus parámetros pasan a ser los de La Cabra: es una búsqueda evolutiva simple. Los resultados y lo aprendido se publican en la página de la Arena.</p>
-      <h3>Jugar a ganar sin arriesgar</h3>
-      <p>Stockfish informa, además de la evaluación, sus chances estimadas de victoria, tablas y derrota (el modelo WDL). Entre las jugadas casi perfectas, La Cabra elige la que más chances de ganar le da. También acepta una jugada hasta 0,15 peones peor si sube claramente esas chances, o si es un sacrificio que no las baja. Y, si no está peor, evita repetir posiciones para no caer en tablas.</p>
-      <h3>Cómo aprende de sus derrotas</h3>
-      <p>Cada partida guarda la evaluación de La Cabra en cada jugada. Cuando pierde, o empata una partida que tenía ganada, el servidor busca los momentos donde esa evaluación se desplomó y los vuelve a analizar con Stockfish 19 a mayor profundidad. Si encuentra una jugada que perdió al menos 0,6 peones cuando la posición todavía no estaba perdida, la anota en un <b>libro de errores</b> junto con la jugada correcta. La Cabra lo consulta en cada jugada: la jugada mala queda descartada y la buena se verifica siempre.</p>
-      <h3>SPRT y ajuste bayesiano</h3>
-      <p>Para decidir si un cambio la mejora usa el <b>SPRT</b> (test secuencial de razón de verosimilitud), el mismo método con el que el proyecto Stockfish acepta o rechaza cada cambio: suma evidencia partida a partida y corta en cuanto alcanza para decidir, con errores del 5 %:</p>
-      <div class="formula">LLR = n · (s₁ − s₀) · (2·x̄ − s₀ − s₁) / (2·σ²)  · acepta si LLR ≥ 2,94 · rechaza si LLR ≤ −2,94</div>
-      <p>Los candidatos a nuevos parámetros no salen al azar: un modelo bayesiano (regresión con núcleo gaussiano) estima qué tan bueno sería cada cambio según los ya probados y elige el de mayor potencial más incertidumbre (UCB).</p>
-      <h3>¿Incomodar funciona? El experimento</h3>
-      <p>Que la Presión elija jugadas "incómodas" no prueba que sirva. Por eso cada partida de la Arena mide, después de cada jugada de La Cabra, si el rival se equivocó: su evaluación sube 60 centipeones o más para la jugada siguiente. Después se comparan dos tasas, la de errores tras jugadas de presión y la de errores tras jugadas normales, con un <b>test z de dos proporciones</b>:</p>
+      <p>When a model does not know the position, Stockfish plays for it. An opponent is <b>absorbed</b> when it proves stronger than Gruff. From then on it is part of the "Absorbed" intelligence: its moves become candidates, the Prophet verifies them and its vote weighs according to the depth of its analysis. The arbiter's rule still holds; the only exception is the tablebases, which are exact and decide alone.</p>
+      <h3>The global Arena and self-tuning</h3>
+      <p>On top of that, GitHub Actions servers make Gruff play every hour, in parallel, against Stockfish 19, 18, 17.1 and the dev build, PlentyChess, Reckless, Alexandria, Integral, Stormphrax, Koivisto, Halogen, Berserk, Obsidian, Viridithas, Leela/Maia, the three APIs, and a "mutant" of itself with the arbiter's parameters changed. If the mutant wins clearly, its parameters become Gruff's. Results and what it learned are published on the Arena page.</p>
+      <h3>Playing to win without risk</h3>
+      <p>Besides its evaluation, Stockfish reports its estimated chances of winning, drawing and losing (the WDL model). Among near-perfect moves, Gruff picks the one with the best winning chances. It also accepts a move up to 0.15 pawns worse if it clearly raises those chances, or if it is a sacrifice that does not lower them. And, when it is not worse, it avoids repeating positions so it does not drift into a draw.</p>
+      <h3>How it learns from its losses</h3>
+      <p>Every game stores Gruff's evaluation on each move. When it loses, or draws a game it had won, the server looks for the moments where that evaluation collapsed and re-analyzes them with Stockfish 19 at higher depth. If it finds a move that lost at least 0.6 pawns while the position was not yet lost, it writes it into an <b>error book</b> with the correct move. Gruff checks the book on every move: the bad move is discarded and the good one is always verified.</p>
+      <h3>SPRT and Bayesian tuning</h3>
+      <p>To decide whether a change improves it, Gruff uses the <b>SPRT</b> (sequential probability ratio test), the same method the Stockfish project uses to accept or reject every patch: it adds evidence game by game and stops as soon as it can decide, with 5% error rates:</p>
+      <div class="formula">LLR = n · (s₁ − s₀) · (2·x̄ − s₀ − s₁) / (2·σ²)  · accept if LLR ≥ 2.94 · reject if LLR ≤ −2.94</div>
+      <p>Candidate parameters are not random: a Bayesian model (Gaussian-kernel regression) estimates how good each change would be from the ones already tried and picks the one with the highest potential plus uncertainty (UCB).</p>
+      <h3>Does making it uncomfortable work? The experiment</h3>
+      <p>That Pressure picks "uncomfortable" moves does not prove it helps. So every Arena game measures, after each Gruff move, whether the opponent erred: its evaluation drops 60 centipawns or more on the next move. Then two rates are compared, errors after pressure moves and errors after normal moves, with a <b>two-proportion z-test</b>:</p>
       <div class="formula">z = (p̂₁ − p̂₂) / √( p̂ (1 − p̂) (1/n₁ + 1/n₂) )</div>
-      <p>Recién con p &lt; 0,05 se considera que incomodar provoca más errores. El resultado se actualiza cada hora en la Arena y en el README.</p>
-      <h3>Versiones, Elo y aportes</h3>
-      <p>Cada vez que absorbe a un rival, adopta parámetros de su mutante, cambia de motor o junta 200 partidas más, La Cabra sube de versión (empezó en la v0.43). Su <b>Elo</b> no es un número inventado: es su Elo de rendimiento contra los rivales con Elo CCRL 40/15 conocido (Stockfish 17.1 ≈ 4080, Stormphrax 8 ≈ 4070, Halogen 16 ≈ 3895), con su intervalo de confianza del 95 %. Las partidas de la Arena son mucho más rápidas que las de CCRL, así que es una estimación.</p>
-      <p>Las partidas que juega la Arena en cualquier navegador se suman solas: cada una se manda a un canal público (sólo jugadas y resultado) y, en la corrida horaria, una Action las valida jugada por jugada antes de sumarlas.</p>
-      <div class="note"><b>¿Invencible?</b> Contra humanos, en la práctica sí. Pero ningún programa juega perfecto el ajedrez completo: sólo los finales de 7 piezas o menos están resueltos. Lo que sí hace la Arena es que La Cabra sume conocimiento más profundo que el que alcanza un navegador.</div>
+      <p>Only with p &lt; 0.05 is pressure considered to cause more errors. The result updates every hour in the Arena and in the README.</p>
+      <h3>Versions, Elo and contributions</h3>
+      <p>Every time it absorbs an opponent, adopts its mutant's parameters, changes engine or plays 200 more games, Gruff bumps its version (it started at v0.43). Its <b>Elo</b> is not invented: it is its performance rating against opponents with a known CCRL 40/15 Elo, with a 95% confidence interval. Arena games are much faster than CCRL's, so it is an estimate.</p>
+      <p>Games played by the Arena in any browser are added automatically: each one is sent to a public channel (moves and result only) and, on the hourly run, an Action validates it move by move before counting it.</p>
+      <div class="note"><b>Unbeatable?</b> Against humans, in practice yes. But no program plays all of chess perfectly: only endgames with 7 pieces or fewer are solved. What the Arena does is let Gruff gather deeper knowledge than a browser can reach.</div>
 
-      <h2 id="estadistica">2. Estadística del ajedrez</h2>
+      <h2 id="estadistica">2. Chess statistics</h2>
 
-      <h3 id="elo">Elo y Glicko</h3>
-      <p>El sistema Elo (Arpad Elo, 1960; libro de 1978) modela el resultado esperado entre dos jugadores como una curva logística de la diferencia de rating:</p>
+      <h3 id="elo">Elo and Glicko</h3>
+      <p>The Elo system (Arpad Elo, 1960; book 1978) models the expected score between two players as a logistic curve of the rating difference:</p>
       <div class="formula">E<sub>A</sub> = 1 / (1 + 10<sup>(R<sub>B</sub> − R<sub>A</sub>) / 400</sup>)</div>
-      <p>Una diferencia de 200 puntos da un resultado esperado de 0,76 para el más fuerte; una de 400, de 0,91. Después de cada partida el rating se ajusta según la sorpresa:</p>
+      <p>A 200-point gap gives the stronger player an expected score of 0.76; a 400-point gap, 0.91. After each game the rating moves according to the surprise:</p>
       <div class="formula">R'<sub>A</sub> = R<sub>A</sub> + K · (S<sub>A</sub> − E<sub>A</sub>)</div>
-      <p><code>S</code> es el resultado real (1, ½ o 0) y <code>K</code> el factor de ajuste: FIDE usa 40, 20 o 10 según la experiencia y el nivel del jugador. <b>Glicko</b> (Glickman, 1999) agrega una "desviación de rating" que mide cuánta incertidumbre hay sobre el número. Glicko-2 suma además la volatilidad. Lichess usa Glicko-2.</p>
+      <p><code>S</code> is the actual score (1, ½ or 0) and <code>K</code> the update factor: FIDE uses 40, 20 or 10 depending on the player's experience and level. <b>Glicko</b> (Glickman, 1999) adds a "rating deviation" that measures how uncertain the number is. Glicko-2 also adds volatility. Lichess uses Glicko-2.</p>
 
-      <h3 id="winprob">De centipeones a probabilidad de ganar</h3>
-      <p>Un motor evalúa en <b>centipeones</b> (cp): +100 es, más o menos, un peón de ventaja para blancas. Pero perder 100 cp no significa lo mismo con +0,2 que con +8. Por eso la barra de ventaja y la precisión trabajan con probabilidad de ganar. Usamos la curva que Lichess ajustó con millones de partidas:</p>
-      <div class="formula">P(ganar) = 1 / (1 + e<sup>−0,00368208 · cp</sup>)</div>
-      <p>Con +1,00 la probabilidad es de un 59 %; con +3,00, de un 75 %; con +5,00, de un 86 %. La barra de ventaja muestra exactamente esa probabilidad.</p>
-      <p>Hay que leer la evaluación como una predicción entre <i>motores</i>. Entre humanos la curva es mucho más plana: un +2 se pierde con frecuencia. Regan y Haworth (2011) estudiaron cómo la evaluación del motor se relaciona con el rendimiento humano y propusieron medir el nivel de un jugador por la calidad de sus jugadas ("rating intrínseco").</p>
+      <h3 id="winprob">From centipawns to win probability</h3>
+      <p>An engine evaluates in <b>centipawns</b> (cp): +100 is roughly one pawn up for White. But losing 100 cp does not mean the same at +0.2 as at +8. That is why the advantage bar and accuracy work with win probability. We use the curve Lichess fitted on millions of games:</p>
+      <div class="formula">P(win) = 1 / (1 + e<sup>−0.00368208 · cp</sup>)</div>
+      <p>At +1.00 the probability is about 59%; at +3.00, 75%; at +5.00, 86%. The advantage bar shows exactly that probability.</p>
+      <p>Read the evaluation as a prediction between <i>engines</i>. Between humans the curve is much flatter: a +2 is often lost. Regan and Haworth (2011) studied how engine evaluation relates to human performance and proposed measuring a player's level by the quality of their moves ("intrinsic rating").</p>
 
-      <h3 id="precision">Precisión</h3>
-      <p>Para cada jugada se calcula cuánta probabilidad de ganar perdiste respecto de la mejor jugada (Δ, en puntos porcentuales), y se transforma con la fórmula de precisión de Lichess:</p>
-      <div class="formula">precisión = 103,1668 · e<sup>−0,04354 · Δ</sup> − 3,1669</div>
-      <p>Una jugada perfecta da 100. Perder 5 puntos de probabilidad da ~80; perder 20, ~40. La precisión de la partida es el promedio de tus jugadas, sin contar las de teoría ni las forzadas. Lichess pondera además por la volatilidad de la posición; nosotros usamos el promedio simple.</p>
+      <h3 id="precision">Accuracy</h3>
+      <p>For each move we compute how much win probability you lost compared with the best move (Δ, in percentage points) and transform it with Lichess's accuracy formula:</p>
+      <div class="formula">accuracy = 103.1668 · e<sup>−0.04354 · Δ</sup> − 3.1669</div>
+      <p>A perfect move scores 100. Losing 5 points of probability gives ~80; losing 20, ~40. Game accuracy is the average over your moves, excluding book and forced moves. Lichess also weights by the position's volatility; we use the plain average.</p>
 
-      <h3 id="clasificacion">Clasificación de jugadas</h3>
-      <p>Cada jugada se compara con la mejor según un segundo Stockfish independiente del bot (el <i>analista</i>), que piensa hasta ~2,6 s por posición. Los umbrales están en pérdida de probabilidad de ganar:</p>
+      <h3 id="clasificacion">Move classification</h3>
+      <p>Each move is compared with the best one according to a second Stockfish, independent from the bot (the <i>analyst</i>), which thinks up to ~2.6 s per position. Thresholds are in lost win probability:</p>
       <table>
-        <thead><tr><th>Sticker</th><th>Nombre</th><th>Criterio</th></tr></thead>
+        <thead><tr><th>Sticker</th><th>Name</th><th>Criterion</th></tr></thead>
         <tbody>
-          <tr><td><span class="mini k-brilliant">!!</span></td><td>Brillante</td><td>Criterio de chess.com: un <b>sacrificio de pieza</b> (caballo, alfil, torre o dama, nunca peones): dejarla donde el rival la puede comer sin recuperar el material enseguida, entregarla por peones, o dejar colgada una pieza que se podía salvar para jugar algo más fuerte. Además, la jugada es la mejor o casi (pierde menos de 2 puntos), después no quedás en mala posición y no estabas ya completamente ganado sin ella (salvo que sea parte de un ataque de mate).</td></tr>
-          <tr><td><span class="mini k-great">!</span></td><td>Genial</td><td>La mejor o casi, y además crítica: la única buena (la segunda era 10 puntos peor) o la que da vuelta la partida (de perdida a pareja, o de pareja a ganada).</td></tr>
-          <tr><td><span class="mini k-miss">✕</span></td><td>Oportunidad perdida</td><td>El rival acababa de equivocarse (te regaló 15 puntos o más) y no lo aprovechaste (perdiste 10 o más).</td></tr>
-          <tr><td><span class="mini k-best">★</span></td><td>Mejor</td><td>La jugada del motor o una equivalente (menos de 0,5 puntos).</td></tr>
-          <tr><td><span class="mini k-excellent">✓</span></td><td>Excelente</td><td>Menos de 2 puntos perdidos.</td></tr>
-          <tr><td><span class="mini k-good">✓</span></td><td>Buena</td><td>De 2 a 5 puntos.</td></tr>
-          <tr><td><span class="mini k-book"></span></td><td>Teoría</td><td>Está en el libro de aperturas.</td></tr>
-          <tr><td><span class="mini k-inaccuracy">?!</span></td><td>Imprecisión</td><td>De 5 a 10 puntos.</td></tr>
-          <tr><td><span class="mini k-mistake">?</span></td><td>Error</td><td>De 10 a 20 puntos.</td></tr>
-          <tr><td><span class="mini k-blunder">??</span></td><td>Error grave</td><td>Más de 20 puntos.</td></tr>
+          <tr><td><span class="mini k-brilliant">!!</span></td><td>Brilliant</td><td>A <b>piece sacrifice with a purpose</b> (knight, bishop, rook or queen, never pawns): leaving it where it can be taken without immediately getting the material back, giving it up for pawns, or leaving en prise a piece that could have been saved. The sacrifice has to buy something concrete: a mating attack, material won back with interest further down the line, or a move clearly better than any safe alternative. Giving up a piece because every other move loses more (say, a fork where you must leave one piece behind) is not brilliant. The move must also be best or nearly best (losing under 2 points), leave you in a good position, and you must not have been completely winning already without it.</td></tr>
+          <tr><td><span class="mini k-great">!</span></td><td>Great</td><td>Best or nearly best, and also critical: the only good move (the second was 10 points worse) or the one that turns the game (from lost to equal, or from equal to winning).</td></tr>
+          <tr><td><span class="mini k-miss">✕</span></td><td>Miss</td><td>The opponent had just erred (handing you 15 points or more) and you did not punish it (you lost 10 or more).</td></tr>
+          <tr><td><span class="mini k-best">★</span></td><td>Best</td><td>The engine's move or an equivalent one (under 0.5 points).</td></tr>
+          <tr><td><span class="mini k-excellent">✓</span></td><td>Excellent</td><td>Under 2 points lost.</td></tr>
+          <tr><td><span class="mini k-good">✓</span></td><td>Good</td><td>2 to 5 points.</td></tr>
+          <tr><td><span class="mini k-book"></span></td><td>Book</td><td>It is in the opening book.</td></tr>
+          <tr><td><span class="mini k-inaccuracy">?!</span></td><td>Inaccuracy</td><td>5 to 10 points.</td></tr>
+          <tr><td><span class="mini k-mistake">?</span></td><td>Mistake</td><td>10 to 20 points.</td></tr>
+          <tr><td><span class="mini k-blunder">??</span></td><td>Blunder</td><td>More than 20 points.</td></tr>
         </tbody>
       </table>
-      <p>Los umbrales son los de "puntos esperados" que publicó chess.com. Su algoritmo exacto no es público: lo de arriba es nuestra implementación de los criterios que sí describe (sacrificio de pieza, mejor o casi mejor jugada, no quedar mal, no estar ya ganado). Fuera del modo análisis sólo se muestran los brillantes.</p>
+      <p>The thresholds are the "expected points" ones chess.com published. Their exact algorithm is not public: the above is our implementation of the criteria they do describe. Outside analysis mode, only brilliant moves are shown.</p>
 
-      <h3 id="blancas">La ventaja de las blancas</h3>
-      <p>En la base de maestros de Lichess (1,37 millones de partidas desde la posición inicial, consultada en diciembre de 2026), las blancas ganan el 31,5 %, el 44,6 % son tablas y las negras ganan el 23,8 %. Eso da a las blancas un <b>53,8 %</b> de los puntos. Mover primero vale, según el motor, unos +0,2 a +0,3 peones. A nivel de élite, la mayoría de las partidas terminan en tablas.</p>
+      <h3 id="blancas">White's advantage</h3>
+      <p>In the Lichess masters database (1.37 million games from the starting position, checked December 2026), White wins 31.5%, 44.6% are draws and Black wins 23.8%. That gives White <b>53.8%</b> of the points. Moving first is worth about +0.2 to +0.3 pawns according to the engine. At elite level, most games end in draws.</p>
 
-      <h3 id="busqueda">Búsqueda y complejidad</h3>
-      <p>Shannon (1950) estimó unas 10<sup>120</sup> partidas posibles (el "número de Shannon"), con un factor de ramificación medio de ~35 jugadas por posición. Ningún programa puede recorrer ese árbol completo. Los motores usan <b>minimax con poda alfa-beta</b>: Knuth y Moore (1975) probaron que, con un orden de jugadas perfecto, reduce los nodos de b<sup>d</sup> a cerca de b<sup>d/2</sup>, o sea que con el mismo esfuerzo se busca el doble de profundo.</p>
-      <p>Encima de eso, Stockfish suma profundización iterativa, tablas de transposición, poda de jugada nula y reducciones de jugadas tardías (LMR). Desde 2020 usa además una red <b>NNUE</b> (Nasu, 2018), una red neuronal que se actualiza de forma incremental en cada jugada y por eso se puede evaluar millones de veces por segundo en CPU. AlphaZero (Silver et al., 2018) mostró otro camino: una red mucho más grande con búsqueda Monte Carlo, aprendida sólo jugando contra sí misma. Ferreira (2013) midió cuánta fuerza aporta cada nivel extra de profundidad.</p>
-      <p>Para leer intención humana, el trabajo más cercano es <b>Maia</b> (McIlroy-Young et al., 2020): redes entrenadas para predecir la jugada que haría un humano de un nivel dado, no la mejor. El Lector de La Cabra sigue esa idea con herramientas más simples: combina la evaluación del motor, la frecuencia de cada jugada entre maestros y tus patrones recientes.</p>
+      <h3 id="busqueda">Search and complexity</h3>
+      <p>Shannon (1950) estimated about 10<sup>120</sup> possible games (the "Shannon number"), with an average branching factor of ~35 moves per position. No program can walk that whole tree. Engines use <b>minimax with alpha-beta pruning</b>: Knuth and Moore (1975) proved that with perfect move ordering it cuts the nodes from b<sup>d</sup> to about b<sup>d/2</sup>, so the same effort searches twice as deep.</p>
+      <p>On top of that, Stockfish adds iterative deepening, transposition tables, null-move pruning and late move reductions (LMR). Since 2020 it also uses an <b>NNUE</b> network (Nasu, 2018), a neural network that updates incrementally on each move and can therefore be evaluated millions of times per second on a CPU. AlphaZero (Silver et al., 2018) showed another path: a much larger network with Monte Carlo search, learned only through self-play. Ferreira (2013) measured how much strength each extra level of depth adds.</p>
+      <p>For reading human intent, the closest work is <b>Maia</b> (McIlroy-Young et al., 2020): networks trained to predict the move a human of a given level would make, not the best one. Gruff's Reader follows that idea with simpler tools: it combines the engine's evaluation, how often masters played each move and your recent patterns.</p>
 
-      <h2 id="principios">3. Principios de ajedrez</h2>
+      <h2 id="principios">3. Chess principles</h2>
 
-      <h3 id="apertura">Apertura</h3>
+      <h3 id="apertura">Opening</h3>
       <ul>
-        <li><b>Centro.</b> Ocupá o controlá e4, d4, e5 y d5. Las piezas centrales controlan más casillas.</li>
-        <li><b>Desarrollo.</b> Sacá caballos y alfiles antes de mover la dama; no muevas la misma pieza dos veces sin motivo.</li>
-        <li><b>Enroque temprano.</b> Pone al rey a salvo y conecta las torres.</li>
-        <li><b>No regales tiempos.</b> Cada jugada de peón innecesaria es una pieza que no se desarrolla.</li>
-        <li><b>Entendé el plan, no sólo las jugadas.</b> La pestaña Maestros muestra el plan típico de cada familia de aperturas.</li>
+        <li><b>Center.</b> Occupy or control e4, d4, e5 and d5. Central pieces control more squares.</li>
+        <li><b>Development.</b> Bring out knights and bishops before the queen; do not move the same piece twice without a reason.</li>
+        <li><b>Castle early.</b> It puts the king in safety and connects the rooks.</li>
+        <li><b>Do not give away tempi.</b> Every unnecessary pawn move is a piece that stays undeveloped.</li>
+        <li><b>Understand the plan, not just the moves.</b> The Masters tab shows the typical plan of each opening family.</li>
       </ul>
 
-      <h3 id="mediojuego">Medio juego</h3>
+      <h3 id="mediojuego">Middlegame</h3>
       <ul>
-        <li><b>La estructura de peones dicta el plan.</b> Atacá donde tenés más espacio; las rupturas de peón (…c5 en la Francesa, f4-f5 en la Siciliana) abren el juego donde te conviene.</li>
-        <li><b>Piezas buenas y malas.</b> Un alfil trabado detrás de sus propios peones vale menos. Un caballo en un puesto avanzado (una casilla que ningún peón rival puede atacar) vale más.</li>
-        <li><b>Columnas abiertas.</b> Las torres van a columnas abiertas o semiabiertas y buscan la séptima fila.</li>
-        <li><b>Debilidades.</b> Peones aislados, doblados o retrasados son blancos a largo plazo. Las casillas débiles son tan importantes como los peones débiles.</li>
-        <li><b>Enroques opuestos.</b> Se convierte en una carrera: el que abre antes el rey rival suele ganar.</li>
-        <li><b>Profilaxis.</b> Antes de jugar, preguntate qué quiere hacer el rival (lo mismo que hace el Lector).</li>
+        <li><b>The pawn structure dictates the plan.</b> Attack where you have more space; pawn breaks (…c5 in the French, f4-f5 in the Sicilian) open the game where it suits you.</li>
+        <li><b>Good and bad pieces.</b> A bishop stuck behind its own pawns is worth less. A knight on an outpost (a square no enemy pawn can attack) is worth more.</li>
+        <li><b>Open files.</b> Rooks belong on open or half-open files and aim for the seventh rank.</li>
+        <li><b>Weaknesses.</b> Isolated, doubled or backward pawns are long-term targets. Weak squares matter as much as weak pawns.</li>
+        <li><b>Opposite-side castling.</b> It becomes a race: whoever opens the enemy king first usually wins.</li>
+        <li><b>Prophylaxis.</b> Before moving, ask what your opponent wants to do (exactly what the Reader does).</li>
       </ul>
 
-      <h3 id="tactica">Táctica</h3>
+      <h3 id="tactica">Tactics</h3>
       <table>
-        <thead><tr><th>Motivo</th><th>Idea</th></tr></thead>
+        <thead><tr><th>Motif</th><th>Idea</th></tr></thead>
         <tbody>
-          <tr><td>Horquilla</td><td>Una pieza ataca dos a la vez; el caballo es el especialista.</td></tr>
-          <tr><td>Clavada</td><td>Una pieza no se puede mover sin exponer otra más valiosa detrás.</td></tr>
-          <tr><td>Ensartada</td><td>Clavada al revés: se ataca la pieza valiosa y, al moverse, cae la de atrás.</td></tr>
-          <tr><td>Ataque descubierto</td><td>Mover una pieza destapa el ataque de otra; si la que se mueve da jaque, es doble.</td></tr>
-          <tr><td>Desviación y atracción</td><td>Forzar a una pieza a dejar su tarea o a ir a una casilla fatal.</td></tr>
-          <tr><td>Sobrecarga</td><td>Una pieza defiende dos cosas y no puede con ambas.</td></tr>
-          <tr><td>Mate del pasillo</td><td>El rey queda encerrado por sus propios peones en la primera fila.</td></tr>
-          <tr><td>Sacrificio griego</td><td>Axh7+ seguido de Cg5+ y Dh5: el sacrificio clásico contra el enroque corto.</td></tr>
-          <tr><td>Mate de Philidor</td><td>Dama sacrificada en g1/g8 para un mate ahogado con el caballo (probalo con el enlace de abajo).</td></tr>
+          <tr><td>Fork</td><td>One piece attacks two at once; the knight is the specialist.</td></tr>
+          <tr><td>Pin</td><td>A piece cannot move without exposing a more valuable one behind it.</td></tr>
+          <tr><td>Skewer</td><td>A reversed pin: the valuable piece is attacked and, when it moves, the one behind falls.</td></tr>
+          <tr><td>Discovered attack</td><td>Moving one piece unmasks another's attack; if the moving piece gives check, it is double.</td></tr>
+          <tr><td>Deflection and decoy</td><td>Forcing a piece to abandon its duty or to step onto a fatal square.</td></tr>
+          <tr><td>Overloading</td><td>A piece defends two things and cannot handle both.</td></tr>
+          <tr><td>Back-rank mate</td><td>The king is locked in by its own pawns on the first rank.</td></tr>
+          <tr><td>Greek gift</td><td>Bxh7+ followed by Ng5+ and Qh5: the classic sacrifice against a short-castled king.</td></tr>
+          <tr><td>Philidor's mate</td><td>A queen sacrificed on g1/g8 for a smothered mate with the knight (try it with the link below).</td></tr>
         </tbody>
       </table>
-      <p>Probalo: <a href="./?fen=6k1/5ppp/8/8/3qn3/Q7/6PP/5R1K%20b%20-%20-%200%201">el mate de Philidor contra vos</a>.</p>
+      <p>Try it: <a href="./?fen=6k1/5ppp/8/8/3qn3/Q7/6PP/5R1K%20b%20-%20-%200%201">Philidor's mate against you</a>.</p>
 
-      <h3 id="finales">Finales</h3>
+      <h3 id="finales">Endgames</h3>
       <ul>
-        <li><b>Activá el rey.</b> En el final es una pieza fuerte: llevalo al centro.</li>
-        <li><b>Oposición.</b> En finales de rey y peón, quien <i>no</i> tiene que mover con los reyes enfrentados suele ganar la lucha por las casillas clave.</li>
-        <li><b>Regla del cuadrado.</b> Un rey alcanza a un peón pasado si entra en el cuadrado que va del peón a su casilla de coronación.</li>
-        <li><b>Lucena y Philidor.</b> Las dos posiciones de torre y peón contra torre que conviene saber: cómo ganar construyendo un "puente" y cómo hacer tablas defendiendo desde la tercera fila.</li>
-        <li><b>Alfiles de distinto color</b> tienden a tablas aun con uno o dos peones de menos.</li>
-        <li><b>Peones pasados hay que empujarlos</b>, y al rival hay que bloquearlos con una pieza.</li>
+        <li><b>Activate the king.</b> In the endgame it is a strong piece: bring it to the center.</li>
+        <li><b>Opposition.</b> In king-and-pawn endgames, whoever does <i>not</i> have to move with the kings facing each other usually wins the fight for the key squares.</li>
+        <li><b>Rule of the square.</b> A king catches a passed pawn if it can step into the square from the pawn to its promotion square.</li>
+        <li><b>Lucena and Philidor.</b> The two rook-and-pawn vs rook positions worth knowing: how to win by "building a bridge" and how to draw by defending from the third rank.</li>
+        <li><b>Opposite-colored bishops</b> tend to draw even a pawn or two down.</li>
+        <li><b>Passed pawns must be pushed</b>, and the opponent's must be blockaded by a piece.</li>
       </ul>
 
-      <h2 id="jugarle">4. Cómo jugarle al bot</h2>
-      <p>Seamos honestos: no le vas a ganar. Pero cada partida contra un rival perfecto es una clase si la usás bien.</p>
+      <h2 id="jugarle">4. How to play the bot</h2>
+      <p>Let's be honest: you will not beat it. But every game against a near-perfect opponent is a lesson if you use it well.</p>
       <ol>
-        <li><b>Jugá aperturas que conozcas.</b> Mientras sigas la teoría vas a ver stickers de libro y el bot no tiene ventaja. Mirá en "teoría hasta la jugada N" dónde saliste del libro y estudiá esa posición.</li>
-        <li><b>Buscá posiciones cerradas y simétricas.</b> Las posiciones tácticas y abiertas son el terreno del motor. Con cadenas de peones trabadas y piezas cambiadas, las tablas son realistas.</li>
-        <li><b>Cambiá piezas cuando estés bien.</b> Menos material es menos táctica. Un final de torres con peones simétricos es tu mejor chance de medio punto.</li>
-        <li><b>Antes de cada jugada, preguntate qué amenaza.</b> El bot ve todas tus debilidades. La mayoría de las derrotas vienen de un error grave en una posición normal, no de una genialidad del rival.</li>
-        <li><b>No mires la barra para decidir.</b> Usala después, en la revisión.</li>
-        <li><b>Usá el modo análisis para aprender, no para jugar.</b> Cuando lo activás ves la mejor jugada (flecha verde), lo que el bot cree que vas a jugar (flecha azul punteada), tu amenaza (roja) y su plan (amarilla).</li>
-        <li><b>Revisá cada partida.</b> Al terminar, recorré las jugadas con ← y →. En cada imprecisión, error o error grave, el sitio te dice cuál era la mejor. Descargá el PGN con evaluaciones y estudialo en otro analizador.</li>
-        <li><b>Medí tu progreso con la precisión, no con el resultado.</b> Pasar de 70 a 80 de precisión es una mejora enorme, aunque igual pierdas.</li>
+        <li><b>Play openings you know.</b> While you follow theory you will see book stickers and the bot has no edge. Check "theory until move N" to see where you left the book, and study that position.</li>
+        <li><b>Aim for closed, symmetrical positions.</b> Open tactical positions are the engine's home turf. With locked pawn chains and traded pieces, a draw is realistic.</li>
+        <li><b>Trade pieces when you are doing well.</b> Less material means fewer tactics. A rook endgame with symmetrical pawns is your best shot at half a point.</li>
+        <li><b>Before every move, ask what it threatens.</b> The bot sees all your weaknesses. Most losses come from a blunder in a normal position, not from a stroke of genius.</li>
+        <li><b>Do not look at the bar to decide.</b> Use it afterwards, in the review.</li>
+        <li><b>Use analysis mode to learn, not to play.</b> When it is on you see the best move (green arrow), what the bot thinks you will play (dotted blue), your threat (red) and its plan (yellow).</li>
+        <li><b>Review every game.</b> When it ends, step through the moves with ← and →. On every inaccuracy, mistake or blunder the site tells you what the best move was. Download the PGN with evaluations and study it in another analyzer.</li>
+        <li><b>Measure progress with accuracy, not results.</b> Going from 70 to 80 accuracy is a huge improvement, even if you still lose.</li>
       </ol>
 
-      <h2 id="exportar">5. Llevar la partida a otro analizador</h2>
-      <p>El menú <b>Descargar</b> ofrece:</p>
+      <h2 id="exportar">5. Taking the game to another analyzer</h2>
+      <p>The <b>Download</b> menu offers:</p>
       <ul>
-        <li><b>PGN con evaluaciones</b>: cada jugada con <code>[%eval]</code> (el formato que leen Lichess y chess.com para dibujar la gráfica), el sticker como NAG estándar (<code>$3</code> !!, <code>$1</code> !, <code>$6</code> ?!, <code>$2</code> ?, <code>$4</code> ??) y la mejor alternativa en cada error. Incluye la apertura (ECO) y la precisión de cada bando.</li>
-        <li><b>PGN simple</b>: sólo las jugadas, para ChessBase, SCID, Arena, En Croissant o cualquier GUI.</li>
-        <li><b>Copiar PGN / Copiar FEN</b>: al portapapeles. El FEN es de la posición que estás mirando.</li>
-        <li><b>Abrir en Lichess</b>: abre el tablero de análisis de Lichess con la partida cargada.</li>
+        <li><b>PGN with evaluations</b>: every move with <code>[%eval]</code> (the format Lichess and chess.com read to draw the graph), the sticker as a standard NAG (<code>$3</code> !!, <code>$1</code> !, <code>$6</code> ?!, <code>$2</code> ?, <code>$4</code> ??) and the best alternative on each error. It includes the opening (ECO) and each side's accuracy.</li>
+        <li><b>Plain PGN</b>: moves only, for ChessBase, SCID, Arena, En Croissant or any GUI.</li>
+        <li><b>Copy PGN / Copy FEN</b>: to the clipboard. The FEN is of the position you are looking at.</li>
+        <li><b>Open in Lichess</b>: opens the Lichess analysis board with the game loaded.</li>
       </ul>
-      <p>En chess.com: <i>Analizar → Cargar PGN</i> y pegá el PGN copiado.</p>
+      <p>On chess.com: <i>Analysis → Load PGN</i> and paste the copied PGN.</p>
 
-      <h2 id="referencias">6. Referencias</h2>
+      <h2 id="referencias">6. References</h2>
       <ol class="refs">
         <li>Shannon, C. E. (1950). <i>Programming a Computer for Playing Chess</i>. Philosophical Magazine, 41(314), 256–275.</li>
         <li>Elo, A. E. (1978). <i>The Rating of Chessplayers, Past and Present</i>. Arco.</li>
-        <li>Knuth, D. E. y Moore, R. W. (1975). <i>An Analysis of Alpha-Beta Pruning</i>. Artificial Intelligence, 6(4), 293–326.</li>
+        <li>Knuth, D. E. and Moore, R. W. (1975). <i>An Analysis of Alpha-Beta Pruning</i>. Artificial Intelligence, 6(4), 293–326.</li>
         <li>Glickman, M. E. (1999). <i>Parameter Estimation in Large Dynamic Paired Comparison Experiments</i>. Journal of the Royal Statistical Society, Series C, 48(3), 377–394.</li>
-        <li>Regan, K. W. y Haworth, G. M. (2011). <i>Intrinsic Chess Ratings</i>. Proceedings of AAAI-11, 834–839.</li>
+        <li>Regan, K. W. and Haworth, G. M. (2011). <i>Intrinsic Chess Ratings</i>. Proceedings of AAAI-11, 834–839.</li>
         <li>Ferreira, D. R. (2013). <i>The Impact of the Search Depth on Chess Playing Strength</i>. ICGA Journal, 36(2), 67–80.</li>
         <li>Nasu, Y. (2018). <i>Efficiently Updatable Neural-Network-based Evaluation Functions for Computer Shogi</i> (NNUE). The 28th World Computer Shogi Championship Appeal Document.</li>
         <li>Silver, D. et al. (2018). <i>A General Reinforcement Learning Algorithm that Masters Chess, Shogi, and Go through Self-Play</i>. Science, 362(6419), 1140–1144.</li>
-        <li>McIlroy-Young, R., Sen, S., Kleinberg, J. y Anderson, A. (2020). <i>Aligning Superhuman AI with Human Behavior: Chess as a Model System</i>. Proceedings of KDD 2020, 1677–1687.</li>
-        <li>Stockfish Developers. <i>Stockfish</i>, motor de ajedrez libre (GPL-3). stockfishchess.org.</li>
-        <li>Lichess. <i>Opening explorer</i> (base de maestros) y documentación de precisión y probabilidad de ganar. lichess.org.</li>
-        <li>lichess-org/chess-openings. Base de aperturas con nombre y código ECO, dominio público (CC0).</li>
+        <li>McIlroy-Young, R., Sen, S., Kleinberg, J. and Anderson, A. (2020). <i>Aligning Superhuman AI with Human Behavior: Chess as a Model System</i>. Proceedings of KDD 2020, 1677–1687.</li>
+        <li>Stockfish Developers. <i>Stockfish</i>, free chess engine (GPL-3). stockfishchess.org.</li>
+        <li>Lichess. <i>Opening explorer</i> (masters database) and documentation on accuracy and win probability. lichess.org.</li>
+        <li>lichess-org/chess-openings. Named openings with ECO codes, public domain (CC0).</li>
       </ol>
     </article>
   </div>

@@ -3,12 +3,12 @@
 import { Chess } from '../vendor/chess.js';
 
 export const CHALLENGERS = [
-  { id: 'sf19', name: 'Stockfish 19', short: '19', desc: 'Stockfish 19 lite (navegador), una sola línea.', absorbedAs: 'Contraste con Stockfish 19.' },
-  { id: 'sf18', name: 'Stockfish 18', short: '18', desc: 'La versión más nueva de Stockfish (lite, una sola línea). ¿Le gana al ensemble sobre Stockfish 17.1?', absorbedAs: 'La Cabra cambia su motor por Stockfish 18 (el ensemble sigue igual encima).' },
-  { id: 'sf', name: 'Stockfish puro', short: 'SF', desc: 'Stockfish 17.1 sin ensemble: una sola línea, búsqueda completa.', absorbedAs: 'Contraste: una búsqueda completa extra que caza jugadas que el MultiPV dejó afuera.' },
-  { id: 'cloud', name: 'Nube de Lichess', short: 'LC', desc: 'Análisis guardados en la nube de Lichess, a veces de profundidad 40–60. Si la posición no está, juega Stockfish.', absorbedAs: 'Consulta la nube de Lichess: análisis mucho más profundos que los del navegador.' },
-  { id: 'cdb', name: 'ChessDB', short: 'DB', desc: 'Base de datos china de posiciones evaluadas (chessdb.cn), profundidad ~50. Si no sabe, juega Stockfish.', absorbedAs: 'Consulta ChessDB: millones de posiciones evaluadas a gran profundidad.' },
-  { id: 'tb', name: 'Tablas de finales', short: 'TB', desc: 'Tablas Syzygy de Lichess: juego perfecto con 7 piezas o menos. Antes de eso, juega Stockfish.', absorbedAs: 'Con 7 piezas o menos juega perfecto: nunca falla un final.' },
+  { id: 'sf19', name: 'Stockfish 19', short: '19', desc: 'Stockfish 19 lite (browser), single line.', absorbedAs: 'Cross-check against Stockfish 19.' },
+  { id: 'sf18', name: 'Stockfish 18', short: '18', desc: 'Stockfish 18 (lite, single line). Can it beat the ensemble on top of Stockfish 17.1?', absorbedAs: 'Gruff swaps its engine for Stockfish 18 (the ensemble stays on top).' },
+  { id: 'sf', name: 'Plain Stockfish', short: 'SF', desc: 'Stockfish 17.1 without the ensemble: single line, full search.', absorbedAs: 'Cross-check: an extra full search that catches moves MultiPV missed.' },
+  { id: 'cloud', name: 'Lichess Cloud', short: 'LC', desc: 'Analyses stored in the Lichess cloud, sometimes depth 40–60. Out of its database, it plays Stockfish.', absorbedAs: 'Queries the Lichess cloud: far deeper analysis than the browser can do.' },
+  { id: 'cdb', name: 'ChessDB', short: 'DB', desc: 'Chinese database of evaluated positions (chessdb.cn), depth ~50. Out of its database, it plays Stockfish.', absorbedAs: 'Queries ChessDB: millions of positions evaluated at great depth.' },
+  { id: 'tb', name: 'Endgame tablebases', short: 'TB', desc: 'Lichess Syzygy tablebases: perfect play with 7 pieces or fewer. Before that, it plays Stockfish.', absorbedAs: 'Perfect play with 7 pieces or fewer: never misplays an endgame.' },
 ];
 
 const KEY = 'cabra-absorbed';

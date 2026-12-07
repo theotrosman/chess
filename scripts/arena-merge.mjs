@@ -6,6 +6,7 @@ import { RIVALS } from './rivals.mjs';
 import { validateWebGames } from './web-games.mjs';
 import { sprt, propose } from './tuning.mjs';
 import { mergeParams } from '../src/ensemble.js';
+import { historyText } from '../src/i18n.js';
 import { Chess } from '../vendor/chess.js';
 
 const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
@@ -124,10 +125,10 @@ for (const f of files) {
   };
   if (tuning.candidate && t.verdict === 'acepta') {
     params = tuning.candidate;
-    events.push({ text: `Autoajuste: SPRT aceptó al candidato (${tuning.w}-${tuning.d}-${tuning.l}, LLR ${t.llr}); La Cabra adopta sus parámetros.`, bump: 0.01 });
+    events.push({ text: `Self-tuning: SPRT accepted the candidate (${tuning.w}-${tuning.d}-${tuning.l}, LLR ${t.llr}); Gruff adopts its parameters.`, bump: 0.01 });
     finish('acepta');
   } else if (tuning.candidate && (t.verdict === 'rechaza' || n >= 400)) {
-    arena.history.unshift({ date: new Date().toISOString(), text: `Autoajuste: SPRT descartó al candidato (${tuning.w}-${tuning.d}-${tuning.l}, LLR ${t.llr}). El modelo bayesiano propone otro.` });
+    arena.history.unshift({ date: new Date().toISOString(), text: `Self-tuning: SPRT rejected the candidate (${tuning.w}-${tuning.d}-${tuning.l}, LLR ${t.llr}). The Bayesian model proposes another.` });
     finish('rechaza');
   } else if (!tuning.candidate) {
     finish('inicio');
@@ -165,7 +166,7 @@ if (webGames.length) console.log(`Navegadores: ${accepted.length} de ${webGames.
   }
   fs.writeFileSync('data/errors.json', JSON.stringify(book));
   arena.learnedErrors = Object.keys(book).length;
-  if (added) events.push({ text: `Aprendió de sus derrotas: ${added} jugada${added > 1 ? 's' : ''} que no va a volver a repetir (${arena.learnedErrors} en su libro de errores).`, bump: 0.01 });
+  if (added) events.push({ text: `Learned from its losses: ${added} move${added > 1 ? 's' : ''} it will never repeat (${arena.learnedErrors} in its error book).`, bump: 0.01 });
 }
 
 // 3. Absorción con muestra suficiente.
@@ -178,12 +179,12 @@ for (const [id, s] of Object.entries(arena.rivals)) {
   const t = sprt({ wins: s.w, draws: s.d, losses: s.l }, 0, 15);
   const beats = t.verdict === 'acepta';
   s.sprt = t;
-  s.progress = t.verdict === 'rechaza' ? `SPRT: no es más fuerte (LLR ${t.llr})` : `SPRT: LLR ${t.llr} (absorbe en +${t.upper}, descarta en ${t.lower}) · ${s.n} partidas, ${Math.round(score * 100)}%`;
+  s.progress = t.verdict === 'rechaza' ? `SPRT: not stronger (LLR ${t.llr})` : `SPRT: LLR ${t.llr} (absorbs at +${t.upper}, rejects at ${t.lower}) · ${s.n} games, ${Math.round(score * 100)}%`;
   if (!arena.absorbed.includes(base) && beats) {
     arena.absorbed.push(base);
     events.push({ text: isEngine
-      ? `${RIVALS[base].name} le gana (${Math.round(score * 100)}% en ${s.n}): pasa a ser candidato a motor.`
-      : `${RIVALS[base].name} queda absorbido (${Math.round(score * 100)}% en ${s.n}).`, bump: 0.01 });
+      ? `${RIVALS[base].name} beats it (${Math.round(score * 100)}% in ${s.n}): becomes an engine candidate.`
+      : `${RIVALS[base].name} is absorbed (${Math.round(score * 100)}% in ${s.n}).`, bump: 0.01 });
   }
 }
 const engines = arena.absorbed.filter((id) => RIVALS[id]?.kind === 'engine');
@@ -191,7 +192,7 @@ if (engines.length) {
   const sc = (id) => { const s = arena.rivals[id]; return (s.w + s.d / 2) / s.n; };
   const best = engines.sort((a, b) => sc(b) - sc(a))[0];
   if (best !== arena.core) {
-    events.push({ text: `La Cabra cambia de forma: su motor pasa de ${RIVALS[arena.core]?.name || arena.core} a ${RIVALS[best].name}.`, bump: 0.05 });
+    events.push({ text: `Gruff shapeshifts: its engine changes from ${RIVALS[arena.core]?.name || arena.core} to ${RIVALS[best].name}.`, bump: 0.05 });
     arena.core = best;
   }
 }
@@ -199,7 +200,7 @@ if (engines.length) {
 // 4. Experiencia: cada 200 partidas suma conocimiento (estadísticas de aperturas que usa su repertorio).
 const before = Math.floor((arena.stats.games - newGames) / 200);
 const after = Math.floor(arena.stats.games / 200);
-if (after > before) events.push({ text: `Experiencia: ${arena.stats.games} partidas analizadas; actualiza su repertorio con lo que mejor le funciona.`, bump: 0.01 * (after - before) });
+if (after > before) events.push({ text: `Experience: ${arena.stats.games} games analyzed; repertoire updated with what works best.`, bump: 0.01 * (after - before) });
 
 // 5. Elo de rendimiento anclado a CCRL.
 let pts = 0, n = 0, anchorSum = 0;
@@ -256,9 +257,9 @@ try {
   const a0 = ch.indexOf('<!-- auto:inicio -->');
   const a1 = ch.indexOf('<!-- auto:fin -->');
   if (a0 >= 0 && a1 > a0) {
-    const items = arena.history.filter((h) => h.version != null && !h.manual).map((h) => `- **v${h.version.toFixed(2)}** (${h.date.slice(0, 10)}): ${h.text}`);
-    const body = items.length ? items.join('\n') : '- Todavía nada: ningún rival le sacó ventaja suficiente ni el mutante la mejoró.';
-    const stamp = `_Actualizado ${arena.updated.slice(0, 16).replace('T', ' ')} UTC · ${arena.totalGames} partidas · Elo ${arena.elo ? `${arena.elo.value} ± ${arena.elo.ci}` : '—'}_`;
+    const items = arena.history.filter((h) => h.version != null && !h.manual).map((h) => `- **v${h.version.toFixed(2)}** (${h.date.slice(0, 10)}): ${historyText(h.text)}`);
+    const body = items.length ? items.join('\n') : '- Nothing yet: no opponent has proven stronger and the mutant has not improved it.';
+    const stamp = `_Updated ${arena.updated.slice(0, 16).replace('T', ' ')} UTC · ${arena.totalGames} games · Elo ${arena.elo ? `${arena.elo.value} ± ${arena.elo.ci}` : '—'}_`;
     fs.writeFileSync('CHANGELOG.md', `${ch.slice(0, a0 + 20)}\n${stamp}\n\n${body}\n${ch.slice(a1)}`);
   }
 } catch { /* sin CHANGELOG */ }
@@ -266,7 +267,7 @@ try {
 // La versión del README también se actualiza sola.
 try {
   const rd = fs.readFileSync('README.md', 'utf8');
-  fs.writeFileSync('README.md', rd.replace(/\*\*Versión actual: v[\d.]+\*\*/, `**Versión actual: v${arena.version.toFixed(2)}**`));
+  fs.writeFileSync('README.md', rd.replace(/\*\*(?:Versión actual|Current version): v[\d.]+\*\*/, `**Current version: v${arena.version.toFixed(2)}**`));
 } catch { /* sin README */ }
 
 fs.mkdirSync('data', { recursive: true });
@@ -275,5 +276,5 @@ fs.writeFileSync('data/params.json', JSON.stringify(params, null, 1));
 fs.writeFileSync('data/tuning.json', JSON.stringify(tuning, null, 1));
 fs.writeFileSync('data/repertoire.json', JSON.stringify(repertoire));
 arena.repertoirePositions = Object.keys(repertoire).length;
-console.log(`La Cabra v${arena.version.toFixed(2)} · ${newGames} partidas nuevas · Elo ${arena.elo?.value ?? '—'} ± ${arena.elo?.ci ?? '—'}`);
+console.log(`Gruff v${arena.version.toFixed(2)} · ${newGames} new games · Elo ${arena.elo?.value ?? '—'} ± ${arena.elo?.ci ?? '—'}`);
 for (const e of events) console.log(`  ${e.text}`);

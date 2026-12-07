@@ -211,7 +211,7 @@ export function pieceSacrifice(fen, pv, me) {
         const m = material(c);
         bals.push(m[me] - m[op] - (m0[me] - m0[op]));
       }
-      if (bals.length === 3 && bals[2] <= -2) return { piece: moved.type, value: VALUE[moved.type], square: mv.to, deficit: -bals[2], line: true };
+      if (bals.length === 3 && bals[2] <= -2) return withPurpose({ piece: moved.type, value: VALUE[moved.type], square: mv.to, deficit: -bals[2], line: true });
     }
   }
   if (!best) return null;
@@ -247,5 +247,32 @@ export function pieceSacrifice(fen, pv, me) {
     const recovered = Math.max(bals[2] ?? -99, bals[4] ?? -99);
     if (recovered > -2) return null;
   }
-  return best;
+  return withPurpose(best);
+
+  // ¿Para qué se entrega? Un brillante necesita un motivo concreto, no sólo "perder menos".
+  //  - forced: no había ninguna jugada que dejara todo a salvo (por ejemplo, una horquilla):
+  //    entregar una pieza para no perder dos no es un sacrificio, es elegir la pérdida menor.
+  //  - payoff: qué consigue la línea del motor después de entregarla:
+  //    'mate' (termina en mate), 'material' (recupera el material más adelante) o 'positional'.
+  function withPurpose(b) {
+    const safeExists = before.moves({ verbose: true }).some((m) => {
+      const c = new Chess(fen);
+      c.move(m);
+      const got = m.captured ? VALUE[m.captured] : 0;
+      let worst = 0;
+      for (const row of c.board()) for (const q of row) if (q && q.color === me && q.type !== 'k') worst = Math.max(worst, loss(c, q.square));
+      return worst - got < 2;
+    });
+    const c = new Chess(fen);
+    const m0 = material(c);
+    let regained = -99;
+    let mate = false;
+    pv.slice(0, 16).forEach((u, i) => {
+      if (mate || !play(c, u)) return;
+      if (c.isCheckmate()) mate = c.turn() !== me;
+      const m = material(c);
+      if (i >= 2 && i % 2 === 0) regained = Math.max(regained, m[me] - m[op] - (m0[me] - m0[op]));
+    });
+    return { ...b, forced: !safeExists, payoff: mate ? 'mate' : regained >= -1 ? 'material' : 'positional' };
+  }
 }

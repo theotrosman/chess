@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>La Cabra · Ajedrez</title>
-  <meta name="description" content="Jugá contra La Cabra, un ensemble de inteligencias sobre Stockfish 17.1, y mirá cómo piensa en vivo.">
+  <title>Gruff · the chess GOAT that eats engines</title>
+  <meta name="description" content="Play Gruff, an ensemble of intelligences on top of Stockfish that absorbs every engine that beats it, and watch it think live.">
   <link rel="icon" href="assets/cabra.png">
   <link rel="stylesheet" href="style.css">
   <!-- Habilita varios núcleos para Stockfish (GitHub Pages no permite configurar los encabezados). -->
@@ -12,17 +12,17 @@
 </head>
 <body class="app-page">
   <header class="topbar">
-    <a class="brand" href="./"><img src="assets/cabra.png" alt="" class="brand-avatar"><span>La Cabra</span></a>
+    <a class="brand" href="./"><img src="assets/cabra.png" alt="" class="brand-avatar"><span>Gruff</span></a>
     <nav>
-      <a href="./" aria-current="page">Jugar</a>
+      <a href="./" aria-current="page">Play</a>
       <a href="arena.html">Arena</a>
-      <a href="learn.html">Aprender</a>
+      <a href="learn.html">Learn</a>
     </nav>
   </header>
 
   <main class="layout">
-    <section class="arena" aria-label="Tablero">
-      <div class="evalbar" id="evalbar" title="Ventaja según el analista">
+    <section class="arena" aria-label="Board">
+      <div class="evalbar" id="evalbar" title="Advantage according to the analyst">
         <div class="evalfill" id="evalfill"></div>
         <span class="evaltext top" id="evaltop"></span>
         <span class="evaltext bottom" id="evalbottom">0.0</span>
@@ -62,88 +62,88 @@
       <section class="card mind">
         <header class="mind-head">
           <div>
-            <h2>Mente de La Cabra</h2>
-            <p class="phase" id="phase">Cargando el motor…</p>
+            <h2>Inside Gruff’s head</h2>
+            <p class="phase" id="phase">Loading the engine…</p>
           </div>
           <div class="nps" id="nps"></div>
         </header>
         <canvas id="net" class="net"></canvas>
-        <div class="trace" id="trace"><span class="muted">Cuando La Cabra juegue vas a ver acá por qué eligió cada jugada: qué opinó cada inteligencia y qué fuentes consultó.</span></div>
+        <div class="trace" id="trace"><span class="muted">When Gruff moves you will see here why it chose each move: what every intelligence thought and which sources it checked.</span></div>
       </section>
 
       <section class="card tabs-card">
         <div class="tabs" role="tablist">
-          <button role="tab" aria-selected="true" data-tab="moves">Jugadas</button>
-          <button role="tab" aria-selected="false" data-tab="think">Pensamiento</button>
-          <button role="tab" aria-selected="false" data-tab="masters">Maestros</button>
+          <button role="tab" aria-selected="true" data-tab="moves">Moves</button>
+          <button role="tab" aria-selected="false" data-tab="think">Thinking</button>
+          <button role="tab" aria-selected="false" data-tab="masters">Masters</button>
         </div>
 
         <div class="tabpanel" data-panel="moves">
-          <div class="opening" id="opening">Posición inicial</div>
+          <div class="opening" id="opening">Starting position</div>
           <div class="status" id="status"></div>
           <ol class="movelist" id="movelist"></ol>
-          <svg class="graph" id="graph" viewBox="0 0 400 90" preserveAspectRatio="none" aria-label="Gráfica de evaluación"></svg>
+          <svg class="graph" id="graph" viewBox="0 0 400 90" preserveAspectRatio="none" aria-label="Evaluation graph"></svg>
           <div class="nav">
-            <button type="button" data-nav="first" data-icon="first" title="Inicio" aria-label="Inicio"></button>
-            <button type="button" data-nav="prev" data-icon="prev" title="Anterior (←)" aria-label="Anterior"></button>
-            <button type="button" data-nav="next" data-icon="next" title="Siguiente (→)" aria-label="Siguiente"></button>
-            <button type="button" data-nav="last" data-icon="last" title="Final" aria-label="Final"></button>
+            <button type="button" data-nav="first" data-icon="first" title="Start" aria-label="Start"></button>
+            <button type="button" data-nav="prev" data-icon="prev" title="Previous (←)" aria-label="Previous"></button>
+            <button type="button" data-nav="next" data-icon="next" title="Next (→)" aria-label="Next"></button>
+            <button type="button" data-nav="last" data-icon="last" title="End" aria-label="End"></button>
           </div>
         </div>
 
         <div class="tabpanel" data-panel="think" hidden>
           <div class="block">
-            <h3>Cuánto decidió pensar</h3>
+            <h3>How long it chose to think</h3>
             <div id="clock" class="muted">—</div>
           </div>
           <div class="block">
-            <h3>Leyendo adelante</h3>
+            <h3>Reading ahead</h3>
             <div class="reading" id="reading"><span class="muted">—</span></div>
           </div>
           <div class="block">
-            <h3>Tu intención</h3>
-            <div id="intent"><span class="muted">Todavía no jugaste.</span></div>
+            <h3>Your intent</h3>
+            <div id="intent"><span class="muted">You have not moved yet.</span></div>
           </div>
           <div class="block">
-            <h3>Candidatas</h3>
+            <h3>Candidates</h3>
             <table class="cands" id="cands">
-              <thead><tr><th>Jugada</th><th>Eval</th><th title="Memoria">Mem</th><th title="Atacante">Atq</th><th title="Estratega">Estr</th><th title="Lector">Lect</th><th title="Modelos absorbidos">Abs</th><th title="Bono del ensemble en centipeones">Bono</th></tr></thead>
+              <thead><tr><th>Move</th><th>Eval</th><th title="Memory">Mem</th><th title="Attacker">Atk</th><th title="Strategist">Strat</th><th title="Reader">Read</th><th title="Absorbed models">Abs</th><th title="Ensemble bonus in centipawns">Bonus</th></tr></thead>
               <tbody></tbody>
             </table>
-            <p class="fine">Sólo pueden ganar jugadas verificadas a menos de 0,08 peones de la mejor.</p>
+            <p class="fine">Only verified moves within 0.08 pawns of the best can win.</p>
           </div>
           <div class="block">
-            <h3>Bitácora</h3>
+            <h3>Log</h3>
             <ol class="log" id="log"></ol>
           </div>
         </div>
 
         <div class="tabpanel" data-panel="masters" hidden>
-          <div id="masters"><span class="muted">Consultando…</span></div>
+          <div id="masters"><span class="muted">Looking up…</span></div>
         </div>
       </section>
 
       <div class="actions">
         <details class="menu" id="newmenu">
-          <summary class="icon-btn primary" data-icon="plus" title="Nueva partida" aria-label="Nueva partida"></summary>
+          <summary class="icon-btn primary" data-icon="plus" title="New game" aria-label="New game"></summary>
           <div class="menu-list color-pick">
-            <span class="menu-title">Jugar con</span>
-            <button type="button" data-color="w"><img src="vendor/pieces/wK.svg" alt="">Blancas</button>
-            <button type="button" data-color="b"><img src="vendor/pieces/bK.svg" alt="">Negras</button>
-            <button type="button" data-color="r"><span class="dice">?</span>Al azar</button>
+            <span class="menu-title">Play as</span>
+            <button type="button" data-color="w"><img src="vendor/pieces/wK.svg" alt="">White</button>
+            <button type="button" data-color="b"><img src="vendor/pieces/bK.svg" alt="">Black</button>
+            <button type="button" data-color="r"><span class="dice">?</span>Random</button>
           </div>
         </details>
-        <button type="button" class="icon-btn" id="undo" data-icon="undo" title="Deshacer jugada" aria-label="Deshacer jugada"></button>
-        <button type="button" class="icon-btn" id="flip" data-icon="flip" title="Rotar tablero" aria-label="Rotar tablero"></button>
-        <button type="button" class="icon-btn toggle" id="analysis" data-icon="eye" aria-pressed="false" title="Modo análisis: mejor jugada, flechas y evaluación de tus jugadas" aria-label="Modo análisis"></button>
+        <button type="button" class="icon-btn" id="undo" data-icon="undo" title="Undo move" aria-label="Undo move"></button>
+        <button type="button" class="icon-btn" id="flip" data-icon="flip" title="Flip board" aria-label="Flip board"></button>
+        <button type="button" class="icon-btn toggle" id="analysis" data-icon="eye" aria-pressed="false" title="Analysis mode: best move, arrows and every move evaluated" aria-label="Analysis mode"></button>
         <details class="menu" id="dl">
-          <summary class="icon-btn" data-icon="download" title="Descargar partida" aria-label="Descargar partida"></summary>
+          <summary class="icon-btn" data-icon="download" title="Download game" aria-label="Download game"></summary>
           <div class="menu-list">
-            <button type="button" data-dl="pgn-evals">PGN con evaluaciones</button>
-            <button type="button" data-dl="pgn">PGN simple</button>
-            <button type="button" data-dl="copy-pgn">Copiar PGN</button>
-            <button type="button" data-dl="copy-fen">Copiar FEN</button>
-            <button type="button" data-dl="lichess">Abrir en Lichess</button>
+            <button type="button" data-dl="pgn-evals">PGN with evaluations</button>
+            <button type="button" data-dl="pgn">Plain PGN</button>
+            <button type="button" data-dl="copy-pgn">Copy PGN</button>
+            <button type="button" data-dl="copy-fen">Copy FEN</button>
+            <button type="button" data-dl="lichess">Open in Lichess</button>
           </div>
         </details>
         <span class="record" id="record"></span>
@@ -153,13 +153,13 @@
 
   <dialog class="review" id="review">
     <form method="dialog">
-      <h2 id="rv-title">Fin de la partida</h2>
+      <h2 id="rv-title">Game over</h2>
       <p id="rv-sub" class="muted"></p>
       <div class="rv-grid" id="rv-grid"></div>
       <div class="rv-actions">
-        <button value="review" class="icon-text" data-icon="eye">Revisar</button>
+        <button value="review" class="icon-text" data-icon="eye">Review</button>
         <button value="pgn" class="icon-text" data-icon="download">PGN</button>
-        <button value="new" class="icon-text primary" data-icon="plus">Otra</button>
+        <button value="new" class="icon-text primary" data-icon="plus">Rematch</button>
       </div>
     </form>
   </dialog>

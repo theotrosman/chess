@@ -18,17 +18,17 @@ export function moveAccuracy(lossPct) {
 }
 
 export const CLASSES = {
-  brilliant: { label: 'Brillante', sym: '!!', nag: '$3' },
-  great: { label: 'Genial', sym: '!', nag: '$1' },
-  miss: { label: 'Oportunidad perdida', sym: '✕', nag: '$2' },
-  best: { label: 'Mejor', sym: '★', nag: '' },
-  excellent: { label: 'Excelente', sym: '✓', nag: '' },
-  good: { label: 'Buena', sym: '✓', nag: '' },
-  book: { label: 'Teoría', sym: '', nag: '' },
-  forced: { label: 'Forzada', sym: '→', nag: '' },
-  inaccuracy: { label: 'Imprecisión', sym: '?!', nag: '$6' },
-  mistake: { label: 'Error', sym: '?', nag: '$2' },
-  blunder: { label: 'Error grave', sym: '??', nag: '$4' },
+  brilliant: { label: 'Brilliant', sym: '!!', nag: '$3' },
+  great: { label: 'Great', sym: '!', nag: '$1' },
+  miss: { label: 'Miss', sym: '✕', nag: '$2' },
+  best: { label: 'Best', sym: '★', nag: '' },
+  excellent: { label: 'Excellent', sym: '✓', nag: '' },
+  good: { label: 'Good', sym: '✓', nag: '' },
+  book: { label: 'Book', sym: '', nag: '' },
+  forced: { label: 'Forced', sym: '→', nag: '' },
+  inaccuracy: { label: 'Inaccuracy', sym: '?!', nag: '$6' },
+  mistake: { label: 'Mistake', sym: '?', nag: '$2' },
+  blunder: { label: 'Blunder', sym: '??', nag: '$4' },
 };
 
 export class Analyst {
@@ -176,7 +176,13 @@ export class Analyst {
       const wpPrev = prev ? (mover === 'w' ? winProb(prev.cp) : 1 - winProb(prev.cp)) : null;
       const turnsGame = wpPrev != null && ((wpPrev < 0.4 && wpAfter >= 0.45) || (wpPrev < 0.6 && wpAfter >= 0.75));
       const gift = wpPrev != null && wpBefore - wpPrev >= 0.15; // el rival acaba de equivocarse
-      if (sac && loss <= 0.02 && wpAfter >= 0.5 && !alreadyWon) cls = 'brilliant';
+      // El sacrificio tiene que servir para algo: un mate, recuperar material con la combinación o,
+      // si es posicional, ser claramente la mejor jugada. Y si la pérdida era forzada (no había forma
+      // de salvar todo), sólo cuenta si termina en mate o en una combinación que recupera material.
+      const purpose = sac && (mating || sac.payoff === 'mate' || sac.payoff === 'material'
+        || (!sac.forced && isBest && secondWp != null && wpBefore - secondWp >= 0.05));
+      const forcedOk = sac && (!sac.forced || mating || sac.payoff === 'mate' || sac.payoff === 'material');
+      if (sac && purpose && forcedOk && loss <= 0.02 && wpAfter >= 0.5 && !alreadyWon) cls = 'brilliant';
       else if (loss <= 0.02 && (onlyMove || turnsGame) && wpAfter >= 0.4) cls = 'great';
       else if (isBest || loss <= 0.005) cls = 'best';
       else if (gift && loss >= 0.1) cls = 'miss';

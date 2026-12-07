@@ -4,36 +4,36 @@ import { kingSquare, fileOf, rankOf, other } from './features.js';
 
 // Planes por familia. `w`/`b`: ideas de cada bando; `breaks`: rupturas típicas de peón (casillas destino).
 export const OPENING_PLANS = [
-  { re: /Sicilian.*Najdorf/, w: 'Ataque inglés (Be3, f3, Qd2, O-O-O, g4) o Bg5 con f4', b: '…e5 o …e6, …b5 y contrajuego por la columna c', breaks: { w: ['g4', 'g5', 'f4', 'f5', 'e5'], b: ['b5', 'b4', 'd5'] } },
-  { re: /Sicilian.*Dragon/, w: 'Ataque yugoslavo: Be3, Qd2, O-O-O, h4-h5 para abrir la columna h', b: 'Alfil en g7, …Rc8, sacrificio de calidad en c3', breaks: { w: ['h4', 'h5', 'g4'], b: ['b5', 'd5'] } },
-  { re: /Sicilian/, w: 'Abrir con d4, ventaja de desarrollo y ataque en el flanco de rey', b: 'Mayoría central, columna c semiabierta y ruptura …d5', breaks: { w: ['d4', 'f4', 'f5', 'e5'], b: ['d5', 'b5', 'c4'] } },
-  { re: /French/, w: 'Cadena e5–d4, espacio en el flanco de rey, f4-f5', b: 'Presionar la base d4 con …c5, …Qb6, …Nc6 y …f6', breaks: { w: ['f4', 'f5', 'c3'], b: ['c5', 'f6'] } },
-  { re: /Caro-Kann/, w: 'Espacio con e5 o desarrollo rápido y h4-h5 contra el alfil', b: 'Estructura sólida, alfil fuera de la cadena, …c5 o …e5', breaks: { w: ['e5', 'h4', 'c4'], b: ['c5', 'e5'] } },
-  { re: /Ruy Lopez|Spanish/, w: 'Presión sobre e5, c3-d4, maniobra Nbd2-f1-g3', b: '…a6, …b5, …d6 y la ruptura …d5 o …f5', breaks: { w: ['d4', 'c3', 'f4'], b: ['d5', 'f5', 'c5'] } },
-  { re: /Italian|Giuoco|Two Knights|Evans/, w: 'c3 y d4 para el centro, alfil c4 apuntando a f7', b: '…d5 liberador o …Bc5 y desarrollo simétrico', breaks: { w: ['d4', 'c3', 'b4'], b: ['d5', 'f5'] } },
-  { re: /Scotch/, w: 'Centro abierto, desarrollo rápido, presión sobre e5 y f7', b: 'Bloqueo con …Qf6 o …Nf6 y juego de piezas', breaks: { w: ['e5', 'f4'], b: ['d5'] } },
-  { re: /King's Gambit/, w: 'Abrir la columna f, desarrollo rápido y ataque a f7', b: 'Retener el peón o devolverlo con …d5', breaks: { w: ['f4', 'd4'], b: ['d5', 'g5'] } },
-  { re: /Petrov|Russian/, w: 'Pequeña ventaja de espacio y presión en la columna e', b: 'Simetría y solidez, igualdad temprana', breaks: { w: ['c4', 'd4'], b: ['d5', 'c5'] } },
-  { re: /Scandinavian/, w: 'Ganar tiempos atacando la dama, ventaja de desarrollo', b: 'Estructura tipo Caro-Kann con …c6 y …Bf5', breaks: { w: ['d4', 'c4'], b: ['c6', 'e5'] } },
-  { re: /Alekhine/, w: 'Perseguir el caballo con peones y ganar espacio', b: 'Atacar el centro sobreextendido con …d6 y …c5', breaks: { w: ['c4', 'd4', 'f4'], b: ['d6', 'c5'] } },
-  { re: /Pirc|Modern/, w: 'Ataque austríaco con f4 o Be3, Qd2 y h4', b: 'Fianchetto, …e5 o …c5 contra el centro', breaks: { w: ['f4', 'e5', 'h4'], b: ['e5', 'c5', 'b5'] } },
-  { re: /Queen's Gambit Declined/, w: 'Ataque de minorías (b4-b5) o ataque central con e4', b: '…c5 o …e5 liberadores', breaks: { w: ['b4', 'b5', 'e4'], b: ['c5', 'e5'] } },
-  { re: /Queen's Gambit Accepted/, w: 'Recuperar el peón, centro con e4 o juego de piezas', b: '…c5 rápido y desarrollo cómodo', breaks: { w: ['e4', 'd5'], b: ['c5', 'e5'] } },
-  { re: /Slav/, w: 'e4 en el centro o presión en el flanco de dama con a4', b: 'Alfil fuera, …dxc4 y …b5 o estructura sólida', breaks: { w: ['e4', 'a4'], b: ['c5', 'e5', 'b5'] } },
-  { re: /Catalan/, w: 'Alfil en g2 sobre la diagonal larga, presión en el flanco de dama', b: 'Devolver el peón c4 a tiempo y …c5', breaks: { w: ['e4', 'c4'], b: ['c5', 'e5'] } },
-  { re: /King's Indian/, w: 'Ataque en el flanco de dama: c5, b4 y Nd2-c4', b: 'Ataque al rey: …f5, …f4, …g5 y …g4', breaks: { w: ['c5', 'b4', 'b5'], b: ['f5', 'f4', 'g5'] } },
-  { re: /Nimzo-Indian/, w: 'Pareja de alfiles y centro con e4 (a veces f3)', b: 'Dañar la estructura (…Bxc3) y bloquear con …d6/…e5', breaks: { w: ['e4', 'f3'], b: ['c5', 'd5', 'e5'] } },
-  { re: /Queen's Indian|Bogo-Indian/, w: 'Controlar e4 y expandirse en el centro', b: 'Fianchetto de dama y control de e4', breaks: { w: ['e4', 'd5'], b: ['c5', 'd5'] } },
-  { re: /Gr(ü|u)nfeld/, w: 'Gran centro con e4 y d4, apoyo con Be3 y Rc1', b: 'Atacar d4 con …c5, …Nc6 y el alfil de g7', breaks: { w: ['d5', 'e4'], b: ['c5', 'e5'] } },
-  { re: /Benoni|Benko/, w: 'Ruptura e5 y control de b5', b: 'Mayoría en el flanco de dama: …b5 y columnas abiertas', breaks: { w: ['e5', 'f4'], b: ['b5', 'b4', 'c4'] } },
-  { re: /Dutch/, w: 'Romper con e4 y controlar e5', b: 'Ataque en el flanco de rey: …Qe8-h5, …g5', breaks: { w: ['e4', 'c5'], b: ['e5', 'g5'] } },
-  { re: /English/, w: 'Control de d5, fianchetto y expansión en el flanco de dama', b: 'Siciliana invertida: …e5, …Nc6, …f5', breaks: { w: ['b4', 'd4', 'f4'], b: ['e5', 'd5', 'f5'] } },
-  { re: /R(é|e)ti|King's Indian Attack/, w: 'Hipermodernismo: atacar el centro desde lejos', b: 'Ocupar el centro con …d5 y …e5', breaks: { w: ['c4', 'e4', 'd3'], b: ['d5', 'e5', 'c5'] } },
-  { re: /London/, w: 'Estructura c3-d4-e3, caballo en e5 y ataque con Bd3', b: '…c5 y …Qb6 contra b2, o …Bd6 para cambiar el alfil', breaks: { w: ['e4', 'c4', 'g4'], b: ['c5', 'e5'] } },
-  { re: /Trompowsky|Torre|Colle|Stonewall/, w: 'Sistema sólido y ataque al rey con Bd3, Ne5 y f4', b: '…c5 y juego activo en el centro', breaks: { w: ['e4', 'f4', 'g4'], b: ['c5', 'e5'] } },
-  { re: /Vienna|Four Knights|Philidor/, w: 'Desarrollo sólido y ruptura f4 o d4', b: 'Igualar en el centro con …d5', breaks: { w: ['f4', 'd4'], b: ['d5', 'f5'] } },
-  { re: /Queen's Pawn|Indian/, w: 'Espacio central con c4 y e4', b: 'Contragolpe en el centro con …c5 o …e5', breaks: { w: ['c4', 'e4'], b: ['c5', 'e5', 'd5'] } },
-  { re: /King's Pawn|Open Game/, w: 'Centro con d4 y desarrollo rápido', b: 'Contrajuego con …d5', breaks: { w: ['d4', 'f4'], b: ['d5', 'f5'] } },
+  { re: /Sicilian.*Najdorf/, w: 'English Attack (Be3, f3, Qd2, O-O-O, g4) or Bg5 with f4', b: '…e5 or …e6, …b5 and counterplay on the c-file', breaks: { w: ['g4', 'g5', 'f4', 'f5', 'e5'], b: ['b5', 'b4', 'd5'] } },
+  { re: /Sicilian.*Dragon/, w: 'Yugoslav Attack: Be3, Qd2, O-O-O, h4-h5 to open the h-file', b: 'Bishop on g7, …Rc8, exchange sacrifice on c3', breaks: { w: ['h4', 'h5', 'g4'], b: ['b5', 'd5'] } },
+  { re: /Sicilian/, w: 'Open with d4, development lead and a kingside attack', b: 'Central majority, half-open c-file and the …d5 break', breaks: { w: ['d4', 'f4', 'f5', 'e5'], b: ['d5', 'b5', 'c4'] } },
+  { re: /French/, w: 'e5–d4 chain, kingside space, f4-f5', b: 'Hit the d4 base with …c5, …Qb6, …Nc6 and …f6', breaks: { w: ['f4', 'f5', 'c3'], b: ['c5', 'f6'] } },
+  { re: /Caro-Kann/, w: 'Space with e5, or fast development and h4-h5 against the bishop', b: 'Solid structure, bishop outside the chain, …c5 or …e5', breaks: { w: ['e5', 'h4', 'c4'], b: ['c5', 'e5'] } },
+  { re: /Ruy Lopez|Spanish/, w: 'Pressure on e5, c3-d4, the Nbd2-f1-g3 maneuver', b: '…a6, …b5, …d6 and the …d5 or …f5 break', breaks: { w: ['d4', 'c3', 'f4'], b: ['d5', 'f5', 'c5'] } },
+  { re: /Italian|Giuoco|Two Knights|Evans/, w: 'c3 and d4 for the center, bishop on c4 eyeing f7', b: 'Freeing …d5 or …Bc5 and symmetrical development', breaks: { w: ['d4', 'c3', 'b4'], b: ['d5', 'f5'] } },
+  { re: /Scotch/, w: 'Open center, fast development, pressure on e5 and f7', b: 'Blockade with …Qf6 or …Nf6 and piece play', breaks: { w: ['e5', 'f4'], b: ['d5'] } },
+  { re: /King's Gambit/, w: 'Open the f-file, develop fast and attack f7', b: 'Keep the pawn or give it back with …d5', breaks: { w: ['f4', 'd4'], b: ['d5', 'g5'] } },
+  { re: /Petrov|Russian/, w: 'Small space edge and pressure on the e-file', b: 'Symmetry and solidity, early equality', breaks: { w: ['c4', 'd4'], b: ['d5', 'c5'] } },
+  { re: /Scandinavian/, w: 'Gain tempi on the queen, development lead', b: 'Caro-Kann-like structure with …c6 and …Bf5', breaks: { w: ['d4', 'c4'], b: ['c6', 'e5'] } },
+  { re: /Alekhine/, w: 'Chase the knight with pawns and gain space', b: 'Attack the overextended center with …d6 and …c5', breaks: { w: ['c4', 'd4', 'f4'], b: ['d6', 'c5'] } },
+  { re: /Pirc|Modern/, w: 'Austrian Attack with f4, or Be3, Qd2 and h4', b: 'Fianchetto, …e5 or …c5 against the center', breaks: { w: ['f4', 'e5', 'h4'], b: ['e5', 'c5', 'b5'] } },
+  { re: /Queen's Gambit Declined/, w: 'Minority attack (b4-b5) or a central push with e4', b: 'Freeing …c5 or …e5', breaks: { w: ['b4', 'b5', 'e4'], b: ['c5', 'e5'] } },
+  { re: /Queen's Gambit Accepted/, w: 'Regain the pawn, center with e4 or piece play', b: 'Quick …c5 and easy development', breaks: { w: ['e4', 'd5'], b: ['c5', 'e5'] } },
+  { re: /Slav/, w: 'e4 in the center or queenside pressure with a4', b: 'Bishop out, …dxc4 and …b5, or a solid structure', breaks: { w: ['e4', 'a4'], b: ['c5', 'e5', 'b5'] } },
+  { re: /Catalan/, w: 'Bishop on g2 on the long diagonal, queenside pressure', b: 'Return the c4 pawn in time and play …c5', breaks: { w: ['e4', 'c4'], b: ['c5', 'e5'] } },
+  { re: /King's Indian/, w: 'Queenside attack: c5, b4 and Nd2-c4', b: 'King attack: …f5, …f4, …g5 and …g4', breaks: { w: ['c5', 'b4', 'b5'], b: ['f5', 'f4', 'g5'] } },
+  { re: /Nimzo-Indian/, w: 'Bishop pair and a center with e4 (sometimes f3)', b: 'Damage the structure (…Bxc3) and block with …d6/…e5', breaks: { w: ['e4', 'f3'], b: ['c5', 'd5', 'e5'] } },
+  { re: /Queen's Indian|Bogo-Indian/, w: 'Control e4 and expand in the center', b: 'Queenside fianchetto and control of e4', breaks: { w: ['e4', 'd5'], b: ['c5', 'd5'] } },
+  { re: /Gr(ü|u)nfeld/, w: 'Big center with e4 and d4, backed by Be3 and Rc1', b: 'Hit d4 with …c5, …Nc6 and the g7 bishop', breaks: { w: ['d5', 'e4'], b: ['c5', 'e5'] } },
+  { re: /Benoni|Benko/, w: 'The e5 break and control of b5', b: 'Queenside majority: …b5 and open files', breaks: { w: ['e5', 'f4'], b: ['b5', 'b4', 'c4'] } },
+  { re: /Dutch/, w: 'Break with e4 and control e5', b: 'Kingside attack: …Qe8-h5, …g5', breaks: { w: ['e4', 'c5'], b: ['e5', 'g5'] } },
+  { re: /English/, w: 'Control of d5, fianchetto and queenside expansion', b: 'Reversed Sicilian: …e5, …Nc6, …f5', breaks: { w: ['b4', 'd4', 'f4'], b: ['e5', 'd5', 'f5'] } },
+  { re: /R(é|e)ti|King's Indian Attack/, w: 'Hypermodern: attack the center from afar', b: 'Occupy the center with …d5 and …e5', breaks: { w: ['c4', 'e4', 'd3'], b: ['d5', 'e5', 'c5'] } },
+  { re: /London/, w: 'c3-d4-e3 structure, knight on e5 and an attack with Bd3', b: '…c5 and …Qb6 against b2, or …Bd6 to trade the bishop', breaks: { w: ['e4', 'c4', 'g4'], b: ['c5', 'e5'] } },
+  { re: /Trompowsky|Torre|Colle|Stonewall/, w: 'Solid system and a king attack with Bd3, Ne5 and f4', b: '…c5 and active central play', breaks: { w: ['e4', 'f4', 'g4'], b: ['c5', 'e5'] } },
+  { re: /Vienna|Four Knights|Philidor/, w: 'Solid development and the f4 or d4 break', b: 'Equalize in the center with …d5', breaks: { w: ['f4', 'd4'], b: ['d5', 'f5'] } },
+  { re: /Queen's Pawn|Indian/, w: 'Central space with c4 and e4', b: 'Central counterstrike with …c5 or …e5', breaks: { w: ['c4', 'e4'], b: ['c5', 'e5', 'd5'] } },
+  { re: /King's Pawn|Open Game/, w: 'Center with d4 and fast development', b: 'Counterplay with …d5', breaks: { w: ['d4', 'f4'], b: ['d5', 'f5'] } },
 ];
 
 export function planFor(openingName) {
@@ -109,36 +109,36 @@ export function detectPatterns(chess, ply = 0) {
   const ws = castledSide(chess, 'w');
   const bs = castledSide(chess, 'b');
   if (ws && bs && ws !== 'centro' && bs !== 'centro' && ws !== bs) {
-    out.push({ id: 'opposite', label: 'Enroques opuestos', side: null, text: 'Carrera de ataques: los peones avanzan contra el rey rival sin exponer el propio.' });
+    out.push({ id: 'opposite', label: 'Opposite-side castling', side: null, text: 'Attack race: pawns storm the enemy king without exposing their own.' });
   }
   for (const c of ['w', 'b']) {
     const side = c === 'w' ? ws : bs;
     if (side === 'centro' && ply > 18 && pieces(chess, c, 'q').length + pieces(chess, other(c), 'q').length > 0) {
-      out.push({ id: `king-center-${c}`, label: `Rey ${c === 'w' ? 'blanco' : 'negro'} en el centro`, side: other(c), text: 'Abrir el centro y atacar antes de que enroque.' });
+      out.push({ id: `king-center-${c}`, label: `${c === 'w' ? 'White' : 'Black'} king in the center`, side: other(c), text: 'Open the center and attack before it castles.' });
     }
     if (pieces(chess, c, 'b').length === 2 && pieces(chess, other(c), 'b').length < 2) {
-      out.push({ id: `bishops-${c}`, label: `Pareja de alfiles ${c === 'w' ? 'blanca' : 'negra'}`, side: c, text: 'Abrir la posición favorece a los alfiles.' });
+      out.push({ id: `bishops-${c}`, label: `${c === 'w' ? 'White' : 'Black'} bishop pair`, side: c, text: 'Opening the position favors the bishops.' });
     }
     if (isolatedQueenPawn(chess, c)) {
-      out.push({ id: `iqp-${c}`, label: `Peón aislado ${c === 'w' ? 'blanco' : 'negro'} en d`, side: other(c), text: 'Bloquear la casilla delante del peón y cambiar piezas menores.' });
+      out.push({ id: `iqp-${c}`, label: `${c === 'w' ? 'White' : 'Black'} isolated d-pawn`, side: other(c), text: 'Blockade the square in front of the pawn and trade minor pieces.' });
     }
     const passed = passedPawns(chess, c);
     if (passed.length) {
-      out.push({ id: `passed-${c}`, label: `Peón${passed.length > 1 ? 'es' : ''} pasado${passed.length > 1 ? 's' : ''} ${c === 'w' ? 'blanco' : 'negro'}${passed.length > 1 ? 's' : ''}: ${passed.join(', ')}`, side: c, text: 'Los peones pasados deben empujarse; el rival debe bloquearlos.', squares: passed });
+      out.push({ id: `passed-${c}`, label: `${c === 'w' ? 'White' : 'Black'} passed pawn${passed.length > 1 ? 's' : ''}: ${passed.join(', ')}`, side: c, text: 'Passed pawns must be pushed; the opponent must blockade them.', squares: passed });
     }
   }
   const { open } = openFiles(chess);
   if (open.length) {
-    out.push({ id: 'open-files', label: `Columna${open.length > 1 ? 's' : ''} abierta${open.length > 1 ? 's' : ''}: ${open.map((f) => 'abcdefgh'[f]).join(', ')}`, side: null, text: 'Las torres rinden más en columnas abiertas.' });
+    out.push({ id: 'open-files', label: `Open file${open.length > 1 ? 's' : ''}: ${open.map((f) => 'abcdefgh'[f]).join(', ')}`, side: null, text: 'Rooks work best on open files.' });
   }
   const nonPawn = (c) => pieces(chess, c).filter((p) => p.type !== 'p' && p.type !== 'k');
   const wb = pieces(chess, 'w', 'b');
   const bb = pieces(chess, 'b', 'b');
   if (nonPawn('w').length <= 2 && nonPawn('b').length <= 2) {
-    out.push({ id: 'endgame', label: 'Final', side: null, text: 'El rey es una pieza más: centralizarlo. Contar tiempos de peones.' });
+    out.push({ id: 'endgame', label: 'Endgame', side: null, text: 'The king is a fighting piece: centralize it. Count pawn tempi.' });
     if (wb.length === 1 && bb.length === 1 && nonPawn('w').length === 1 && nonPawn('b').length === 1) {
       const color = (s) => (fileOf(s) + rankOf(s)) % 2;
-      if (color(wb[0].square) !== color(bb[0].square)) out.push({ id: 'ocb', label: 'Alfiles de distinto color', side: null, text: 'Final con fuerte tendencia a tablas: el bando inferior construye una fortaleza.' });
+      if (color(wb[0].square) !== color(bb[0].square)) out.push({ id: 'ocb', label: 'Opposite-colored bishops', side: null, text: 'Strongly drawish endgame: the weaker side builds a fortress.' });
     }
   }
   return out;

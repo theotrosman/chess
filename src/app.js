@@ -10,12 +10,13 @@ import { buildPgn, download, lichessUrl } from './export.js';
 import { fileOf, rankOf } from './features.js';
 import { getAbsorbed, CHALLENGERS, engineUrl, loadGlobal } from './oracles.js';
 import { ICONS, hydrateIcons } from './icons.js';
+import { rivalName as gruffName, reasonEn } from './i18n.js';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const MATE = 90000;
-let BOT_NAME = 'La Cabra';
+let BOT_NAME = 'Gruff';
 const AGENT_NAME = Object.fromEntries(AGENTS.map((a) => [a.id, a.name]));
-AGENT_NAME.arb = 'Árbitro';
+AGENT_NAME.arb = 'Arbiter';
 const $ = (id) => document.getElementById(id);
 const pieceUrl = (color, type) => `vendor/pieces/${color}${type.toUpperCase()}.svg`;
 const store = {
@@ -29,7 +30,7 @@ hydrateIcons();
 const learned = await Promise.race([loadGlobal(), new Promise((r) => setTimeout(() => r({}), 2500))]);
 if (learned.params) setParams(learned.params);
 const G = learned.arena || {};
-if (G.version) BOT_NAME = `La Cabra v${G.version.toFixed(2)}`;
+if (G.version) BOT_NAME = `Gruff v${G.version.toFixed(2)}`;
 
 // ---------- Estado ----------
 const openings = new Openings();
@@ -63,7 +64,7 @@ const live = () => view === game.history().length;
 const history = () => game.history({ verbose: true });
 const fenAt = (ply) => (ply === 0 ? startFen : history()[ply - 1].after);
 const showCls = (c) => !!c && (analysis || c.cls === 'brilliant');
-const colorName = (c) => (c === 'w' ? 'blancas' : 'negras');
+const colorName = (c) => (c === 'w' ? 'white' : 'black');
 
 // ---------- Geometría (tablero rotable) ----------
 const xy = (s) => (flipped ? { x: 7 - fileOf(s), y: rankOf(s) } : { x: fileOf(s), y: 7 - rankOf(s) });
@@ -199,8 +200,8 @@ function paintBadge() {
   if (c.isCheckmate()) {
     const loser = c.turn();
     const winner = loser === 'w' ? 'b' : 'w';
-    badgeAt(kingSq(c, loser), 'k-blunder mate', '#', 'Jaque mate');
-    badgeAt(kingSq(c, winner), 'k-win crown', ICONS.crown, 'Ganador');
+    badgeAt(kingSq(c, loser), 'k-blunder mate', '#', 'Checkmate');
+    badgeAt(kingSq(c, winner), 'k-win crown', ICONS.crown, 'Winner');
     return;
   }
   if (view === 0) return;
@@ -269,26 +270,26 @@ function renderPlayers() {
     const el = $(id);
     const slot = (k) => el.querySelector(`[data-slot="${k}"]`);
     const isBot = color === bot;
-    const otherName = reviewNames ? reviewNames[color] : 'Vos';
+    const otherName = reviewNames ? reviewNames[color] : 'You';
     slot('avatar').className = `avatar ${isBot ? 'cabra' : reviewNames ? 'rival' : 'you'}`;
-    slot('avatar').innerHTML = isBot ? '<img src="assets/cabra.png" alt="">' : reviewNames ? otherName.split(/\s+/).map((w) => w[0]).join('').slice(0, 2) : 'Vos';
+    slot('avatar').innerHTML = isBot ? '<img src="assets/cabra.png" alt="">' : reviewNames ? otherName.split(/\s+/).map((w) => w[0]).join('').slice(0, 2) : 'You';
     slot('name').textContent = isBot ? BOT_NAME : otherName;
     // Elo real: el de rendimiento en la Arena global, anclado a la lista CCRL.
-    const elo = G.elo ? `Elo ${G.elo.value} ± ${G.elo.ci}` : 'Elo: se calcula en la Arena';
+    const elo = G.elo ? `Elo ${G.elo.value} ± ${G.elo.ci}` : 'Elo: measured in the Arena';
     slot('rating').textContent = isBot
-      ? (n ? `${elo} · te gana el ${Math.round((rc.w / n) * 100)}% (${n})` : elo)
-      : colorName(color) + (reviewNames ? ' · rival en la Arena' : '');
+      ? (n ? `${elo} · beats you ${Math.round((rc.w / n) * 100)}% (${n})` : elo)
+      : colorName(color) + (reviewNames ? ' · Arena opponent' : '');
     const opp = color === 'w' ? 'b' : 'w';
     const caps = ['q', 'r', 'b', 'n', 'p'].map((t) => {
       const k = Math.max(0, full[t] - count[opp][t]);
       return k ? `<span class="grp">${Array.from({ length: k }, () => `<img src="${pieceUrl(opp, t)}" alt="">`).join('')}</span>` : '';
     }).join('');
     const mine = color === 'w' ? diff : -diff;
-    slot('captured').innerHTML = caps + (mine > 0 ? `<span class="matpill" title="Ventaja de material">+${mine}</span>` : '');
+    slot('captured').innerHTML = caps + (mine > 0 ? `<span class="matpill" title="Material advantage">+${mine}</span>` : '');
     const acc = analyst.accuracy(color);
-    slot('acc').innerHTML = analysis && acc != null ? `Precisión<b>${acc.toFixed(1)}</b>` : '';
+    slot('acc').innerHTML = analysis && acc != null ? `Accuracy<b>${acc.toFixed(1)}</b>` : '';
   }
-  $('record').innerHTML = n ? `<span title="Récord de La Cabra contra vos en este navegador">${BOT_NAME} ${rc.w} · ${rc.d} · ${rc.l} vos</span>` : '';
+  $('record').innerHTML = n ? `<span title="Gruff's record against you in this browser">${BOT_NAME} ${rc.w} · ${rc.d} · ${rc.l} you</span>` : '';
 }
 
 function showThinking(text) {
@@ -394,7 +395,7 @@ function askPromotion() {
   const el = $('promo');
   el.hidden = false;
   el.innerHTML = `<div class="choices">${['q', 'r', 'b', 'n'].map((p) =>
-    `<button type="button" data-p="${p}" aria-label="${{ q: 'Dama', r: 'Torre', b: 'Alfil', n: 'Caballo' }[p]}" style="background-image:url(${pieceUrl(human, p)})"></button>`).join('')}</div>`;
+    `<button type="button" data-p="${p}" aria-label="${{ q: 'Queen', r: 'Rook', b: 'Bishop', n: 'Knight' }[p]}" style="background-image:url(${pieceUrl(human, p)})"></button>`).join('')}</div>`;
   return new Promise((resolve) => {
     el.onclick = (e) => {
       const b = e.target.closest('button');
@@ -426,7 +427,7 @@ async function botTurn() {
     ponderTask = null;
   }
   if (myGen !== gen) return;
-  showThinking('Pensando…');
+  showThinking('Thinking…');
   const d = await ensemble.think(game);
   if (myGen !== gen) return;
   const m = game.move({ from: d.move.slice(0, 2), to: d.move.slice(2, 4), promotion: d.move[4] });
@@ -451,9 +452,9 @@ function afterMove(m) {
   renderMasters();
   paintGraph();
   if (m && game.inCheck() && !game.isCheckmate()) {
-    const who = game.turn() === human ? 'Te dan jaque' : `Jaque a ${BOT_NAME}`;
-    banner(`<b>¡Jaque!</b><span>${who}</span>`, 'check', 1300);
-    setStatus(`<b style="color:var(--c-blunder)">¡Jaque!</b> ${who}.`);
+    const who = game.turn() === human ? 'You are in check' : `${BOT_NAME} is in check`;
+    banner(`<b>Check!</b><span>${who}</span>`, 'check', 1300);
+    setStatus(`<b style="color:var(--c-blunder)">Check!</b> ${who}.`);
   }
 }
 
@@ -475,18 +476,18 @@ function resultText() {
 
 function checkEnd() {
   if (!game.isGameOver()) return false;
-  let title = 'Tablas';
+  let title = 'Draw';
   let sub;
   let outcome = 'd';
   if (game.isCheckmate()) {
     const botWon = game.turn() === human;
-    title = 'Jaque mate';
-    sub = botWon ? `Ganó ${BOT_NAME}` : '¡Ganaste!';
+    title = 'Checkmate';
+    sub = botWon ? `${BOT_NAME} wins` : 'You win!';
     outcome = botWon ? 'w' : 'l';
-  } else if (game.isStalemate()) sub = 'por ahogado';
-  else if (game.isThreefoldRepetition()) sub = 'por triple repetición';
-  else if (game.isInsufficientMaterial()) sub = 'por material insuficiente';
-  else sub = 'por la regla de las 50 jugadas';
+  } else if (game.isStalemate()) sub = 'by stalemate';
+  else if (game.isThreefoldRepetition()) sub = 'by threefold repetition';
+  else if (game.isInsufficientMaterial()) sub = 'by insufficient material';
+  else sub = 'by the 50-move rule';
   if (!recorded && game.history().length >= 2) {
     const rc = record();
     rc[outcome]++;
@@ -497,7 +498,7 @@ function checkEnd() {
   setStatus(`<b>${title}</b> · ${sub}.`);
   log('brill', `${title}: ${sub}.`);
   net.setActive(null);
-  $('phase').textContent = 'Partida terminada';
+  $('phase').textContent = 'Game over';
   busy = false;
   showThinking(null);
   updateButtons();
@@ -537,10 +538,10 @@ async function newGame(fen = START, color = human) {
   ensemble.reset();
   await botEngine.newGame();
   $('log').innerHTML = '';
-  log('info', multiCore ? `Motor: Stockfish 17.1 con ${CORES} núcleos.` : 'Motor: Stockfish 17.1 en un núcleo (este navegador no permite más).');
+  log('info', multiCore ? `Engine: Stockfish 17.1 on ${CORES} cores.` : 'Engine: Stockfish 17.1 on one core (this browser does not allow more).');
   $('cands').tBodies[0].innerHTML = '';
   $('reading').innerHTML = '<span class="muted">—</span>';
-  $('intent').innerHTML = '<span class="muted">Todavía no jugaste.</span>';
+  $('intent').innerHTML = '<span class="muted">You have not moved yet.</span>';
   $('clock').innerHTML = '—';
   net.setOutputs([]);
   net.setActive(null);
@@ -548,8 +549,8 @@ async function newGame(fen = START, color = human) {
   analyst.setGame(game);
   renderBoard();
   afterMove(null);
-  setStatus(game.turn() === human ? `Jugás con ${colorName(human)}. Tu turno.` : `Jugás con ${colorName(human)}. Empieza ${BOT_NAME}.`);
-  $('phase').textContent = game.turn() === human ? 'Tu turno' : 'Pensando…';
+  setStatus(game.turn() === human ? `You play ${colorName(human)}. Your move.` : `You play ${colorName(human)}. ${BOT_NAME} moves first.`);
+  $('phase').textContent = game.turn() === human ? 'Your move' : 'Thinking…';
   updateButtons();
   if (game.turn() === bot) botTurn();
 }
@@ -565,7 +566,7 @@ async function undo() {
   $('banner').hidden = true;
   renderBoard();
   afterMove(null);
-  setStatus('Tu turno.');
+  setStatus('Your move.');
   updateButtons();
   if (game.turn() === bot) return botTurn();
   ponderTask = ensemble.ponder(game).catch(() => null);
@@ -590,7 +591,7 @@ function setView(ply, animate = true) {
   renderOpening();
   renderMasters();
   paintGraph();
-  if (!live()) setStatus(`Mirando la jugada ${Math.ceil(view / 2)}. Tocá el tablero para volver.`);
+  if (!live()) setStatus(`Viewing move ${Math.ceil(view / 2)}. Tap the board to go back.`);
 }
 
 document.addEventListener('keydown', (e) => {
@@ -656,8 +657,8 @@ function renderOpening() {
   const el = $('opening');
   if (opening) {
     el.innerHTML = `<span class="eco">${opening.eco}</span>${opening.name}` +
-      (analysis && outOfBook && lastBookPly ? ` <span class="muted" style="font-weight:500">· teoría hasta la jugada ${Math.ceil(lastBookPly / 2)}</span>` : '');
-  } else el.textContent = view === 0 ? 'Posición inicial' : 'Fuera de la teoría con nombre';
+      (analysis && outOfBook && lastBookPly ? ` <span class="muted" style="font-weight:500">· theory until move ${Math.ceil(lastBookPly / 2)}</span>` : '');
+  } else el.textContent = view === 0 ? 'Starting position' : 'Out of named theory';
 }
 
 function paintGraph() {
@@ -722,31 +723,31 @@ async function renderMasters() {
   const plan = planFor(opening?.name);
   const patterns = detectPatterns(c, ply);
   const head = (opening ? `<div class="opening"><span class="eco">${opening.eco}</span>${opening.name}</div>` : '') +
-    (plan ? `<div class="plan" style="margin-top:6px"><div><b>Blancas:</b> ${plan.w}</div><div><b>Negras:</b> ${plan.b}</div></div>` : '') +
+    (plan ? `<div class="plan" style="margin-top:6px"><div><b>White:</b> ${plan.w}</div><div><b>Black:</b> ${plan.b}</div></div>` : '') +
     (patterns.length ? `<div class="tags">${patterns.map((p) => `<span title="${p.text}">${p.label}</span>`).join('')}</div>` : '');
-  el.innerHTML = head + '<p class="muted" style="margin-top:10px">Consultando partidas de maestros…</p>';
+  el.innerHTML = head + '<p class="muted" style="margin-top:10px">Looking up master games…</p>';
   const d = await explorer.masters(fen);
   if (req !== mastersReq) return;
   if (!d) {
-    el.innerHTML = head + `<p class="muted" style="margin-top:10px">${explorer.online ? 'Sin datos para esta posición.' : 'Sin conexión con el explorador de Lichess.'}</p>`;
+    el.innerHTML = head + `<p class="muted" style="margin-top:10px">${explorer.online ? 'No data for this position.' : 'No connection to the Lichess explorer.'}</p>`;
     return;
   }
   if (!d.total) {
-    el.innerHTML = head + '<p class="muted" style="margin-top:10px">Ningún maestro llegó a esta posición: la partida ya es única.</p>';
+    el.innerHTML = head + '<p class="muted" style="margin-top:10px">No master ever reached this position: this game is now unique.</p>';
     return;
   }
   const bar = (w, dr, b, n) => `<span class="w" style="width:${(w / n) * 100}%">${w / n > 0.12 ? Math.round((w / n) * 100) + '%' : ''}</span><span class="d" style="width:${(dr / n) * 100}%">${dr / n > 0.12 ? Math.round((dr / n) * 100) + '%' : ''}</span><span class="b" style="width:${(b / n) * 100}%">${b / n > 0.12 ? Math.round((b / n) * 100) + '%' : ''}</span>`;
   const hideMoves = !analysis && live() && c.turn() === human && !game.isGameOver();
   const moves = hideMoves
-    ? `<p class="hidden-note">Las jugadas de los maestros se ocultan durante tu turno. Tocá ${ICONS.eye} para verlas.</p>`
-    : `<table class="mtable"><thead><tr><th>Jugada</th><th>Partidas</th><th>Resultado</th></tr></thead><tbody>${d.moves.slice(0, 8).map((m) =>
+    ? `<p class="hidden-note">Master moves are hidden on your turn. Tap ${ICONS.eye} to see them.</p>`
+    : `<table class="mtable"><thead><tr><th>Move</th><th>Games</th><th>Result</th></tr></thead><tbody>${d.moves.slice(0, 8).map((m) =>
       `<tr><td><b>${m.san}</b></td><td>${fmtInt(m.games)} <span class="muted">${Math.round(m.share * 100)}%</span></td><td><div class="mini-wdl wdl" style="margin:0">${bar(m.white, m.draws, m.black, m.games)}</div></td></tr>`).join('')}</tbody></table>`;
   const games = d.topGames.length
-    ? `<h3 style="margin-top:14px">Partidas que pasaron por aquí</h3><ul class="games">${d.topGames.map((t) =>
+    ? `<h3 style="margin-top:14px">Games that passed through here</h3><ul class="games">${d.topGames.map((t) =>
       `<li><a href="https://lichess.org/${t.id}" target="_blank" rel="noopener">${t.white} – ${t.black}</a> <span class="y">${t.year} · ${t.winner === 'white' ? '1-0' : t.winner === 'black' ? '0-1' : '½-½'}</span></li>`).join('')}</ul>`
     : '';
-  el.innerHTML = head + `<h3 style="margin-top:12px">${fmtInt(d.total)} partidas de maestros</h3><div class="wdl">${bar(d.white, d.draws, d.black, d.total)}</div>` +
-    moves + games + '<p class="fine">Fuente: base de maestros de Lichess (partidas presenciales, jugadores de 2200+).</p>';
+  el.innerHTML = head + `<h3 style="margin-top:12px">${fmtInt(d.total)} master games</h3><div class="wdl">${bar(d.white, d.draws, d.black, d.total)}</div>` +
+    moves + games + '<p class="fine">Source: Lichess masters database (over-the-board games, 2200+ players).</p>';
 }
 
 // ---------- Panel de La Cabra ----------
@@ -788,13 +789,13 @@ function onBotEvent(ev) {
       break;
     case 'imagine':
       net.pulse('pres', 0.3);
-      $('phase').textContent = `Presión: imaginé ${ev.data.games} partidas desde ${ev.move} · ${ev.data.note}`;
+      $('phase').textContent = `Pressure: imagined ${ev.data.games} games from ${ev.move} · ${ev.data.note}`;
       break;
   }
 }
 
 function paintClock(ev) {
-  const s = (ev.ms / 1000).toFixed(1).replace('.', ',');
+  const s = (ev.ms / 1000).toFixed(1);
   $('clock').innerHTML = `<b>${s} s</b><ul>${ev.reasons.map((r) => `<li>${r}</li>`).join('')}</ul>`;
   showThinking(`Pensando · ${s} s`);
 }
@@ -803,8 +804,8 @@ function paintReading(ev) {
   const { info, san } = ev;
   const ponder = ev.type === 'ponder';
   if ((ponder || ev.hidden) && !analysis) {
-    $('reading').innerHTML = `<div class="hidden-note">${BOT_NAME} está leyendo tus opciones (profundidad ${Math.min(info.depth, info.seldepth ?? info.depth)}). Tocá ${ICONS.eye} para verlas.</div>`;
-    if (info.nps) $('nps').textContent = `${fmtInt(Math.round(info.nps / 1000))}k nodos/s`;
+    $('reading').innerHTML = `<div class="hidden-note">${BOT_NAME} is reading your options (depth ${Math.min(info.depth, info.seldepth ?? info.depth)}). Tap ${ICONS.eye} to see them.</div>`;
+    if (info.nps) $('nps').textContent = `${fmtInt(Math.round(info.nps / 1000))}k nodes/s`;
     return;
   }
   const key = `${ponder ? 'p' : ev.agent}-${info.multipv}`;
@@ -815,10 +816,10 @@ function paintReading(ev) {
   const prefix = key.split('-')[0];
   for (const k of [...readingRows.keys()]) if (!k.startsWith(prefix + '-')) readingRows.delete(k);
   const rows = [...readingRows.values()].sort((a, b) => a.mpv - b.mpv).slice(0, 5);
-  const who = ponder ? 'Tus mejores jugadas, desde tu lado' : AGENT_NAME[ev.agent];
-  $('reading').innerHTML = `<div class="meta">${who} · profundidad ${Math.min(info.depth, info.seldepth ?? info.depth)}</div>` +
+  const who = ponder ? 'Your best moves, from your side' : AGENT_NAME[ev.agent];
+  $('reading').innerHTML = `<div class="meta">${who} · depth ${Math.min(info.depth, info.seldepth ?? info.depth)}</div>` +
     rows.map((r) => `<div class="row"><span class="ev">${r.ev}</span><span class="pv"><b>${r.san[0] ?? ''}</b> ${r.san.slice(1).join(' ')}</span></div>`).join('');
-  if (info.nps) $('nps').textContent = `${fmtInt(Math.round(info.nps / 1000))}k nodos/s\n${fmtNodes(info.nodes)} nodos`;
+  if (info.nps) $('nps').textContent = `${fmtInt(Math.round(info.nps / 1000))}k nodes/s\n${fmtNodes(info.nodes)} nodes`;
   if (ponder && info.multipv === 1) {
     arrows.predict = info.pv[0];
     drawArrows();
@@ -829,22 +830,22 @@ function paintIntent(it) {
   const conf = Math.round(it.confidence * 100);
   const thr = analysis && it.threat && it.threat.gain > 80
     ? `<div>Tu amenaza: <b>${it.threat.san}</b> ${it.threat.pv.slice(1).join(' ')} (${it.threat.score >= MATE ? 'mate' : `vale ${(it.threat.gain / 100).toFixed(1)}`})</div>` : '';
-  const acc = it.tries ? `<div>Aciertos prediciéndote: ${Math.round(it.accuracy * 100)}% (${it.tries})</div>` : '';
-  const op = it.opening ? `<div>Apertura: ${it.opening.name} (${it.opening.eco})</div>` : '';
+  const acc = it.tries ? `<div>Prediction hit rate: ${Math.round(it.accuracy * 100)}% (${it.tries})</div>` : '';
+  const op = it.opening ? `<div>Opening: ${it.opening.name} (${it.opening.eco})</div>` : '';
   const ms = analysis && it.mastersNote ? `<div>${it.mastersNote}</div>` : '';
   $('intent').innerHTML = `<div class="intent-label">${it.label}</div><div class="meter"><div style="width:${conf}%"></div></div>` +
-    `<div class="intent-meta"><div>Confianza ${conf}% · presión sobre mi rey: ${it.pressure}</div>${op}${ms}${thr}${acc}` +
-    `<div>Otras lecturas: ${it.plans.slice(1).map((p) => p.label).join(' · ')}</div></div><div class="pred" id="pred"></div>`;
+    `<div class="intent-meta"><div>Confidence ${conf}% · pressure on my king: ${it.pressure}</div>${op}${ms}${thr}${acc}` +
+    `<div>Other readings: ${it.plans.slice(1).map((p) => p.label).join(' · ')}</div></div><div class="pred" id="pred"></div>`;
   arrows.threat = it.threat && it.threat.gain > 80 ? it.threat.move : null;
   drawArrows();
 }
 
 function paintPrediction(pred) {
-  $('phase').textContent = 'Lector: esperando tu jugada';
+  $('phase').textContent = 'Reader: waiting for your move';
   net.setActive(null);
   const el = $('pred');
   if (!el || !analysis) return;
-  el.innerHTML = '<span class="muted">Creo que vas a jugar:</span>' + pred.map((p) => `<span><b>${p.san}</b> ${Math.round(p.p * 100)}%</span>`).join('');
+  el.innerHTML = '<span class="muted">I think you will play:</span>' + pred.map((p) => `<span><b>${p.san}</b> ${Math.round(p.p * 100)}%</span>`).join('');
 }
 
 // "Por qué esta jugada": las fuentes y estadísticas que usó La Cabra.
@@ -852,7 +853,7 @@ function paintTrace(d) {
   const el = $('trace');
   if (!el || !d.trace) return;
   const chosen = d.chosen;
-  const agents = [['Calculador', 'calc'], ['Profeta', 'prof'], ['Memoria', 'mem'], ['Lector', 'lect'], ['Atacante', 'atq'], ['Estratega', 'estr'], ['Absorbidos', 'orac'], ['Presión', 'pres'], ['Boa', 'boa']];
+  const agents = [['Calculator', 'calc'], ['Prophet', 'prof'], ['Memory', 'mem'], ['Reader', 'lect'], ['Attacker', 'atq'], ['Strategist', 'estr'], ['Absorbed', 'orac'], ['Pressure', 'pres'], ['Boa', 'boa']];
   const val = { mem: chosen.mem, lect: chosen.lect, atq: chosen.atq, estr: chosen.estr, orac: chosen.orac, pres: chosen.pres, boa: chosen.boa };
   const bars = agents.filter(([, k]) => val[k] != null).map(([name, k]) => {
     const v = val[k] || 0;
@@ -911,15 +912,15 @@ function onAnalystEvent(ev) {
 
 function announce(m, cls) {
   if (cls.cls === 'brilliant') {
-    toast(`¡${m.san}!! Jugada brillante`);
-    log('brill', `Tu ${m.san}: ¡brillante!`);
+    toast(`${m.san}!! Brilliant move`);
+    log('brill', `Your ${m.san}: brilliant!`);
   }
   if (!analysis) return;
   const L = CLASSES[cls.cls].label;
-  if (cls.cls === 'great') toast(`${m.san}! Gran jugada`);
-  const better = ['inaccuracy', 'mistake', 'blunder'].includes(cls.cls) && cls.bestSan ? ` Mejor era <b>${cls.bestSan}</b>.` : '';
+  if (cls.cls === 'great') toast(`${m.san}! Great move`);
+  const better = ['inaccuracy', 'mistake', 'blunder'].includes(cls.cls) && cls.bestSan ? ` Best was <b>${cls.bestSan}</b>.` : '';
   if (cls.cls !== 'brilliant') log(['best', 'great', 'excellent'].includes(cls.cls) ? 'ok' : 'info', `Tu ${m.san}: ${L}.${better.replace(/<\/?b>/g, '')}`);
-  if (live() && busy) setStatus(`Tu <b>${m.san}</b>: <span style="color:var(--c-${cls.cls})">${L}</span>.${better}`);
+  if (live() && busy) setStatus(`Your <b>${m.san}</b>: <span style="color:var(--c-${cls.cls})">${L}</span>.${better}`);
 }
 
 function toast(text) {
@@ -932,8 +933,8 @@ function toast(text) {
 
 // ---------- Revisión final ----------
 function openReview(title, sub) {
-  $('rv-title').textContent = title === 'Jaque mate' ? sub : title;
-  $('rv-sub').textContent = `${title === 'Jaque mate' ? 'Por jaque mate' : sub[0].toUpperCase() + sub.slice(1)} · ${Math.ceil(game.history().length / 2)} jugada${Math.ceil(game.history().length / 2) === 1 ? '' : 's'}`;
+  $('rv-title').textContent = title === 'Checkmate' ? sub : title;
+  $('rv-sub').textContent = `${title === 'Checkmate' ? 'By checkmate' : sub[0].toUpperCase() + sub.slice(1)} · ${Math.ceil(game.history().length / 2)} move${Math.ceil(game.history().length / 2) === 1 ? '' : 's'}`;
   fillReview();
   try { $('review').showModal(); } catch { /* ya abierto */ }
 }
@@ -944,10 +945,10 @@ function fillReview() {
   const cb = analyst.counts(bot);
   const ah = analyst.accuracy(human);
   const ab = analyst.accuracy(bot);
-  $('rv-grid').innerHTML = `<span></span><span class="hd">Vos</span><span class="hd">${BOT_NAME}</span>` +
-    (analysis ? `<span class="lab">Precisión</span><span class="acc-big">${ah != null ? ah.toFixed(1) : '—'}</span><span class="acc-big">${ab != null ? ab.toFixed(1) : '—'}</span>` : '') +
+  $('rv-grid').innerHTML = `<span></span><span class="hd">You</span><span class="hd">${BOT_NAME}</span>` +
+    (analysis ? `<span class="lab">Accuracy</span><span class="acc-big">${ah != null ? ah.toFixed(1) : '—'}</span><span class="acc-big">${ab != null ? ab.toFixed(1) : '—'}</span>` : '') +
     keys.map((k) => `<span class="lab"><span class="mini k-${k}">${CLASSES[k].sym}</span>${CLASSES[k].label}</span><span class="n" style="color:var(--c-${k})">${ch[k] || 0}</span><span class="n" style="color:var(--c-${k})">${cb[k] || 0}</span>`).join('') +
-    (analysis ? '' : '<span class="lab muted" style="grid-column:1/-1">Tocá «Revisar» para ver la precisión y cada jugada evaluada.</span>');
+    (analysis ? '' : '<span class="lab muted" style="grid-column:1/-1">Tap “Review” to see accuracy and every move evaluated.</span>');
 }
 
 $('review').addEventListener('close', () => {
@@ -982,7 +983,7 @@ function setAnalysis(on, announceIt = false) {
   paintGraph();
   if (ensemble.reader.last) paintIntent(ensemble.reader.last);
   if (analysis && ensemble.prediction && !busy) paintPrediction(ensemble.prediction);
-  if (announceIt) toast(analysis ? 'Modo análisis: mejor jugada, flechas y evaluación de cada jugada' : 'Modo partida: sin ayudas (los brillantes se siguen mostrando)');
+  if (announceIt) toast(analysis ? 'Analysis mode: best move, arrows and every move evaluated' : 'Game mode: no help (brilliant moves are still shown)');
 }
 $('analysis').addEventListener('click', () => setAnalysis(!analysis, true));
 
@@ -1009,10 +1010,10 @@ function doDownload(kind) {
   const { opening } = openings.identify(game);
   const opts = { result: resultText(), opening, startFen, analyst, human, botName: BOT_NAME };
   const stamp = new Date().toISOString().slice(0, 10);
-  if (kind === 'pgn-evals') download(`la-cabra-${stamp}.pgn`, buildPgn(game, { ...opts, withEvals: true }));
-  else if (kind === 'pgn') download(`la-cabra-${stamp}.pgn`, buildPgn(game, opts));
-  else if (kind === 'copy-pgn') copy(buildPgn(game, { ...opts, withEvals: true }), 'PGN copiado');
-  else if (kind === 'copy-fen') copy(fenAt(view), 'FEN copiado');
+  if (kind === 'pgn-evals') download(`gruff-${stamp}.pgn`, buildPgn(game, { ...opts, withEvals: true }));
+  else if (kind === 'pgn') download(`gruff-${stamp}.pgn`, buildPgn(game, opts));
+  else if (kind === 'copy-pgn') copy(buildPgn(game, { ...opts, withEvals: true }), 'PGN copied');
+  else if (kind === 'copy-fen') copy(fenAt(view), 'FEN copied');
   else if (kind === 'lichess') window.open(lichessUrl(game, startFen), '_blank', 'noopener');
 }
 
@@ -1021,7 +1022,7 @@ async function copy(text, msg) {
     await navigator.clipboard.writeText(text);
     toast(msg);
   } catch {
-    toast('No pude copiar al portapapeles');
+    toast('Could not copy to the clipboard');
   }
 }
 
@@ -1065,7 +1066,7 @@ function log(kind, text) {
 // ---------- Arranque ----------
 $('analysis').setAttribute('aria-pressed', String(analysis));
 const abs = getAbsorbed();
-if (abs.length) log('info', `Modelos absorbidos en la Arena: ${abs.map((id) => CHALLENGERS.find((c) => c.id === id)?.name).join(', ')}.`);
+if (abs.length) log('info', `Models absorbed in the Arena: ${abs.map((id) => CHALLENGERS.find((c) => c.id === id)?.name).join(', ')}.`);
 const params = new URLSearchParams(location.search);
 const urlFen = params.get('fen');
 // ?review=N abre la partida N de la Arena global para revisarla con el analista (sin jugar).
@@ -1079,7 +1080,7 @@ if (urlFen) {
     initial = urlFen;
     initialColor = 'w'; // con ?fen= jugás con blancas (si mueven negras, La Cabra juega primero)
   } catch {
-    toast('La posición del enlace no es válida');
+    toast('The position in the link is not valid');
   }
 }
 buildSquares();
@@ -1093,7 +1094,7 @@ async function loadReview(g) {
   human = g.cabraColor === 'w' ? 'b' : 'w';
   bot = g.cabraColor;
   flipped = g.cabraColor === 'b';
-  reviewNames = { w: g.white, b: g.black };
+  reviewNames = { w: gruffName(g.white), b: gruffName(g.black) };
   pieceEls.forEach((el) => el.remove());
   pieceEls.clear();
   busy = true; // no se juega: sólo se revisa
@@ -1104,9 +1105,9 @@ async function loadReview(g) {
   view = 0;
   renderBoard();
   afterMove(null);
-  setStatus(`Revisando <b>${g.white} – ${g.black}</b> (${g.result === 'draw' ? 'tablas' : g.result === 'cabra' ? 'ganó La Cabra' : 'perdió La Cabra'}, ${g.reason}). Usá ← → para recorrerla.`);
-  $('phase').textContent = 'Modo revisión';
+  setStatus(`Reviewing <b>${gruffName(g.white)} – ${gruffName(g.black)}</b> (${g.result === 'draw' ? 'draw' : g.result === 'cabra' ? 'Gruff won' : 'Gruff lost'}, ${reasonEn(g.reason)}). Use ← → to step through it.`);
+  $('phase').textContent = 'Review mode';
 }
 
-Promise.all([botEngine.ready, anEngine.ready]).then(() => (reviewGame ? loadReview(reviewGame) : newGame(initial, initialColor))).catch((e) => setStatus(`No se pudo cargar el motor: ${e}`));
+Promise.all([botEngine.ready, anEngine.ready]).then(() => (reviewGame ? loadReview(reviewGame) : newGame(initial, initialColor))).catch((e) => setStatus(`Could not load the engine: ${e}`));
 openings.ready.then(() => renderOpening());

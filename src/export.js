@@ -15,16 +15,16 @@ function evalTag(e) {
  * opts: { withEvals, result, opening, startFen, analyst, accuracy }
  */
 export function buildPgn(game, opts = {}) {
-  const { withEvals = false, result = '*', opening, startFen, analyst, human = 'w', botName = 'La Cabra' } = opts;
+  const { withEvals = false, result = '*', opening, startFen, analyst, human = 'w', botName = 'Gruff' } = opts;
   const botLabel = `${botName} (Stockfish 17.1 + ensemble)`;
   const hist = game.history({ verbose: true });
   const headers = [
-    ['Event', `Partida contra ${botName}`],
+    ['Event', `Game vs ${botName}`],
     ['Site', location.origin + location.pathname],
     ['Date', pgnDate()],
     ['Round', '-'],
-    ['White', human === 'w' ? 'Vos' : botLabel],
-    ['Black', human === 'b' ? 'Vos' : botLabel],
+    ['White', human === 'w' ? 'You' : botLabel],
+    ['Black', human === 'b' ? 'You' : botLabel],
     ['Result', result],
   ];
   if (opening) {
@@ -57,7 +57,7 @@ export function buildPgn(game, opts = {}) {
       if (ev) parts.push(`[%eval ${ev}]`);
       if (cls) {
         let txt = CLASSES[cls.cls].label;
-        if (['inaccuracy', 'mistake', 'blunder'].includes(cls.cls) && cls.bestSan) txt += `. Mejor era ${cls.bestSan}`;
+        if (['inaccuracy', 'mistake', 'blunder'].includes(cls.cls) && cls.bestSan) txt += `. Best was ${cls.bestSan}`;
         parts.push(txt + '.');
       }
       if (parts.length) tokens.push(`{ ${parts.join(' ')} }`);

@@ -1,26 +1,26 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Arena · La Cabra</title>
-  <meta name="description" content="La Cabra juega sola contra otros modelos de ajedrez y absorbe a los que le ganan.">
+  <title>Arena · Gruff</title>
+  <meta name="description" content="Gruff plays nonstop against other chess engines and absorbs the ones that beat it.">
   <link rel="icon" href="assets/cabra.png">
   <link rel="stylesheet" href="style.css">
 </head>
 <body class="app-page">
   <header class="topbar">
-    <a class="brand" href="./"><img src="assets/cabra.png" alt="" class="brand-avatar"><span>La Cabra</span></a>
+    <a class="brand" href="./"><img src="assets/cabra.png" alt="" class="brand-avatar"><span>Gruff</span></a>
     <nav>
-      <a href="./">Jugar</a>
+      <a href="./">Play</a>
       <a href="arena.html" aria-current="page">Arena</a>
-      <a href="learn.html">Aprender</a>
+      <a href="learn.html">Learn</a>
     </nav>
   </header>
 
   <main class="layout arena-layout">
-    <section class="arena" aria-label="Partida en curso">
-      <div class="evalbar" title="Ventaja"><div class="evalfill" id="evalfill"></div><span class="evaltext top" id="evaltop"></span><span class="evaltext bottom" id="evalbottom"></span></div>
+    <section class="arena" aria-label="Current game">
+      <div class="evalbar" title="Advantage"><div class="evalfill" id="evalfill"></div><span class="evaltext top" id="evaltop"></span><span class="evaltext bottom" id="evalbottom"></span></div>
       <div class="board-col">
         <div class="player"><div class="avatar" id="top-av"></div><div class="pinfo"><div class="pname" id="top-name">—</div><div class="captured" id="top-sub"></div></div></div>
         <div class="board-holder static" id="holder"><div class="squares" id="squares"></div><div class="pieces" id="pieces"></div><div class="badges" id="badges"></div><div class="banner" id="banner" hidden></div></div>
@@ -31,11 +31,11 @@
     <aside class="side">
       <section class="card mind">
         <header class="mind-head">
-          <div><h2>Arena automática</h2><p class="phase" id="phase">Detenida</p></div>
+          <div><h2>Automatic Arena</h2><p class="phase" id="phase">Stopped</p></div>
           <div class="icon-row">
-            <select id="rival" class="rival-select" title="Contra quién juega La Cabra" aria-label="Rival"></select>
-            <button type="button" class="icon-btn primary" id="run" title="Empezar" aria-label="Empezar"></button>
-            <button type="button" class="icon-btn" id="reset" title="Borrar récord y absorbidos" aria-label="Borrar récord y absorbidos"></button>
+            <select id="rival" class="rival-select" title="Who Gruff plays against" aria-label="Opponent"></select>
+            <button type="button" class="icon-btn primary" id="run" title="Start" aria-label="Start"></button>
+            <button type="button" class="icon-btn" id="reset" title="Erase record and absorbed models" aria-label="Erase record and absorbed models"></button>
           </div>
         </header>
         <canvas id="net" class="net"></canvas>
@@ -44,24 +44,24 @@
       <section class="card tabs-card">
         <div class="tabs" role="tablist">
           <button role="tab" aria-selected="true" data-tab="global">Global</button>
-          <button role="tab" aria-selected="false" data-tab="local">Tu navegador</button>
-          <button role="tab" aria-selected="false" data-tab="game">Partida</button>
+          <button role="tab" aria-selected="false" data-tab="local">Your browser</button>
+          <button role="tab" aria-selected="false" data-tab="game">Game</button>
         </div>
         <div class="tabpanel" data-panel="global">
-          <div id="global"><span class="muted">Cargando…</span></div>
+          <div id="global"><span class="muted">Loading…</span></div>
         </div>
         <div class="tabpanel" data-panel="local" hidden>
           <div id="contribute"></div>
-          <h3 style="margin-top:12px">Resultados en este navegador</h3>
+          <h3 style="margin-top:12px">Results in this browser</h3>
           <table class="mtable standings" id="standings"></table>
-          <h3 style="margin-top:12px">Absorbidos</h3>
+          <h3 style="margin-top:12px">Absorbed</h3>
           <div id="absorbed" class="absorbed"></div>
-          <p class="fine">Un rival queda absorbido si le gana una partida a La Cabra o si, tras 4 partidas, saca 50 % o más.</p>
+          <p class="fine">An opponent is absorbed if it beats Gruff once, or scores 50% or more after 4 games.</p>
         </div>
         <div class="tabpanel" data-panel="game" hidden>
           <div class="stickers" id="stickers"></div>
           <ol class="movelist" id="movelist"></ol>
-          <h3 style="margin-top:12px">Bitácora</h3>
+          <h3 style="margin-top:12px">Log</h3>
           <ol class="log" id="log"></ol>
         </div>
       </section>

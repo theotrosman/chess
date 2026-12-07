@@ -14,6 +14,9 @@ const RELEVANCE = {
   estr: { material: 0.2, ataque: 0.1, defensa: 0.8, centro: 1, movilidad: 1, fase: 0.5, 'intención': 0.1, amenaza: 0.1, memoria: 0.3 },
 };
 
+// Nombres de los rasgos en pantalla (los datos internos siguen en castellano).
+const IN_EN = { material: 'material', ataque: 'attack', defensa: 'defense', centro: 'center', movilidad: 'mobility', fase: 'phase', memoria: 'memory', 'intención': 'intent', amenaza: 'threat' };
+
 export class NetView {
   constructor(canvas) {
     this.canvas = canvas;
@@ -162,7 +165,7 @@ export class NetView {
       node(ctx, i.x, i.y, 5 + Math.abs(v) * 4, v >= 0 ? pos : neg, Math.abs(v), line);
       ctx.fillStyle = muted;
       ctx.textAlign = 'right';
-      ctx.fillText(i.k, i.x - 12, i.y);
+      ctx.fillText(IN_EN[i.k] ?? i.k, i.x - 12, i.y);
     }
     // Inteligencias
     for (const a of L.agents) {
@@ -199,7 +202,7 @@ export class NetView {
     if (!L.outputs.length) {
       ctx.fillStyle = muted;
       ctx.textAlign = 'right';
-      ctx.fillText('candidatas', this.w - 16, this.h / 2);
+      ctx.fillText('candidates', this.w - 16, this.h / 2);
     }
   }
 }

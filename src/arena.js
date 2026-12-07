@@ -9,6 +9,7 @@ import { CHALLENGERS, challengerMove, getAbsorbed, absorb, resetAbsorbed, engine
 import { ICONS } from './icons.js';
 import { winProb, Analyst, CLASSES } from './analyst.js';
 import { fileOf, rankOf } from './features.js';
+import { gruffName, reasonEn, historyText, rivalName, progressEn } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
 const KEY = 'cabra-arena';
@@ -18,14 +19,14 @@ renderGlobal(learned.arena);
 
 function pressureLine(st) {
   const p = st.pressure;
-  if (!p || p.rateP == null) return '<p class="fine" style="margin:4px 0 0">Presión: juntando datos para saber si provoca errores.</p>';
+  if (!p || p.rateP == null) return '<p class="fine" style="margin:4px 0 0">Pressure: collecting data to tell whether it induces mistakes.</p>';
   const ok = p.pValue < 0.05;
-  return `<p class="fine" style="margin:4px 0 0">Presión: el rival se equivoca en el <b>${(p.rateP * 100).toFixed(1)}%</b> de las jugadas de presión contra el ${(p.rateN * 100).toFixed(1)}% de las normales (${ok ? `<b style="color:var(--pos)">significativo, p ${p.pValue < 0.0001 ? '< 0,0001' : `= ${p.pValue}`}</b>` : `p = ${p.pValue}, todavía no significativo`}).</p>`;
+  return `<p class="fine" style="margin:4px 0 0">Pressure: opponents blunder on <b>${(p.rateP * 100).toFixed(1)}%</b> of pressure moves vs ${(p.rateN * 100).toFixed(1)}% of normal ones (${ok ? `<b style="color:var(--pos)">significant, p ${p.pValue < 0.0001 ? '< 0.0001' : `= ${p.pValue}`}</b>` : `p = ${p.pValue}, not significant yet`}).</p>`;
 }
 function colorLine(st) {
   const c = st.byColor;
   if (!c || !c.w.n || !c.b.n) return '';
-  return `<p class="fine" style="margin:2px 0 0">Con blancas puntúa ${Math.round((c.w.points / c.w.n) * 100)}% (${c.w.n}) · con negras ${Math.round((c.b.points / c.b.n) * 100)}% (${c.b.n}).</p>`;
+  return `<p class="fine" style="margin:2px 0 0">Scores ${Math.round((c.w.points / c.w.n) * 100)}% with white (${c.w.n}) · with black ${Math.round((c.b.points / c.b.n) * 100)}% (${c.b.n}).</p>`;
 }
 
 // Arena global: lo que juega GitHub Actions todas las horas.
@@ -33,32 +34,32 @@ function renderGlobal(a) {
   const el = document.getElementById('global');
   if (!el) return;
   if (!a?.rivals || !Object.keys(a.rivals).length) {
-    el.innerHTML = '<p class="muted">Todavía no terminó ninguna corrida en GitHub Actions. Corre sola cada hora.</p>';
+    el.innerHTML = '<p class="muted">No GitHub Actions run has finished yet. It runs on its own every hour.</p>';
     return;
   }
   const rows = Object.entries(a.rivals).sort((x, y) => y[1].n - x[1].n).map(([id, s]) => {
     const score = s.n ? Math.round(((s.l + s.d / 2) / s.n) * 100) : 0;
     const abs = a.absorbed.includes(id.replace(/^web-/, ''));
-    const status = abs ? '<span class="pill ok">Absorbido</span>' : id === 'mutant' ? '<span class="pill">Autoajuste</span>' : `<span class="progress-txt">${s.progress || ''}</span>`;
-    return `<tr><td><b>${s.name}</b><div>${status}</div></td><td>${s.n}</td><td class="c-win">${s.l}</td><td>${s.d}</td><td class="c-loss">${s.w}</td><td>${score}%</td></tr>`;
+    const status = abs ? '<span class="pill ok">Absorbed</span>' : id === 'mutant' ? '<span class="pill">Self-tuning</span>' : `<span class="progress-txt">${progressEn(s.progress || '')}</span>`;
+    return `<tr><td><b>${rivalName(s.name, id)}</b><div>${status}</div></td><td>${s.n}</td><td class="c-win">${s.l}</td><td>${s.d}</td><td class="c-loss">${s.w}</td><td>${score}%</td></tr>`;
   }).join('');
-  const when = new Date(a.updated).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' });
+  const when = new Date(a.updated).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' });
   const recent = (a.recent || []).slice(0, 10).map((g, i) => {
-    const r = g.result === 'cabra' ? '<b style="color:var(--pos)">ganó La Cabra</b>' : g.result === 'draw' ? 'tablas' : `<b style="color:var(--neg)">ganó ${g.cabraColor === 'w' ? g.black : g.white}</b>`;
+    const r = g.result === 'cabra' ? '<b style="color:var(--pos)">Gruff won</b>' : g.result === 'draw' ? 'draw' : `<b style="color:var(--neg)">${rivalName(g.cabraColor === 'w' ? g.black : g.white)} won</b>`;
     const href = 'data:application/x-chess-pgn;charset=utf-8,' + encodeURIComponent(g.pgn);
     const extra = g.brilliants ? ` · <b style="color:var(--c-brilliant)">${g.brilliants} !!</b>` : '';
-    return `<li>${g.white} – ${g.black}: ${r} <span class="y">· ${g.opening ? g.opening.split(':')[0] + ' · ' : ''}${g.reason}${extra} · <a href="./?review=${i}">Revisar</a> · <a href="${href}" download="cabra-${g.rival}.pgn">PGN</a></span></li>`;
+    return `<li>${rivalName(g.white)} – ${rivalName(g.black)}: ${r} <span class="y">· ${g.opening ? g.opening.split(':')[0] + ' · ' : ''}${reasonEn(g.reason)}${extra} · <a href="./?review=${i}">Review</a> · <a href="${href}" download="gruff-${g.rival}.pgn">PGN</a></span></li>`;
   }).join('');
-  const hist = (a.history || []).slice(0, 5).map((h) => `<li>${h.text}</li>`).join('');
+  const hist = (a.history || []).slice(0, 5).map((h) => `<li>${historyText(h.text)}</li>`).join('');
   const st = a.stats || {};
   const winrate = st.games ? Math.round(((st.cabraWins + st.draws / 2) / st.games) * 100) : null;
-  el.innerHTML = `<div class="ver"><b>La Cabra v${(a.version ?? 0.43).toFixed(2)}</b> · motor ${a.core}` +
-    `${a.elo ? ` · <b>Elo ${a.elo.value} ± ${a.elo.ci}</b>` : ''}${winrate != null ? ` · puntúa ${winrate}% en ${st.games} partidas (${st.cabraWins} ganadas, ${st.draws} tablas, ${st.cabraLosses} perdidas)` : ''}</div>` +
+  el.innerHTML = `<div class="ver"><b>Gruff v${(a.version ?? 0.43).toFixed(2)}</b> · engine ${a.core}` +
+    `${a.elo ? ` · <b>Elo ${a.elo.value} ± ${a.elo.ci}</b>` : ''}${winrate != null ? ` · scores ${winrate}% over ${st.games} games (${st.cabraWins} won, ${st.draws} drawn, ${st.cabraLosses} lost)` : ''}</div>` +
     pressureLine(st) + colorLine(st) +
-    `<p class="fine" style="margin:4px 0 8px">Actualizado ${when}${st.web ? ` · ${st.web} partidas aportadas desde navegadores` : ''}</p>` +
-    `<table class="mtable standings"><thead><tr><th>Rival</th><th>Partidas</th><th class="c-win">Ganó La Cabra</th><th>Tablas</th><th class="c-loss">Ganó el rival</th><th>Puntaje de La Cabra</th></tr></thead><tbody>${rows}</tbody></table>` +
-    (hist ? `<h3 style="margin-top:12px">Lo que absorbió</h3><ul class="games">${hist}</ul>` : '') +
-    (recent ? `<h3 style="margin-top:12px">Últimas partidas</h3><ul class="games">${recent}</ul>` : '');
+    `<p class="fine" style="margin:4px 0 8px">Updated ${when}${st.web ? ` · ${st.web} games contributed from browsers` : ''}</p>` +
+    `<table class="mtable standings"><thead><tr><th>Opponent</th><th>Games</th><th class="c-win">Gruff won</th><th>Draws</th><th class="c-loss">Opponent won</th><th>Gruff's score</th></tr></thead><tbody>${rows}</tbody></table>` +
+    (hist ? `<h3 style="margin-top:12px">Evolution log</h3><ul class="games">${hist}</ul>` : '') +
+    (recent ? `<h3 style="margin-top:12px">Latest games</h3><ul class="games">${recent}</ul>` : '');
 }
 const MATE = 90000;
 
@@ -83,7 +84,7 @@ const net = new NetView($('net'));
 let cabra = new Ensemble(cabraEngine, { openings, explorer }, (ev) => {
   if (ev.type === 'phase') {
     net.setActive(ev.agent);
-    $('phase').textContent = `La Cabra · ${ev.text}`;
+    $('phase').textContent = `Gruff · ${ev.text}`;
   } else if (ev.type === 'inputs') net.setInputs(ev.inputs);
   else if (ev.type === 'info') net.pulse(ev.agent, 0.05);
   else if (ev.type === 'decision') {
@@ -113,17 +114,17 @@ const rec = (id) => (record[id] ||= { w: 0, d: 0, l: 0, n: 0 }); // w = ganó el
 
 function renderStandings() {
   const abs = getAbsorbed();
-  $('standings').innerHTML = '<thead><tr><th>Rival</th><th>Partidas</th><th class="c-win">Ganó La Cabra</th><th>Tablas</th><th class="c-loss">Ganó el rival</th><th>Estado</th></tr></thead><tbody>' +
+  $('standings').innerHTML = '<thead><tr><th>Opponent</th><th>Games</th><th class="c-win">Gruff won</th><th>Draws</th><th class="c-loss">Opponent won</th><th>Status</th></tr></thead><tbody>' +
     CHALLENGERS.map((c) => {
       const r = rec(c.id);
-      return `<tr><td><b title="${c.desc}">${c.name}</b></td><td>${r.n}</td><td class="c-win">${r.l}</td><td>${r.d}</td><td class="c-loss">${r.w}</td><td>${abs.includes(c.id) ? '<span class="pill ok">Absorbido</span>' : r.n ? '<span class="pill">En prueba</span>' : '<span class="pill">Sin jugar</span>'}</td></tr>`;
+      return `<tr><td><b title="${c.desc}">${c.name}</b></td><td>${r.n}</td><td class="c-win">${r.l}</td><td>${r.d}</td><td class="c-loss">${r.w}</td><td>${abs.includes(c.id) ? '<span class="pill ok">Absorbed</span>' : r.n ? '<span class="pill">On trial</span>' : '<span class="pill">Not played</span>'}</td></tr>`;
     }).join('') + '</tbody>';
   $('absorbed').innerHTML = abs.length
     ? abs.map((id) => {
       const c = CHALLENGERS.find((x) => x.id === id);
       return `<div class="abs-item"><span class="pill ok">${c.short}</span><div><b>${c.name}</b><div class="muted">${c.absorbedAs}</div></div></div>`;
     }).join('')
-    : '<span class="muted">Nadie le ganó todavía.</span>';
+    : '<span class="muted">Nobody has beaten it yet.</span>';
 }
 
 // ---------- Tablero ----------
@@ -215,7 +216,7 @@ function paintMaterial(game, flip) {
       return k ? `<span class="grp">${Array.from({ length: k }, () => `<img src="vendor/pieces/${opp}${t.toUpperCase()}.svg" alt="">`).join('')}</span>` : '';
     }).join('');
     const mine = color === 'w' ? diff : -diff;
-    return caps + (mine > 0 ? `<span class="matpill" title="Ventaja de material">+${mine}</span>` : '');
+    return caps + (mine > 0 ? `<span class="matpill" title="Material advantage">+${mine}</span>` : '');
   };
   const bottom = flip ? 'b' : 'w';
   $('bot-sub').innerHTML = bar(bottom);
@@ -301,8 +302,8 @@ async function playGame(ch, cabraColor) {
   $('bot-av').className = 'avatar cabra';
   $('top-av').innerHTML = rivalAv;
   $('top-av').className = 'avatar rival';
-  $('bot-name').innerHTML = `La Cabra <span class="rating">${cabraColor === 'w' ? 'blancas' : 'negras'}</span>`;
-  $('top-name').innerHTML = `${ch.name} <span class="rating">${cabraColor === 'w' ? 'negras' : 'blancas'}</span>`;
+  $('bot-name').innerHTML = `Gruff <span class="rating">${cabraColor === 'w' ? 'white' : 'black'}</span>`;
+  $('top-name').innerHTML = `${ch.name} <span class="rating">${cabraColor === 'w' ? 'black' : 'white'}</span>`;
   // La descripción va de tooltip: la barra queda para el material.
   $('top-name').title = ch.desc;
   $('bot-name').title = `Absorbidos: ${getAbsorbed().map((id) => CHALLENGERS.find((c) => c.id === id).short).join(', ') || 'ninguno'}`;
@@ -325,7 +326,7 @@ async function playGame(ch, cabraColor) {
       $('phase').textContent = `${ch.name} piensa…`;
       net.setActive(null);
       const r = await challengerMove(ch.id, fen, rival, 900);
-      if (!r) return { res: 'draw', reason: `${ch.name} no devolvió jugada` };
+      if (!r) return { res: 'draw', reason: 'sin jugada' };
       uci = r.move;
     }
     game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
@@ -364,11 +365,11 @@ async function loop() {
     else r.l++;
     saveRecord(record);
     queueForGlobal(ch.id, cabraColor, res, lastGame);
-    log(res === 'cabra' ? `Ganó La Cabra contra ${ch.name} (${reason}).` : res === 'draw' ? `Tablas con ${ch.name} (${reason}).` : `¡${ch.name} le ganó a La Cabra! (${reason})`, res === 'rival' ? 'brill' : res === 'cabra' ? 'ok' : '');
+    log(res === 'cabra' ? `Gruff beat ${ch.name} (${reasonEn(reason)}).` : res === 'draw' ? `Draw with ${ch.name} (${reasonEn(reason)}).` : `${ch.name} beat Gruff! (${reasonEn(reason)})`, res === 'rival' ? 'brill' : res === 'cabra' ? 'ok' : '');
     const score = (r.w + r.d / 2) / r.n;
     if (!getAbsorbed().includes(ch.id) && (r.w >= 1 || (r.n >= 4 && score >= 0.5))) {
       absorb(ch.id);
-      log(`${ch.name} queda absorbido: ${ch.absorbedAs}`, 'brill');
+      log(`${ch.name} is absorbed: ${ch.absorbedAs}`, 'brill');
       if (ch.id === 'sf18') {
         // Desde la próxima partida La Cabra piensa con Stockfish 18.
         cabraEngine.worker.terminate();
@@ -382,7 +383,7 @@ async function loop() {
     i++;
   }
   running = false;
-  $('phase').textContent = 'Detenida';
+  $('phase').textContent = 'Stopped';
   net.setActive(null);
   setRunButton();
 }
@@ -390,7 +391,7 @@ async function loop() {
 function setRunButton() {
   const b = $('run');
   b.innerHTML = running && !stopRequested ? ICONS.pause : ICONS.play;
-  b.title = running && !stopRequested ? 'Pausar (termina la jugada en curso)' : 'Empezar';
+  b.title = running && !stopRequested ? 'Pause (finishes the current move)' : 'Start';
   b.setAttribute('aria-label', b.title);
 }
 
@@ -400,7 +401,7 @@ $('run').addEventListener('click', () => {
     cabraEngine.stop();
     rivalEngine.stop();
     sf18Engine.stop();
-    $('phase').textContent = 'Pausando…';
+    $('phase').textContent = 'Pausing…';
     setRunButton();
   } else loop();
 });
@@ -408,19 +409,19 @@ $('run').addEventListener('click', () => {
 $('reset').innerHTML = ICONS.trash;
 $('reset').addEventListener('click', () => {
   if (running) return;
-  if (!confirm('¿Borrar el récord de la Arena y los modelos absorbidos?')) return;
+  if (!confirm('Erase the Arena record and the absorbed models?')) return;
   record = {};
   saveRecord(record);
   resetAbsorbed();
   renderStandings();
-  log('Récord y absorbidos borrados.');
+  log('Record and absorbed models erased.');
 });
 
 setRunButton();
 renderStandings();
 drawBoard(new Chess(), false);
 Promise.all([cabraEngine.ready, rivalEngine.ready, sf18Engine.ready, analystEngine.ready]).then(() => {
-  $('phase').textContent = 'Lista. Tocá ▶ para que empiece a jugar sola.';
+  $('phase').textContent = 'Ready. Tap ▶ and it starts playing on its own.';
 });
 
 // ---------- Las partidas de este navegador se suman solas a la Arena global ----------
@@ -463,8 +464,8 @@ function paintContribute() {
   if (!el) return;
   const sent = load(SKEY, 0);
   const pending = load(QKEY, []).length;
-  el.innerHTML = `<p class="fine" style="margin:0">Las partidas que juegue tu navegador se suman <b>solas</b> a la Arena global: en la próxima corrida horaria se validan jugada por jugada y cuentan para el Elo y las estadísticas.</p>` +
-    `<p class="ver" style="margin:8px 0 0">Enviadas desde acá: <b>${sent}</b>${pending ? ` · ${pending} esperando conexión` : ''}</p>`;
+  el.innerHTML = `<p class="fine" style="margin:0">Games your browser plays join the global Arena <b>automatically</b>: the next hourly run validates them move by move and counts them toward the Elo and the stats.</p>` +
+    `<p class="ver" style="margin:8px 0 0">Sent from here: <b>${sent}</b>${pending ? ` · ${pending} waiting for a connection` : ''}</p>`;
 }
 paintContribute();
 flushPending();
@@ -481,9 +482,9 @@ document.querySelector('.tabs').addEventListener('click', (e) => {
 function showEnd(res, reason, ch) {
   const el = document.getElementById('banner');
   if (!el) return;
-  const title = res === 'cabra' ? 'Ganó La Cabra' : res === 'draw' ? 'Tablas' : `Ganó ${ch.name}`;
+  const title = res === 'cabra' ? 'Gruff wins' : res === 'draw' ? 'Draw' : `${ch.name} wins`;
   el.className = `banner ${res === 'draw' ? 'draw' : 'mate'}`;
-  el.innerHTML = `${res === 'cabra' ? `<span class="crown">${ICONS.crown}</span>` : ''}<b>${title}</b><span>${reason[0].toUpperCase() + reason.slice(1)}</span>`;
+  el.innerHTML = `${res === 'cabra' ? `<span class="crown">${ICONS.crown}</span>` : ''}<b>${title}</b><span>${reasonEn(reason)[0].toUpperCase() + reasonEn(reason).slice(1)}</span>`;
   el.hidden = false;
   setTimeout(() => (el.hidden = true), 4000);
 }
@@ -491,11 +492,11 @@ function showEnd(res, reason, ch) {
 // Selector de rival (se recuerda en este navegador).
 {
   const sel = $('rival');
-  sel.innerHTML = '<option value="all">Todos, rotando</option>' + CHALLENGERS.map((c) => `<option value="${c.id}">${c.name}</option>`).join('');
+  sel.innerHTML = '<option value="all">All, in rotation</option>' + CHALLENGERS.map((c) => `<option value="${c.id}">${c.name}</option>`).join('');
   try { sel.value = localStorage.getItem('cabra-arena-rival') || 'all'; } catch { /* sin almacenamiento */ }
   if (!sel.value || ![...sel.options].some((o) => o.value === sel.value)) sel.value = 'all';
   sel.addEventListener('change', () => {
     try { localStorage.setItem('cabra-arena-rival', sel.value); } catch { /* sin almacenamiento */ }
-    log(`Próximo rival: ${sel.value === 'all' ? 'todos, rotando' : CHALLENGERS.find((c) => c.id === sel.value).name}. Empieza al terminar la partida en curso.`);
+    log(`Next opponent: ${sel.value === 'all' ? 'all, in rotation' : CHALLENGERS.find((c) => c.id === sel.value).name}. Starts when the current game ends.`);
   });
 }
