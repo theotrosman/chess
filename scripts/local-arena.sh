@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# La Arena de La Cabra en tu compu: juega sin parar contra los motores para Mac y las APIs,
-# con prioridad baja, y manda cada partida sola a la Arena global.
+# Gruff's Arena on your computer: plays nonstop against the Mac engines and the APIs,
+# at low priority, and sends every game to the global Arena on its own.
 # Parar: bash scripts/local-arena.sh stop
 cd "$(dirname "$0")/.."
 DIR=engines-local
@@ -14,7 +14,7 @@ if [ "$1" = "stop" ]; then
   [ -f "$PIDFILE" ] && kill "$(cat "$PIDFILE")" 2>/dev/null
   pkill -f "arena-node.mjs .*--post" 2>/dev/null
   rm -f "$PIDFILE"
-  echo "Arena local detenida."
+  echo "Local Arena stopped."
   exit 0
 fi
 
@@ -22,8 +22,8 @@ loop() {
   local slot=$1 i=$1
   while true; do
     local rival=${RIVALS[$((i % ${#RIVALS[@]}))]}
-    echo "$(date '+%F %T') [$slot] La Cabra contra $rival" >> "$LOG"
-    # La última versión de La Cabra (absorbidos y parámetros), desde la web publicada.
+    echo "$(date '+%F %T') [$slot] Gruff vs $rival" >> "$LOG"
+    # The latest Gruff version (absorbed models and parameters), from the published site.
     mkdir -p "$DIR/data"
     for f in arena.json params.json errors.json tuning.json repertoire.json; do curl -fsSL "https://theotrosman.github.io/chess/data/$f" -o "$DIR/data/$f.tmp" && mv "$DIR/data/$f.tmp" "$DIR/data/$f"; done
     nice -n 15 "$NODE" scripts/arena-node.mjs --rival "$rival" --minutes 30 --engines "$DIR" --data "$DIR/data" --post \
@@ -35,4 +35,4 @@ loop() {
 mkdir -p results-local
 ( for s in $(seq 0 $((PARALLEL - 1))); do loop "$s" & sleep 20; done; wait ) &
 echo $! > "$PIDFILE"
-echo "Arena local corriendo ($PARALLEL partidas a la vez). Log: $LOG"
+echo "Local Arena running ($PARALLEL games at a time). Log: $LOG"

@@ -1,4 +1,4 @@
-// Iconos de trazo (24×24), dibujados a mano para no depender de librerías.
+// Stroke icons (24×24), hand-drawn so we do not depend on libraries.
 const svg = (d, extra = '') => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
 
 export const ICONS = {
@@ -21,7 +21,7 @@ export const ICONS = {
   crown: svg('<path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z" fill="currentColor"/>'),
 };
 
-// Reemplaza cada <… data-icon="nombre"> por su icono.
+// Replaces every <… data-icon="name"> with its icon.
 export function hydrateIcons(root = document) {
   root.querySelectorAll('[data-icon]').forEach((el) => {
     el.insertAdjacentHTML('afterbegin', ICONS[el.dataset.icon] || '');

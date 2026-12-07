@@ -1,27 +1,28 @@
-// Informe en PDF del proyecto con los datos reales de la Arena.
-// Uso: node scripts/report.mjs  → docs/informe/la-cabra-informe.html (después se imprime a PDF con Chrome).
+// PDF report of the project with the real Arena data.
+// Usage: node scripts/report.mjs  → docs/report/gruff-report.html (then printed to PDF with Chrome).
 import fs from 'node:fs';
+import { rivalName } from '../src/i18n.js';
 
 const a = JSON.parse(fs.readFileSync('data/arena.json', 'utf8'));
 const errors = JSON.parse(fs.readFileSync('data/errors.json', 'utf8'));
 const rep = fs.existsSync('data/repertoire.json') ? JSON.parse(fs.readFileSync('data/repertoire.json', 'utf8')) : {};
-const OUT = 'docs/informe';
+const OUT = 'docs/report';
 fs.mkdirSync(OUT, { recursive: true });
 
-const fmt = (n) => n.toLocaleString('es-AR');
-const pct = (x, d = 1) => `${(x * 100).toFixed(d).replace('.', ',')} %`;
-const today = new Date().toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' });
+const fmt = (n) => n.toLocaleString('en-US');
+const pct = (x, d = 1) => `${(x * 100).toFixed(d)}%`;
+const today = new Date().toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' });
 
-// Rivales (sin el mutante ni las partidas sueltas de navegadores).
+// Opponents (without the mutant or loose browser games).
 const rivals = Object.entries(a.rivals)
   .filter(([id, s]) => !id.startsWith('web-') && id !== 'mutant' && s.n >= 10)
   .map(([id, s]) => {
-    const n = s.n; const w = s.l; const d = s.d; const l = s.w; // desde La Cabra
+    const n = s.n; const w = s.l; const d = s.d; const l = s.w; // from Gruff's side
     const score = (w + d / 2) / n;
     const v = (w * (1 - score) ** 2 + d * (0.5 - score) ** 2 + l * score ** 2) / n;
     const ci = 1.96 * Math.sqrt(v / n);
     const sig = score - ci > 0.5;
-    return { id, name: s.name, n, w, d, l, score, ci, sig, elo: 400 * Math.log10(Math.min(0.99, score) / (1 - Math.min(0.99, score))) };
+    return { id, name: rivalName(s.name, id), n, w, d, l, score, ci, sig, elo: 400 * Math.log10(Math.min(0.99, score) / (1 - Math.min(0.99, score))) };
   })
   .sort((x, y) => y.score - x.score);
 const tot = rivals.reduce((t, r) => ({ n: t.n + r.n, w: t.w + r.w, d: t.d + r.d, l: t.l + r.l }), { n: 0, w: 0, d: 0, l: 0 });
@@ -31,26 +32,26 @@ const sf19 = rivals.find((r) => r.id === 'sf19');
 const p = a.stats.pressure;
 const bc = a.stats.byColor;
 
-// --- Gráfico: resultados por rival con intervalo de confianza ---
+// --- Chart: results by opponent with confidence interval ---
 function resultsChart() {
   const W = 680; const rowH = 30; const L = 170; const BW = 330; const top = 26;
   const H = top + rivals.length * rowH + 40;
   let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica, Arial, sans-serif">`;
-  s += `<text x="${L}" y="14" font-size="10" fill="#6b6964">ganó La Cabra</text><text x="${L + BW / 2 - 14}" y="14" font-size="10" fill="#6b6964">tablas</text><text x="${L + BW - 60}" y="14" font-size="10" fill="#6b6964">ganó el rival</text>`;
+  s += `<text x="${L}" y="14" font-size="10" fill="#6b6964">Gruff won</text><text x="${L + BW / 2 - 14}" y="14" font-size="10" fill="#6b6964">draw</text><text x="${L + BW - 60}" y="14" font-size="10" fill="#6b6964">opponent won</text>`;
   rivals.forEach((r, i) => {
     const y = top + i * rowH;
     const ww = (r.w / r.n) * BW; const dw = (r.d / r.n) * BW; const lw = (r.l / r.n) * BW;
     s += `<text x="${L - 10}" y="${y + 15}" font-size="11.5" text-anchor="end" fill="#1d1c1a">${r.name}</text>`;
     s += `<rect x="${L}" y="${y + 4}" width="${ww}" height="16" fill="#5d9a2f"/><rect x="${L + ww}" y="${y + 4}" width="${dw}" height="16" fill="#c9c5bc"/><rect x="${L + ww + dw}" y="${y + 4}" width="${lw}" height="16" fill="#d9603f"/>`;
     s += `<text x="${L + BW + 10}" y="${y + 15}" font-size="11" fill="#1d1c1a">${r.w}–${r.d}–${r.l}</text>`;
-    s += `<text x="${L + BW + 84}" y="${y + 15}" font-size="11" font-weight="700" fill="${r.sig ? '#3f7a1c' : '#1d1c1a'}">${pct(r.score, 1)} ± ${(r.ci * 100).toFixed(1).replace('.', ',')}${r.sig ? ' ✓' : ''}</text>`;
+    s += `<text x="${L + BW + 84}" y="${y + 15}" font-size="11" font-weight="700" fill="${r.sig ? '#3f7a1c' : '#1d1c1a'}">${pct(r.score, 1)} ± ${(r.ci * 100).toFixed(1)}${r.sig ? ' ✓' : ''}</text>`;
   });
   s += `<line x1="${L + BW / 2}" x2="${L + BW / 2}" y1="${top}" y2="${top + rivals.length * rowH}" stroke="#1d1c1a" stroke-dasharray="3 3" stroke-width="0.8"/>`;
   s += `</svg>`;
   return s;
 }
 
-// --- Gráfico: Elo a lo largo del tiempo ---
+// --- Chart: Elo over time ---
 function eloChart() {
   const hs = a.eloHistory || [];
   const W = 680; const H = 200; const L = 50; const R = 14; const T = 14; const B = 30;
@@ -61,30 +62,30 @@ function eloChart() {
   let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica, Arial, sans-serif">`;
   for (let k = 0; k <= 4; k++) { const v = lo + ((hi - lo) * k) / 4; s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#e4e1da"/><text x="${L - 6}" y="${y(v) + 3}" font-size="10" text-anchor="end" fill="#6b6964">${Math.round(v)}</text>`; }
   s += `<polyline fill="none" stroke="#3a6fd1" stroke-width="2.2" points="${hs.map((h, i) => `${x(i)},${y(h.value)}`).join(' ')}"/>`;
-  hs.forEach((h, i) => { if (i === 0 || i === hs.length - 1) s += `<text x="${x(i)}" y="${H - 10}" font-size="10" text-anchor="${i ? 'end' : 'start'}" fill="#6b6964">${h.games} partidas</text>`; });
+  hs.forEach((h, i) => { if (i === 0 || i === hs.length - 1) s += `<text x="${x(i)}" y="${H - 10}" font-size="10" text-anchor="${i ? 'end' : 'start'}" fill="#6b6964">${h.games} games</text>`; });
   s += `</svg>`;
   return s;
 }
 
-// --- Gráfico: experimento de la Presión ---
+// --- Chart: the Pressure experiment ---
 function pressureChart() {
   const W = 680; const H = 120; const L = 250; const BW = 340; const max = Math.max(p.rateP, p.rateN) * 1.3;
-  const rows = [['Tras una jugada de presión', p.rateP, p.pN, '#5d9a2f'], ['Tras una jugada normal', p.rateN, p.nN, '#a9a59c']];
+  const rows = [['After a pressure move', p.rateP, p.pN, '#5d9a2f'], ['After a normal move', p.rateN, p.nN, '#a9a59c']];
   let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica, Arial, sans-serif">`;
   rows.forEach(([label, r, n, c], i) => {
     const y = 14 + i * 48; const ci = 1.96 * Math.sqrt(r * (1 - r) / n);
     s += `<text x="${L - 10}" y="${y + 18}" font-size="12" text-anchor="end" fill="#1d1c1a">${label}</text>`;
     s += `<rect x="${L}" y="${y + 4}" width="${(r / max) * BW}" height="22" fill="${c}"/>`;
     s += `<line x1="${L + ((r - ci) / max) * BW}" x2="${L + ((r + ci) / max) * BW}" y1="${y + 15}" y2="${y + 15}" stroke="#1d1c1a" stroke-width="1.5"/>`;
-    s += `<text x="${L + (Math.max(r, r + ci) / max) * BW + 10}" y="${y + 19}" font-size="12" font-weight="700" fill="#1d1c1a">${pct(r)} <tspan font-weight="400" fill="#6b6964">(${fmt(n)} jugadas)</tspan></text>`;
+    s += `<text x="${L + (Math.max(r, r + ci) / max) * BW + 10}" y="${y + 19}" font-size="12" font-weight="700" fill="#1d1c1a">${pct(r)} <tspan font-weight="400" fill="#6b6964">(${fmt(n)} moves)</tspan></text>`;
   });
   s += `</svg>`;
   return s;
 }
 
-const evo = [['1ª prueba', 'Ensemble repartiendo el tiempo en muchas búsquedas', '0–8–12', 0.20], ['2ª prueba', 'Búsqueda principal a fondo + árbitro', '5–24–3', 0.53], ['3ª prueba', '+ Presión, Boa, anti-tablas, nube de Lichess', '7–29–4', 0.54], [`v${a.version.toFixed(2)} hoy`, 'Aprende de sus derrotas, SPRT, repertorio propio, ponder, novedades', `${tot.w}–${tot.d}–${tot.l}`, (tot.w + tot.d / 2) / tot.n]];
+const evo = [['1st test', 'Ensemble splitting its time across many searches', '0–8–12', 0.20], ['2nd test', 'One deep main search + arbiter', '5–24–3', 0.53], ['3rd test', '+ Pressure, Boa, anti-draw, Lichess cloud', '7–29–4', 0.54], [`v${a.version.toFixed(2)} today`, 'Learns from its losses, SPRT, own repertoire, ponder, novelties', `${tot.w}–${tot.d}–${tot.l}`, (tot.w + tot.d / 2) / tot.n]];
 
-const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>La Cabra — informe</title><style>
+const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Gruff — report</title><style>
 @page { size: A4; margin: 18mm 17mm 18mm; }
 * { box-sizing: border-box; }
 body { font-family: Helvetica, Arial, sans-serif; color: #1d1c1a; font-size: 10.6pt; line-height: 1.5; margin: 0; }
@@ -121,84 +122,84 @@ h2, h3 { break-after: avoid; } .figure, .callout, .warn, table, tr, pre, .grid2 
 
 <section class="cover">
   <img src="../../assets/cabra.png" alt="">
-  <div class="kicker">Informe · ${today}</div>
-  <h1>La Cabra</h1>
-  <div class="sub">Un motor de ajedrez por ensamble de modelos predictivos que juega solo contra los mejores motores del mundo, aprende de sus derrotas y ${all ? 'tiene balance positivo contra todos ellos' : 'compite con todos ellos'}.</div>
+  <div class="kicker">Report · ${today}</div>
+  <h1>Gruff</h1>
+  <div class="sub">A chess engine built as an ensemble of predictive models that plays the strongest engines in the world on its own, learns from its losses and ${all ? 'has a winning record against all of them' : 'competes with all of them'}.</div>
   <div class="kpis">
-    <div class="kpi"><b>${fmt(tot.n)}</b><span>partidas contra ${rivals.length} rivales</span></div>
-    <div class="kpi"><b>${a.elo.value} ± ${a.elo.ci}</b><span>Elo estimado (IC 95 %)</span></div>
-    <div class="kpi"><b>${pct((tot.w + tot.d / 2) / tot.n, 1)}</b><span>de los puntos en total</span></div>
-    <div class="kpi"><b>${rivals.filter((r) => r.w > r.l).length}/${rivals.length}</b><span>rivales con más victorias que derrotas</span></div>
+    <div class="kpi"><b>${fmt(tot.n)}</b><span>games against ${rivals.length} opponents</span></div>
+    <div class="kpi"><b>${a.elo.value} ± ${a.elo.ci}</b><span>estimated Elo (95% CI)</span></div>
+    <div class="kpi"><b>${pct((tot.w + tot.d / 2) / tot.n, 1)}</b><span>of all points</span></div>
+    <div class="kpi"><b>${rivals.filter((r) => r.w > r.l).length}/${rivals.length}</b><span>opponents with more wins than losses</span></div>
   </div>
-  <div class="meta">Versión v${a.version.toFixed(2)} · theotrosman.github.io/chess · github.com/theotrosman/chess</div>
+  <div class="meta">Version v${a.version.toFixed(2)} · theotrosman.github.io/chess · github.com/theotrosman/chess</div>
 </section>
 
-<h2>Resumen</h2>
-<p class="lead">La Cabra (por <i>GOAT</i>) combina Stockfish con otras ocho "inteligencias" y un árbitro. Una arena automatizada la hace jugar sin parar contra los motores abiertos más fuertes, bajo reglas de torneo: cada apertura con los dos colores, mismo tiempo de reflexión, y sin adjudicaciones (sólo se gana por jaque mate).</p>
-<div class="callout"><b>El resultado:</b> en ${fmt(tot.n)} partidas, La Cabra ganó más partidas de las que perdió <b>contra cada uno de sus ${rivals.length} rivales</b>, incluidos Stockfish 19, la nube de análisis de Lichess y ChessDB. En total sacó <b>${tot.w} victorias, ${tot.d} tablas y ${tot.l} derrotas</b>: ${(tot.w / tot.l).toFixed(1).replace('.', ',')} victorias por cada derrota. Contra ${nSig} de los ${rivals.length} rivales la ventaja ya es estadísticamente significativa (IC 95 %).</div>
-<p>Además, el proyecto respondió una pregunta de ciencia de datos con evidencia: <b>incomodar al rival funciona</b>. Después de una jugada elegida por la inteligencia "Presión", los motores rivales se equivocan ${String(p.lift).replace('.', ',')} veces más que después de una jugada normal (${pct(p.rateP)} contra ${pct(p.rateN)}, z = ${String(p.z).replace('.', ',')}, p &lt; 0,0001, sobre ${fmt(p.pN + p.nN)} jugadas).</p>
+<h2>Summary</h2>
+<p class="lead">Gruff (after the goat that knocks the troll off the bridge, and the chess <i>GOAT</i>) combines Stockfish with eight more "intelligences" and an arbiter. An automated arena makes it play the strongest open-source engines nonstop, under tournament rules: every opening with both colors, equal thinking time, and no adjudication (a game is won only by checkmate).</p>
+<div class="callout"><b>The result:</b> over ${fmt(tot.n)} games, Gruff won more games than it lost <b>against each of its ${rivals.length} opponents</b>, including Stockfish 19, the Lichess analysis cloud and ChessDB. In total it scored <b>${tot.w} wins, ${tot.d} draws and ${tot.l} losses</b>: ${(tot.w / tot.l).toFixed(1)} wins per loss. Against ${nSig} of the ${rivals.length} opponents the edge is already statistically significant (95% CI).</div>
+<p>The project also answered a data-science question with evidence: <b>making the opponent uncomfortable works</b>. After a move chosen by the "Pressure" intelligence, opponent engines blunder ${p.lift} times more often than after a normal move (${pct(p.rateP)} vs ${pct(p.rateN)}, z = ${p.z}, p &lt; 0.0001, over ${fmt(p.pN + p.nN)} moves).</p>
 
-<h2 class="break">Resultados contra cada rival</h2>
+<h2 class="break">Results against every opponent</h2>
 <div class="figure">${resultsChart()}</div>
-<div class="caption">Victorias–tablas–derrotas desde La Cabra y su puntaje con intervalo de confianza del 95 %. ✓ = ventaja estadísticamente significativa. Línea punteada: 50 %.</div>
-<table><thead><tr><th>Rival</th><th>Tipo</th><th class="n">Partidas</th><th class="n">Ganó</th><th class="n">Tablas</th><th class="n">Perdió</th><th class="n">Puntaje</th><th class="n">Dif. Elo</th></tr></thead><tbody>
-${rivals.map((r) => `<tr><td><b>${r.name}</b></td><td>${a.rivals[r.id].kind === 'engine' ? 'motor' : 'base de datos / API'}</td><td class="n">${r.n}</td><td class="n">${r.w}</td><td class="n">${r.d}</td><td class="n">${r.l}</td><td class="n${r.sig ? ' ok' : ''}">${pct(r.score)}</td><td class="n">${r.elo >= 0 ? '+' : ''}${Math.round(r.elo)}</td></tr>`).join('')}
+<div class="caption">Wins–draws–losses from Gruff's side and its score with a 95% confidence interval. ✓ = statistically significant edge. Dashed line: 50%.</div>
+<table><thead><tr><th>Opponent</th><th>Type</th><th class="n">Games</th><th class="n">Won</th><th class="n">Drawn</th><th class="n">Lost</th><th class="n">Score</th><th class="n">Elo diff.</th></tr></thead><tbody>
+${rivals.map((r) => `<tr><td><b>${r.name}</b></td><td>${a.rivals[r.id].kind === 'engine' ? 'engine' : 'database / API'}</td><td class="n">${r.n}</td><td class="n">${r.w}</td><td class="n">${r.d}</td><td class="n">${r.l}</td><td class="n${r.sig ? ' ok' : ''}">${pct(r.score)}</td><td class="n">${r.elo >= 0 ? '+' : ''}${Math.round(r.elo)}</td></tr>`).join('')}
 </tbody></table>
-${sf19 ? `<p><b>Stockfish 19</b>, el motor más fuerte del mundo, es el rival más parejo: ${sf19.w} victorias de La Cabra contra ${sf19.l} de Stockfish, con ${sf19.d} tablas (${pct(sf19.score)}). Con ${sf19.n} partidas, la diferencia todavía está dentro del margen de error: hoy son rivales de igual fuerza, con La Cabra adelante en el marcador.</p>` : ''}
+${sf19 ? `<p><b>Stockfish 19</b>, the strongest engine in the world, is the closest match: ${sf19.w} wins for Gruff against ${sf19.l} for Stockfish, with ${sf19.d} draws (${pct(sf19.score)}). After ${sf19.n} games the difference is still within the margin of error: today they are equal in strength, with Gruff ahead on the scoreboard.</p>` : ''}
 
-<h2>Cómo decide cada jugada</h2>
-<p>Cada jugada pasa por nueve inteligencias. Un árbitro las combina bajo una regla de calidad: el estilo sólo desempata, y nunca elige una jugada más de 0,08 peones peor que la mejor encontrada por la búsqueda profunda.</p>
+<h2>How it picks each move</h2>
+<p>Every move goes through nine intelligences. An arbiter combines them under a quality rule: style only breaks ties, and it never picks a move more than 0.08 pawns worse than the best one found by the deep search.</p>
 <div class="grid2">
-  <div class="agent"><b>Calculador</b>Stockfish 19, una sola línea lo más profunda posible.</div>
-  <div class="agent"><b>Profeta</b>Verifica las candidatas a la misma profundidad.</div>
-  <div class="agent"><b>Memoria</b>1,4 millones de partidas de maestros y 3.866 aperturas.</div>
-  <div class="agent"><b>Lector</b>Lee la intención y las amenazas del rival.</div>
-  <div class="agent"><b>Atacante</b>Presión sobre el rey y sacrificios de pieza.</div>
-  <div class="agent"><b>Estratega</b>Estructura, columnas abiertas, finales.</div>
-  <div class="agent"><b>Absorbidos</b>Lichess Cloud (prof. 40–70), ChessDB y tablas Syzygy.</div>
-  <div class="agent"><b>Presión</b>Simula la partida en paralelo (Monte Carlo) y busca jugadas que dejen al rival con una sola respuesta buena.</div>
-  <div class="agent"><b>Boa</b>Estrategia Karpov: con ventaja, restringir y alargar.</div>
-  <div class="agent"><b>Árbitro</b>Integra todo con modelos de probabilidad de victoria (WDL) y castiga la repetición cuando está mejor.</div>
+  <div class="agent"><b>Calculator</b>Stockfish 19, a single line as deep as possible.</div>
+  <div class="agent"><b>Prophet</b>Verifies the candidates at the same depth.</div>
+  <div class="agent"><b>Memory</b>1.4 million master games and 3,866 openings.</div>
+  <div class="agent"><b>Reader</b>Reads the opponent's intent and threats.</div>
+  <div class="agent"><b>Attacker</b>Pressure on the king and piece sacrifices.</div>
+  <div class="agent"><b>Strategist</b>Structure, open files, endgames.</div>
+  <div class="agent"><b>Absorbed</b>Lichess Cloud (depth 40–70), ChessDB and Syzygy tablebases.</div>
+  <div class="agent"><b>Pressure</b>Simulates the game in parallel (Monte Carlo) and looks for moves that leave the opponent a single good reply.</div>
+  <div class="agent"><b>Boa</b>Karpov's strategy: when ahead, restrict and drag it out.</div>
+  <div class="agent"><b>Arbiter</b>Puts it all together with win-probability models (WDL) and penalizes repetition when ahead.</div>
 </div>
 
-<h2>Cómo aprende sola</h2>
-<h3>Arena continua</h3>
-<p>GitHub Actions corre sin parar ${rivals.length}+ tareas en paralelo, una por rival. Compus de voluntarios y navegadores suman sus partidas automáticamente; el servidor valida cada una jugada por jugada. Cada corrida lanza la siguiente.</p>
-<h3>Libro de errores</h3>
-<p>Cada derrota, y cada tablas que estuvo ganada, se reanaliza con Stockfish 19 en los momentos donde cayó la evaluación. La jugada mala y la correcta quedan en un libro que La Cabra consulta siempre: ya aprendió <b>${Object.keys(errors).length} errores</b> que no repite.</p>
-<h3>Ajuste de parámetros: bayesiano + SPRT</h3>
-<p>Un candidato con otros parámetros juega contra La Cabra a lo largo de muchas corridas. El test SPRT (el que usa el proyecto Stockfish) decide cuándo hay evidencia para aceptarlo o descartarlo, y un modelo bayesiano propone el siguiente candidato.</p>
-<div class="formula">LLR = n·(s₁−s₀)·(2x̄−s₀−s₁) / (2σ²) &nbsp; · &nbsp; acepta si LLR ≥ 2,94 · descarta si LLR ≤ −2,94</div>
-<h3>Repertorio propio y versiones</h3>
-<p>Registra el puntaje de cada jugada de apertura en ${fmt(Object.keys(rep).length)} posiciones y elige con un promedio bayesiano las que mejor le rinden. Cada cosa que aprende sube su versión (de v0.43 a v${a.version.toFixed(2)}), con el historial publicado en el repositorio.</p>
+<h2>How it learns on its own</h2>
+<h3>Continuous arena</h3>
+<p>GitHub Actions runs ${rivals.length}+ parallel jobs nonstop, one per opponent. Volunteer computers and browsers add their games automatically; the server validates each one move by move. Every run launches the next.</p>
+<h3>Error book</h3>
+<p>Every loss, and every draw that was winning, is re-analyzed with Stockfish 19 at the moments where the evaluation dropped. The bad move and the right one go into a book Gruff always checks: it has already learned <b>${Object.keys(errors).length} mistakes</b> it never repeats.</p>
+<h3>Parameter tuning: Bayesian + SPRT</h3>
+<p>A candidate with different parameters plays Gruff across many runs. The SPRT test (the one the Stockfish project uses) decides when there is enough evidence to accept or reject it, and a Bayesian model proposes the next candidate.</p>
+<div class="formula">LLR = n·(s₁−s₀)·(2x̄−s₀−s₁) / (2σ²) &nbsp; · &nbsp; accept if LLR ≥ 2.94 · reject if LLR ≤ −2.94</div>
+<h3>Own repertoire and versions</h3>
+<p>It records the score of every opening move in ${fmt(Object.keys(rep).length)} positions and uses a Bayesian average to pick the ones that work best. Everything it learns bumps its version (from v0.43 to v${a.version.toFixed(2)}), with the history published in the repository.</p>
 
-<h3>Evolución del Elo estimado</h3>
+<h3>Estimated Elo over time</h3>
 <div class="figure">${eloChart()}</div>
-<div class="caption">Elo de rendimiento anclado a la lista CCRL 40/15 (Stockfish 17.1 ≈ 4080, Stormphrax 8 ≈ 4070, Halogen 16 ≈ 3895). El intervalo de confianza bajó de ± 162 a ± ${a.elo.ci} a medida que se acumularon partidas.</div>
+<div class="caption">Performance Elo anchored to the CCRL 40/15 list (Stockfish 17.1 ≈ 4080, Stormphrax 8 ≈ 4070, Halogen 16 ≈ 3895). The confidence interval shrank from ± 162 to ± ${a.elo.ci} as games piled up.</div>
 
-<h2>El experimento: ¿incomodar funciona?</h2>
-<p>Hipótesis: si La Cabra elige jugadas que dejan al rival con pocas respuestas buenas, el rival se equivoca más. Se registró, después de cada jugada de La Cabra, si el rival cometió un error (la evaluación subió 60 centipeones o más para su jugada siguiente), separando las jugadas de presión de las normales.</p>
+<h2>The experiment: does making it uncomfortable work?</h2>
+<p>Hypothesis: if Gruff picks moves that leave the opponent few good replies, the opponent errs more. After every Gruff move, we recorded whether the opponent blundered (Gruff's evaluation rose 60 centipawns or more on its next move), separating pressure moves from normal ones.</p>
 <div class="figure">${pressureChart()}</div>
-<div class="caption">Tasa de errores del rival con intervalo de confianza del 95 %. Test z de dos proporciones, una cola.</div>
-<div class="callout"><b>Resultado:</b> ${String(p.lift).replace('.', ',')}× más errores tras una jugada de presión (z = ${String(p.z).replace('.', ',')}, p &lt; 0,0001). Con 30 partidas el efecto no se veía (p = 0,31); con ${fmt(p.pN + p.nN)} jugadas es inequívoco. Es un ejemplo de por qué hay que medir antes de opinar.</div>
+<div class="caption">Opponent blunder rate with a 95% confidence interval. One-sided two-proportion z-test.</div>
+<div class="callout"><b>Result:</b> ${p.lift}× more blunders after a pressure move (z = ${p.z}, p &lt; 0.0001). With 30 games the effect did not show (p = 0.31); with ${fmt(p.pN + p.nN)} moves it is unmistakable. A good example of why you measure before you opine.</div>
 
-<h2>Del 20 % a ${pct((tot.w + tot.d / 2) / tot.n, 0)}</h2>
-<table><thead><tr><th>Etapa</th><th>Cambio</th><th class="n">G–T–P</th><th class="n">Puntaje</th></tr></thead><tbody>
+<h2>From 20% to ${pct((tot.w + tot.d / 2) / tot.n, 0)}</h2>
+<table><thead><tr><th>Stage</th><th>Change</th><th class="n">W–D–L</th><th class="n">Score</th></tr></thead><tbody>
 ${evo.map(([v, t, r, sc]) => `<tr><td><b>${v}</b></td><td>${t}</td><td class="n">${r}</td><td class="n">${pct(sc, 0)}</td></tr>`).join('')}
 </tbody></table>
-<p>La primera versión, con ideas "creativas" pero repartiendo el tiempo de cálculo en muchas búsquedas chicas, sacaba el 20 % de los puntos. Un solo cambio de diseño la llevó al 53 %; todo lo demás (aprender de las derrotas, presión, ponder, novedades, repertorio) sumó desde ahí.</p>
+<p>The first version, with "creative" ideas but splitting its calculation time across many small searches, scored 20% of the points. One design change took it to 53%; everything else (learning from losses, pressure, ponder, novelties, repertoire) built on that.</p>
 
-<h2>Metodología y alcance</h2>
+<h2>Methodology and scope</h2>
 <div class="warn">
-<p><b>Condiciones de la Arena.</b> Partidas rápidas (alrededor de 1 a 3 segundos por jugada), un núcleo de procesador por motor, sin adjudicaciones. Hasta la v0.63 La Cabra usaba ponder (seguir calculando durante el turno del rival) y los rivales no; desde diciembre de 2026 los rivales motores también lo hacen, con la misma memoria que La Cabra. Además, las bases de datos (Lichess Cloud, ChessDB) juegan con Stockfish 17.1 cuando la posición no está en su base. Los resultados valen para estas condiciones: con más tiempo o más núcleos, los números pueden cambiar.</p>
-<p><b>Significancia.</b> Contra ${nSig} rivales la ventaja es significativa al 95 %. Contra Stockfish 19, 17.1, la nube de Lichess, ChessDB y las tablas de finales, La Cabra está adelante en el marcador pero la diferencia todavía está dentro del margen de error; la Arena sigue jugando y el intervalo se achica solo.</p>
-<p><b>Elo.</b> Es un Elo de rendimiento anclado a CCRL 40/15, que se mide con otro control de tiempo: es una estimación comparativa, no un rating oficial.</p>
+<p><b>Arena conditions.</b> Fast games (about 1 to 3 seconds per move), one CPU core per engine, no adjudication. Up to v0.63 Gruff pondered (kept calculating during the opponent's turn) and the opponents did not; since December 2026 engine opponents ponder too, with the same memory as Gruff. The databases (Lichess Cloud, ChessDB) play Stockfish 17.1 when the position is not in their database. The results hold for these conditions: with more time or more cores, the numbers may change.</p>
+<p><b>Significance.</b> Against ${nSig} opponents the edge is significant at 95%. Against Stockfish 19, 17.1, the Lichess cloud, ChessDB and the tablebases, Gruff is ahead on the scoreboard but the difference is still within the margin of error; the Arena keeps playing and the interval keeps shrinking.</p>
+<p><b>Elo.</b> It is a performance Elo anchored to CCRL 40/15, which is measured at a different time control: a comparative estimate, not an official rating.</p>
 </div>
 
-<h2>Tecnología</h2>
-<p>JavaScript y WebAssembly en el navegador (Stockfish multinúcleo), Node.js y GitHub Actions para la arena, motores nativos (Stockfish 16 a 19, Stormphrax, Koivisto, Halogen, Viridithas, Turbulence, Berserk, Obsidian, Leela/Maia), APIs de Lichess y ChessDB, y estadística inferencial (Elo con IC, SPRT, test de proporciones, optimización bayesiana). Todo el código es abierto.</p>
-<p><b>Jugala:</b> theotrosman.github.io/chess · <b>Código:</b> github.com/theotrosman/chess</p>
+<h2>Technology</h2>
+<p>JavaScript and WebAssembly in the browser (multicore Stockfish), Node.js and GitHub Actions for the arena, native engines (Stockfish 16 to 19 and dev, PlentyChess, Reckless, Alexandria, Integral, Stormphrax, Koivisto, Halogen, Viridithas, Turbulence, Berserk, Obsidian, Leela/Maia), the Lichess and ChessDB APIs, and inferential statistics (Elo with CIs, SPRT, proportion tests, Bayesian optimization). All the code is open source.</p>
+<p><b>Play it:</b> theotrosman.github.io/chess · <b>Code:</b> github.com/theotrosman/chess</p>
 </body></html>`;
 
-fs.writeFileSync(`${OUT}/la-cabra-informe.html`, html);
-console.log(`Informe: ${rivals.length} rivales, ${tot.n} partidas, ${tot.w}-${tot.d}-${tot.l}, significativos ${nSig}, todos con más victorias: ${all}`);
+fs.writeFileSync(`${OUT}/gruff-report.html`, html);
+console.log(`Report: ${rivals.length} opponents, ${tot.n} games, ${tot.w}-${tot.d}-${tot.l}, significant ${nSig}, all with more wins: ${all}`);

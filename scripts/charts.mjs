@@ -1,5 +1,5 @@
-// Gráficos SVG de la Arena para el README (se regeneran en cada corrida de GitHub Actions).
-// Mismo diseño que la página: papel, tinta negra, bordes duros y sombra corrida.
+// Arena SVG charts for the README (regenerated on every GitHub Actions run).
+// Same design as the site: paper, black ink, hard borders and offset shadow.
 import fs from 'node:fs';
 import { rivalName } from '../src/i18n.js';
 
@@ -16,7 +16,7 @@ const title = (t) => `<text x="0" y="20" font-family="${HEAD}" font-size="19" fo
 const sub = (t, y = 40) => `<text x="0" y="${y}" font-size="12" fill="${C.muted}">${esc(t)}</text>`;
 const bar = (x, y, w, h, fill) => (w > 0 ? `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" stroke="${C.ink}" stroke-width="1.2"/>` : '');
 
-// 1. Resultados por rival (desde Gruff).
+// 1. Results by opponent (from Gruff's side).
 {
   const rows = Object.entries(a.rivals || {}).filter(([, s]) => s.n).sort((x, y) => y[1].n - x[1].n);
   const W = 820, rowH = 26, top = 54, left = 210, barW = 380;
@@ -36,7 +36,7 @@ const bar = (x, y, w, h, fill) => (w > 0 ? `<rect x="${x}" y="${y}" width="${w}"
   fs.writeFileSync('docs/img/results.svg', svg(W, H, b, 'Gruff results by opponent'));
 }
 
-// 2. Elo estimado a lo largo del tiempo.
+// 2. Estimated Elo over time.
 {
   const hs = a.eloHistory || [];
   const W = 760, H = 260, L = 60, R = 20, T = 44, B = 36;
@@ -58,7 +58,7 @@ const bar = (x, y, w, h, fill) => (w > 0 ? `<rect x="${x}" y="${y}" width="${w}"
   fs.writeFileSync('docs/img/elo.svg', svg(W, H, b, "Gruff's estimated Elo"));
 }
 
-// 3. Aperturas: dónde le va mejor (las usa su repertorio).
+// 3. Openings: where it does best (its repertoire uses them).
 {
   const rows = Object.entries(a.stats?.openings || {}).filter(([, o]) => o.n >= 2).sort((x, y) => y[1].n - x[1].n).slice(0, 12);
   const W = 760, rowH = 24, top = 54, left = 250, barW = 360;
@@ -74,7 +74,7 @@ const bar = (x, y, w, h, fill) => (w > 0 ? `<rect x="${x}" y="${y}" width="${w}"
   fs.writeFileSync('docs/img/openings.svg', svg(W, H, b, 'Score by opening'));
 }
 
-// 4. Resumen en números.
+// 4. Summary in numbers.
 {
   const st = a.stats || {};
   const n = st.games || 0;
@@ -98,7 +98,7 @@ const bar = (x, y, w, h, fill) => (w > 0 ? `<rect x="${x}" y="${y}" width="${w}"
   fs.writeFileSync('docs/img/summary.svg', svg(W, H, b, 'Gruff in numbers'));
 }
 
-// 5. ¿La Presión provoca errores?
+// 5. Does Pressure induce mistakes?
 {
   const p = a.stats?.pressure || {};
   const W = 760, H = 196, L = 220, barW = 400;

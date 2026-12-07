@@ -1,5 +1,5 @@
-// Construye el índice de aperturas a partir del TSV de lichess-org/chess-openings.
-// Lo usan el worker del navegador y el corredor de la Arena en Node.
+// Builds the opening index from the lichess-org/chess-openings TSV.
+// Used by the browser worker and the Node Arena runner.
 import { Chess } from '../vendor/chess.js';
 
 const epd = (fen) => fen.split(' ').slice(0, 4).join(' ');
@@ -7,7 +7,7 @@ const epd = (fen) => fen.split(' ').slice(0, 4).join(' ');
 export function buildIndex(text) {
   const names = {};
   const book = {};
-  const through = {}; // posición → aperturas con nombre a las que se puede llegar desde ella
+  const through = {}; // position → named openings reachable from it
   const lines = [];
   const rows = text.split('\n').slice(1).filter(Boolean);
   for (const row of rows) {

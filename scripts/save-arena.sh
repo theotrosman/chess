@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Junta los resultados y los sube al repo sin pelearse con otros commits:
-# si el push falla porque alguien subió algo, baja lo último y vuelve a juntar encima.
+# Merges the results and pushes them to the repo without fighting other commits:
+# if the push fails because someone pushed first, pull the latest and merge again on top.
 set -u
 RESULTS=${1:-results}
-# Aprender de las derrotas (una sola vez, antes de juntar: es lo que lleva más tiempo).
+# Learn from losses (only once, before merging: it is what takes the longest).
 node scripts/web-games.mjs web-games-learn.json
 node scripts/learn-errors.mjs "$RESULTS" errors-new.json engines/sf19 900 web-games-learn.json || echo '[]' > errors-new.json
 for i in 1 2 3 4 5; do
@@ -12,12 +12,12 @@ for i in 1 2 3 4 5; do
   node scripts/arena-merge.mjs "$RESULTS" web-games.json errors-new.json
   node scripts/charts.mjs
   git add data/arena.json data/params.json data/errors.json data/tuning.json data/repertoire.json docs/img CHANGELOG.md README.md
-  if git diff --cached --quiet; then echo "Nada nuevo para guardar."; exit 0; fi
-  MSG=$(node -e "const a=JSON.parse(require('fs').readFileSync('data/arena.json'));console.log('La Cabra v'+a.version.toFixed(2)+' · '+a.totalGames+' partidas · Elo '+(a.elo?a.elo.value+' ± '+a.elo.ci:'—'))")
+  if git diff --cached --quiet; then echo "Nothing new to save."; exit 0; fi
+  MSG=$(node -e "const a=JSON.parse(require('fs').readFileSync('data/arena.json'));console.log('Gruff v'+a.version.toFixed(2)+' · '+a.totalGames+' games · Elo '+(a.elo?a.elo.value+' ± '+a.elo.ci:'—'))")
   git commit -q -m "$MSG"
-  if git push -q origin HEAD:main; then echo "Guardado: $MSG"; exit 0; fi
-  echo "El push chocó con otro commit; reintento ($i)."
+  if git push -q origin HEAD:main; then echo "Saved: $MSG"; exit 0; fi
+  echo "Push collided with another commit; retrying ($i)."
   sleep $((i * 5))
 done
-echo "No se pudo guardar después de 5 intentos."
+echo "Could not save after 5 attempts."
 exit 1

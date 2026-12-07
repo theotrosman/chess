@@ -1,18 +1,18 @@
-// El analista: un segundo Stockfish, independiente del bot, que evalúa cada posición de la partida.
-// Alimenta la barra de ventaja, la gráfica, la clasificación de jugadas y la precisión.
+// The analyst: a second Stockfish, independent from the bot, that evaluates every position of the game.
+// It feeds the advantage bar, the graph, the move classification and the accuracy.
 import { Chess } from '../vendor/chess.js';
 import { pieceSacrifice } from './features.js';
 
 const MATE = 90000;
 
-// Probabilidad de ganar (0–1) para blancas a partir de centipeones (curva logística de Lichess).
+// Win probability (0–1) for White from centipawns (Lichess logistic curve).
 export function winProb(cpWhite) {
   if (cpWhite >= MATE) return 1;
   if (cpWhite <= -MATE) return 0;
   return 1 / (1 + Math.exp(-0.00368208 * cpWhite));
 }
 
-// Precisión de una jugada (0–100) a partir de la pérdida de probabilidad de ganar (fórmula de Lichess).
+// Accuracy of a move (0–100) from the lost win probability (Lichess formula).
 export function moveAccuracy(lossPct) {
   return Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * lossPct) - 3.1669));
 }
@@ -39,10 +39,10 @@ export class Analyst {
     this.reset([]);
   }
 
-  // fens[i] = posición tras i medias jugadas (fens[0] = inicial).
+  // fens[i] = position after i half-moves (fens[0] = start).
   reset(fens, moves = []) {
     this.fens = fens;
-    this.moves = moves; // moves[i] = jugada que lleva de fens[i] a fens[i+1] (objeto de chess.js)
+    this.moves = moves; // moves[i] = move that goes from fens[i] to fens[i+1] (chess.js object)
     this.evals = []; // evals[i] = { cp, mate, best, second, pv, depth } desde blancas
     this.classes = [];
     this.token = 0;
@@ -52,7 +52,7 @@ export class Analyst {
   setGame(game) {
     const hist = game.history({ verbose: true });
     const fens = hist.length ? [hist[0].before, ...hist.map((m) => m.after)] : [game.fen()];
-    // Conserva lo ya analizado si la partida sólo creció (o se deshizo).
+    // Keeps what was already analyzed if the game only grew (or was undone).
     const keep = [];
     for (let i = 0; i < fens.length; i++) {
       if (this.fens[i] === fens[i] && this.evals[i]) keep[i] = this.evals[i];
@@ -65,11 +65,11 @@ export class Analyst {
     this.kick();
   }
 
-  // Analiza primero la posición actual y después completa las que falten.
+  // Analyzes the current position first and then fills in the missing ones.
   kick() {
     this.token++;
     if (this.running) {
-      this.engine.stop(); // el bucle en curso pasa enseguida a la posición nueva
+      this.engine.stop(); // the running loop jumps to the new position right away
       return;
     }
     this.loop();
@@ -128,7 +128,7 @@ export class Analyst {
       second: l2 ? toW(l2.score) : null,
       depth: l1.depth,
       legal,
-      // Si nos interrumpieron antes de profundidad 12 lo volvemos a analizar después.
+      // If we were interrupted before depth 12 we analyze it again later.
       final: l1.depth >= 12 || this.token === tokenNow,
     };
     this.afterEval(i);
@@ -140,14 +140,14 @@ export class Analyst {
     if (this.evals[i + 1]?.final) this.classify(i);
   }
 
-  // Clasifica la jugada moves[k] (de fens[k] a fens[k+1]).
+  // Classifies move moves[k] (from fens[k] to fens[k+1]).
   classify(k) {
     const m = this.moves[k];
     const before = this.evals[k];
     const after = this.evals[k + 1];
     if (!m || !before || !after) return;
     if (this.openings && !this.openings.count) {
-      // El libro todavía se está cargando: clasificamos cuando esté listo.
+      // The book is still loading: we classify once it is ready.
       this.openings.ready.then(() => this.openings.count && this.classify(k));
       return;
     }
@@ -162,23 +162,23 @@ export class Analyst {
     if (inBook) cls = 'book';
     else if (before.legal === 1) cls = 'forced';
     else {
-      // Criterio de chess.com: sacrificio de pieza (no de peones), la mejor o casi la mejor jugada,
-      // no quedar mal después y no estar ya completamente ganado sin ella.
+      // chess.com criterion: a piece sacrifice (not pawns), the best or nearly best move,
+      // not ending up worse and not being completely winning already without it.
       const sac = pieceSacrifice(m.before, [m.lan, ...(after.pv || [])], mover);
       const secondWp = before.second == null ? null : mover === 'w' ? winProb(before.second) : 1 - winProb(before.second);
       const onlyMove = secondWp != null && wpBefore - secondWp >= 0.1;
-      // Dentro de un ataque de mate, chess.com sí da brillantes a los sacrificios que lo sostienen.
+      // Inside a mating attack, chess.com does give brilliants to the sacrifices that sustain it.
       const mating = before.mate != null && after.mate != null && sign * before.mate > 0 && sign * after.mate > 0;
-      // "Completamente ganado" para chess.com es mucho: da brillantes con +7 (partida del 7/12: 20...Af5, 21...Axh3, 22...Axg2).
+      // "Completely winning" is a lot for chess.com: it gives brilliants at +7 (game of 12/7: 20...Bf5, 21...Bxh3, 22...Bxg2).
       const alreadyWon = !mating && (secondWp != null ? secondWp >= 0.97 : wpBefore >= 0.985);
-      // Contexto: cómo estaba antes de la jugada anterior del rival (para "genial" y "oportunidad perdida").
+      // Context: how things stood before the opponent's previous move (for "great" and "miss").
       const prev = k > 0 ? this.evals[k - 1] : null;
       const wpPrev = prev ? (mover === 'w' ? winProb(prev.cp) : 1 - winProb(prev.cp)) : null;
       const turnsGame = wpPrev != null && ((wpPrev < 0.4 && wpAfter >= 0.45) || (wpPrev < 0.6 && wpAfter >= 0.75));
-      const gift = wpPrev != null && wpBefore - wpPrev >= 0.15; // el rival acaba de equivocarse
-      // El sacrificio tiene que servir para algo: un mate, recuperar material con la combinación o,
-      // si es posicional, ser claramente la mejor jugada. Y si la pérdida era forzada (no había forma
-      // de salvar todo), sólo cuenta si termina en mate o en una combinación que recupera material.
+      const gift = wpPrev != null && wpBefore - wpPrev >= 0.15; // the opponent just erred
+      // The sacrifice has to achieve something: a mate, winning material back with the combination or,
+      // if it is positional, being clearly the best move. And if the loss was forced (there was no way
+      // to save everything), it only counts if it ends in mate or in a combination that wins material back.
       const purpose = sac && (mating || sac.payoff === 'mate' || sac.payoff === 'material'
         || (!sac.forced && isBest && secondWp != null && wpBefore - secondWp >= 0.05));
       const forcedOk = sac && (!sac.forced || mating || sac.payoff === 'mate' || sac.payoff === 'material');
@@ -191,7 +191,7 @@ export class Analyst {
       else if (loss < 0.1) cls = 'inaccuracy';
       else if (loss < 0.2) cls = 'mistake';
       else cls = 'blunder';
-      // Con mate a favor y la jugada lo mantiene, no castigamos alargarlo un poco.
+      // With a mate in hand and the move keeps it, we do not punish dragging it out a little.
       if (sign * before.cp >= MATE && sign * after.cp >= MATE && ['inaccuracy', 'mistake', 'blunder', 'miss'].includes(cls)) cls = 'good';
     }
     this.classes[k] = {

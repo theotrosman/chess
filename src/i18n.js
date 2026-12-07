@@ -1,5 +1,5 @@
-// Gruff habla inglés en la página, pero los datos de la Arena (data/arena.json) guardan
-// nombres y motivos en castellano desde el principio. Estas funciones los traducen al mostrarlos.
+// The site speaks English, but the Arena data (data/arena.json) has stored
+// names and reasons in Spanish since the start. These functions translate them for display.
 export const gruffName = (name = '') => String(name).replace(/La Cabra( mutante)?/g, (_, m) => (m ? 'Gruff (mutant)' : 'Gruff'));
 
 const REASONS = {
@@ -14,7 +14,7 @@ const REASONS = {
 };
 export const reasonEn = (r = '') => REASONS[r] ?? r;
 
-// Textos del historial que escribe la Arena (absorciones, versiones, autoajuste).
+// History texts written by the Arena (absorptions, versions, self-tuning).
 export function historyEn(t = '') {
   return gruffName(t)
     .replace(/^Experiencia: (\d+) partidas analizadas; actualiza su repertorio con lo que mejor le funciona\./, 'Experience: $1 games analyzed; repertoire updated with what works best.')
@@ -24,7 +24,7 @@ export function historyEn(t = '') {
     .replace(/cambia de forma: su motor pasa de (.+) a (.+)\./, 'shapeshifts: its engine changes from $1 to $2.');
 }
 
-// Notas de versión escritas a mano (las nuevas ya van en inglés).
+// Hand-written release notes (new ones are already in English).
 const MANUAL = {
   'v0.67': 'v0.67: a new interface with its own identity, styled like a 1970s chess-club bulletin.',
   'v0.66': 'v0.66: chess.com-style brilliants also when the piece looks defended but is never recaptured, and in big advantages (+7).',
@@ -56,7 +56,7 @@ export function rivalName(name = '', id = '') {
 REASONS.navegador = 'browser game';
 REASONS['regla de 50 jugadas'] = '50-move rule';
 
-// Progreso del SPRT que escribe la Arena.
+// SPRT progress written by the Arena.
 export const progressEn = (p = '') => p
   .replace('no es más fuerte', 'not stronger')
   .replace(/absorbe en \+([\d.]+), descarta en (-?[\d.]+)/, 'absorbs at +$1, rejects at $2')

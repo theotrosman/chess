@@ -26,7 +26,7 @@ const store = {
 
 hydrateIcons();
 
-// Lo que aprendió la Arena global (GitHub Actions): absorbidos y parámetros ajustados.
+// What the global Arena (GitHub Actions) learned: absorbed models and tuned parameters.
 const learned = await Promise.race([loadGlobal(), new Promise((r) => setTimeout(() => r({}), 2500))]);
 if (learned.params) setParams(learned.params);
 const G = learned.arena || {};
@@ -35,12 +35,12 @@ if (G.version) BOT_NAME = `Gruff v${G.version.toFixed(2)}`;
 // ---------- Estado ----------
 const openings = new Openings();
 const explorer = new Explorer();
-// Con aislamiento entre orígenes (coi-serviceworker), Stockfish puede usar varios núcleos.
+// With cross-origin isolation (coi-serviceworker), Stockfish can use several cores.
 const CORES = Math.max(2, Math.min(8, (navigator.hardwareConcurrency || 4) - 2));
 const multiCore = self.crossOriginIsolated && engineUrl() === 'vendor/stockfish.js';
 const botEngine = multiCore ? new Engine('vendor/stockfish-mt.js', { threads: CORES, hash: 128 }) : new Engine(engineUrl());
 const anEngine = new Engine('vendor/stockfish.js');
-const imagEngine = new Engine('vendor/stockfish.js', { hash: 16 }); // Presión: imagina partidas en paralelo
+const imagEngine = new Engine('vendor/stockfish.js', { hash: 16 }); // Pressure: imagines games in parallel
 const net = new NetView($('net'));
 const ensemble = new Ensemble(botEngine, { openings, explorer, imagination: imagEngine, stats: learned.arena?.stats }, onBotEvent);
 const analyst = new Analyst(anEngine, openings, onAnalystEvent);
@@ -58,7 +58,7 @@ let gen = 0;
 let recorded = false;
 let arrows = { plan: null, threat: null, predict: null };
 let analysis = store.get('cabra-analysis', false);
-let reviewNames = null; // en modo revisión: { w: 'La Cabra', b: 'Stockfish 19' }
+let reviewNames = null; // in review mode: { w: 'Gruff', b: 'Stockfish 19' }
 
 const live = () => view === game.history().length;
 const history = () => game.history({ verbose: true });
@@ -66,7 +66,7 @@ const fenAt = (ply) => (ply === 0 ? startFen : history()[ply - 1].after);
 const showCls = (c) => !!c && (analysis || c.cls === 'brilliant');
 const colorName = (c) => (c === 'w' ? 'white' : 'black');
 
-// ---------- Geometría (tablero rotable) ----------
+// ---------- Geometry (flippable board) ----------
 const xy = (s) => (flipped ? { x: 7 - fileOf(s), y: rankOf(s) } : { x: fileOf(s), y: 7 - rankOf(s) });
 
 const squaresEl = $('squares');
@@ -110,7 +110,7 @@ function makePiece(color, type, s) {
   return el;
 }
 
-let piecesFlipped = null; // orientación con la que se dibujaron las piezas
+let piecesFlipped = null; // orientation the pieces were drawn with
 function syncPieces(fen, move = null) {
   if (piecesFlipped !== flipped) {
     pieceEls.forEach((el, s) => {
@@ -125,7 +125,7 @@ function syncPieces(fen, move = null) {
     const capSq = move.flags.includes('e') ? move.to[0] + move.from[1] : move.to;
     const victim = pieceEls.get(capSq);
     if (victim && victim !== el) {
-      // La pieza capturada se desvanece mientras llega la que la come.
+      // The captured piece fades while the capturing one arrives.
       victim.classList.add('fading');
       setTimeout(() => victim.remove(), 260);
       pieceEls.delete(capSq);
@@ -249,9 +249,9 @@ function renderBoard(move = null) {
   renderPlayers();
 }
 
-// ---------- Jugadores, material y récord ----------
+// ---------- Players, material and record ----------
 function record() {
-  return store.get('cabra-record', { w: 0, d: 0, l: 0 }); // desde La Cabra
+  return store.get('cabra-record', { w: 0, d: 0, l: 0 }); // from Gruff's side
 }
 
 function renderPlayers() {
@@ -274,7 +274,7 @@ function renderPlayers() {
     slot('avatar').className = `avatar ${isBot ? 'cabra' : reviewNames ? 'rival' : 'you'}`;
     slot('avatar').innerHTML = isBot ? '<img src="assets/cabra.png" alt="">' : reviewNames ? otherName.split(/\s+/).map((w) => w[0]).join('').slice(0, 2) : 'You';
     slot('name').textContent = isBot ? BOT_NAME : otherName;
-    // Elo real: el de rendimiento en la Arena global, anclado a la lista CCRL.
+    // Real Elo: its performance rating in the global Arena, anchored to the CCRL list.
     const elo = G.elo ? `Elo ${G.elo.value} ± ${G.elo.ci}` : 'Elo: measured in the Arena';
     slot('rating').textContent = isBot
       ? (n ? `${elo} · beats you ${Math.round((rc.w / n) * 100)}% (${n})` : elo)
@@ -576,7 +576,7 @@ function updateButtons() {
   $('undo').disabled = busy || !game.history().length;
 }
 
-// ---------- Navegación ----------
+// ---------- Navigation ----------
 function setView(ply, animate = true) {
   const n = game.history().length;
   ply = Math.max(0, Math.min(n, ply));
@@ -610,7 +610,7 @@ document.querySelector('.nav').addEventListener('click', (e) => {
   setView({ first: 0, prev: view - 1, next: view + 1, last: game.history().length }[b.dataset.nav]);
 });
 
-// ---------- Lista de jugadas, apertura y gráfica ----------
+// ---------- Move list, opening and graph ----------
 function mini(cls) {
   if (!showCls(cls)) return '';
   return `<span class="mini k-${cls.cls}" title="${CLASSES[cls.cls].label}">${CLASSES[cls.cls].sym}</span>`;
@@ -632,7 +632,7 @@ function renderMoves() {
     rows.push(`<li><span class="num">${num}.</span>${cell(items[i], wIdx)}${cell(items[i + 1], wIdx + 1)}</li>`);
   }
   $('movelist').innerHTML = rows.join('');
-  // Desplaza sólo la lista (scrollIntoView movía toda la página).
+  // Scrolls only the list (scrollIntoView moved the whole page).
   const list = $('movelist');
   const cur = list.querySelector('.cur');
   if (cur) {
@@ -689,7 +689,7 @@ $('graph').addEventListener('click', (e) => {
   setView(Math.round(((e.clientX - r.left) / r.width) * game.history().length));
 });
 
-// ---------- Barra de evaluación (sigue la orientación del tablero) ----------
+// ---------- Evaluation bar (follows the board orientation) ----------
 function paintEval() {
   const e = analyst.evals[view];
   const c = new Chess(fenAt(view));
@@ -750,7 +750,7 @@ async function renderMasters() {
     moves + games + '<p class="fine">Source: Lichess masters database (over-the-board games, 2200+ players).</p>';
 }
 
-// ---------- Panel de La Cabra ----------
+// ---------- Gruff's panel ----------
 let lastPaint = 0;
 const readingRows = new Map();
 
@@ -848,7 +848,7 @@ function paintPrediction(pred) {
   el.innerHTML = '<span class="muted">I think you will play:</span>' + pred.map((p) => `<span><b>${p.san}</b> ${Math.round(p.p * 100)}%</span>`).join('');
 }
 
-// "Por qué esta jugada": las fuentes y estadísticas que usó La Cabra.
+// "Why this move": the sources and stats Gruff used.
 function paintTrace(d) {
   const el = $('trace');
   if (!el || !d.trace) return;
@@ -931,7 +931,7 @@ function toast(text) {
   toastTimer = setTimeout(() => (el.hidden = true), 2600);
 }
 
-// ---------- Revisión final ----------
+// ---------- Final review ----------
 function openReview(title, sub) {
   $('rv-title').textContent = title === 'Checkmate' ? sub : title;
   $('rv-sub').textContent = `${title === 'Checkmate' ? 'By checkmate' : sub[0].toUpperCase() + sub.slice(1)} · ${Math.ceil(game.history().length / 2)} move${Math.ceil(game.history().length / 2) === 1 ? '' : 's'}`;
@@ -962,7 +962,7 @@ $('review').addEventListener('close', () => {
   }
 });
 
-// ---------- Pestañas, modo análisis, rotar y descargas ----------
+// ---------- Tabs, analysis mode, flip and downloads ----------
 function selectTab(name) {
   document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
   document.querySelectorAll('.tabpanel').forEach((p) => (p.hidden = p.dataset.panel !== name));
@@ -1069,7 +1069,7 @@ const abs = getAbsorbed();
 if (abs.length) log('info', `Models absorbed in the Arena: ${abs.map((id) => CHALLENGERS.find((c) => c.id === id)?.name).join(', ')}.`);
 const params = new URLSearchParams(location.search);
 const urlFen = params.get('fen');
-// ?review=N abre la partida N de la Arena global para revisarla con el analista (sin jugar).
+// ?review=N opens game N of the global Arena to review it with the analyst (without playing).
 const reviewIdx = params.get('review');
 const reviewGame = reviewIdx != null ? G.recent?.[+reviewIdx] : null;
 let initial = START;
@@ -1078,7 +1078,7 @@ if (urlFen) {
   try {
     const c = new Chess(urlFen);
     initial = urlFen;
-    initialColor = 'w'; // con ?fen= jugás con blancas (si mueven negras, La Cabra juega primero)
+    initialColor = 'w'; // with ?fen= you play white (if Black is to move, Gruff moves first)
   } catch {
     toast('The position in the link is not valid');
   }
@@ -1097,7 +1097,7 @@ async function loadReview(g) {
   reviewNames = { w: gruffName(g.white), b: gruffName(g.black) };
   pieceEls.forEach((el) => el.remove());
   pieceEls.clear();
-  busy = true; // no se juega: sólo se revisa
+  busy = true; // not played: review only
   buildSquares();
   setAnalysis(true);
   analyst.reset([]);

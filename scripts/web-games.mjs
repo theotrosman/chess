@@ -1,17 +1,17 @@
-// Partidas que mandan los navegadores a través de issues "[arena]".
-// El contenido de un issue es de cualquiera: se valida todo (jugadas legales, resultado coherente)
-// y se limita cuántas partidas se aceptan por persona.
-// Uso en la Action: node scripts/web-games.mjs issues.json web-games.json
+// Games browsers send through "[arena]" issues.
+// An issue's content can come from anyone: everything is validated (legal moves, consistent result)
+// and the number of games accepted per person is capped.
+// Usage in the Action: node scripts/web-games.mjs issues.json web-games.json
 import fs from 'node:fs';
 import { Chess } from '../vendor/chess.js';
 import { RIVALS } from './rivals.mjs';
 
-// Navegadores: motores WASM. Compus de voluntarios (--post): los mismos motores nativos que GitHub Actions.
+// Browsers: WASM engines. Volunteer computers (--post): the same native engines as GitHub Actions.
 const WEB_RIVALS = new Set(['sf', 'sf18', 'sf19', 'cloud', 'cdb', 'tb']);
 const LOCAL_RIVALS = new Set(Object.keys(RIVALS).filter((k) => k !== 'mutant'));
 const MAX_PER_AUTHOR = 20;
 
-// Sólo se aceptan partidas terminadas en el tablero: jaque mate o tablas del reglamento.
+// Only games that ended on the board are accepted: checkmate or a rulebook draw.
 export async function validateWebGames(items) {
   const ok = [];
   for (const g of items || []) {
@@ -26,13 +26,13 @@ export async function validateWebGames(items) {
       try { c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }); } catch { legal = false; break; }
     }
     if (!legal) continue;
-    // Si la partida terminó en el tablero, el resultado tiene que coincidir.
+    // If the game ended on the board, the result has to match.
     if (c.isCheckmate()) {
       const winner = c.turn() === 'w' ? 'b' : 'w';
       if ((g.result === 'cabra') !== (winner === g.cabraColor) || g.result === 'draw') continue;
     } else if (c.isDraw() && g.result !== 'draw') continue;
-    else if (g.result !== 'draw') continue; // se gana sólo por jaque mate
-    else if (!c.isGameOver()) continue; // y las tablas tienen que ser las del reglamento
+    else if (g.result !== 'draw') continue; // wins are by checkmate only
+    else if (!c.isGameOver()) continue; // and draws have to be rulebook draws
     const name = local ? RIVALS[g.rival].name : g.rival === 'sf' ? 'Stockfish 17.1 (web)' : g.rival === 'sf18' ? 'Stockfish 18 (web)' : g.rival === 'sf19' ? 'Stockfish 19 (web)' : g.rival;
     c.header('Event', 'Arena de La Cabra (navegador)', 'White', g.cabraColor === 'w' ? 'La Cabra' : name, 'Black', g.cabraColor === 'b' ? 'La Cabra' : name);
     ok.push({
@@ -46,7 +46,7 @@ export async function validateWebGames(items) {
   return ok;
 }
 
-// Modo línea de comandos: baja las partidas nuevas del canal de ntfy.sh (desde el último mensaje leído).
+// Command-line mode: downloads the new games from the ntfy.sh channel (from the last message read).
 // Uso: node scripts/web-games.mjs web-games.json
 if (process.argv[1]?.endsWith('web-games.mjs')) {
   const CHANNEL = 'https://ntfy.sh/la-cabra-arena-global-7f3k9x';
@@ -67,7 +67,7 @@ if (process.argv[1]?.endsWith('web-games.mjs')) {
         const data = JSON.parse(msg.message);
         if (data?.game) games.push(data.game);
       } catch { /* mensaje que no es una partida */ }
-      if (games.length >= 300) break; // tope por corrida
+      if (games.length >= 300) break; // cap per run
     }
   } catch (e) {
     console.log(`No se pudo leer el canal: ${e.message}`);

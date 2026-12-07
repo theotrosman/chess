@@ -1,5 +1,5 @@
-// Junta los resultados de la Arena (GitHub Actions y navegadores), aplica absorción y autoajuste,
-// sube la versión de La Cabra, recalcula su Elo y las estadísticas, y actualiza data/*.json.
+// Merges the Arena results (GitHub Actions and browsers), applies absorption and self-tuning,
+// bumps Gruff's version, recomputes its Elo and stats, and updates data/*.json.
 import fs from 'node:fs';
 import path from 'node:path';
 import { RIVALS } from './rivals.mjs';
@@ -25,10 +25,10 @@ const events = [];
 let newGames = 0;
 
 // Elo CCRL 40/15 de referencia (lista de septiembre de 2026 y fines de 2025).
-// Las partidas de la Arena son mucho más rápidas, así que el número es una estimación.
+// Arena games are much faster, so the number is an estimate.
 const ANCHORS = { sf171: 4080, stormphrax: 4070, halogen: 3895 };
 
-// Repertorio propio: qué jugó La Cabra en cada posición de apertura y cuántos puntos sacó.
+// Own repertoire: what Gruff played in each opening position and how many points it scored.
 const repertoire = readJson('data/repertoire.json', {});
 function learnRepertoire(g) {
   if (!g.pgn || !g.cabraColor) return;
@@ -44,7 +44,7 @@ function learnRepertoire(g) {
   }
 }
 
-// La primera vez, el repertorio se arma con las partidas recientes ya guardadas.
+// The first time, the repertoire is built from the recent games already stored.
 if (!Object.keys(repertoire).length) for (const g of arena.recent || []) if (g.rival !== 'mutant') learnRepertoire(g);
 
 function addGame(id, g, source) {
@@ -61,18 +61,18 @@ function addGame(id, g, source) {
   if (g.result !== 'draw') st.decisive++;
   if (source === 'web') st.web++;
   if (source === 'local') st.local = (st.local || 0) + 1;
-  // Rendimiento por color.
+  // Performance by color.
   st.byColor ||= { w: { n: 0, points: 0 }, b: { n: 0, points: 0 } };
   if (g.cabraColor) {
     const bc = st.byColor[g.cabraColor];
     bc.n++;
     bc.points += g.result === 'cabra' ? 1 : g.result === 'draw' ? 0.5 : 0;
   }
-  // Largo de las partidas (en jugadas completas), por tramos de 20.
+  // Game length (in full moves), in buckets of 20.
   st.lengths ||= {};
   const bucket = Math.min(100, Math.floor((g.plies || 0) / 40) * 20);
   st.lengths[bucket] = (st.lengths[bucket] || 0) + 1;
-  // ¿La Presión provoca errores?
+  // Does Pressure induce mistakes?
   st.pressure ||= { pN: 0, pErr: 0, nN: 0, nErr: 0 };
   if (g.probe) for (const k of ['pN', 'pErr', 'nN', 'nErr']) st.pressure[k] += g.probe[k] || 0;
   const fam = (g.opening || 'Desconocida').split(':')[0].trim();
@@ -84,7 +84,7 @@ function addGame(id, g, source) {
   newGames++;
 }
 
-// Ajuste de parámetros (SPRT + bayesiano): el candidato en prueba y lo ya probado.
+// Parameter tuning (SPRT + Bayesian): the candidate under test and what was already tried.
 const tuning = readJson('data/tuning.json', {});
 tuning.w ??= 0; tuning.d ??= 0; tuning.l ??= 0; tuning.history ||= [];
 
@@ -95,7 +95,7 @@ for (const f of files) {
   const r = readJson(path.join(dir, String(f)), null);
   if (!r?.rival || !RIVALS[r.rival]) continue;
   if (r.rival === 'mutant') {
-    // Autoajuste con SPRT: el candidato acumula partidas a lo largo de muchas corridas.
+    // Self-tuning with SPRT: the candidate accumulates games across many runs.
     const same = (a, b) => JSON.stringify(mergeParams(a || {})) === JSON.stringify(mergeParams(b || {}));
     if (!tuning.candidate && r.params) tuning.candidate = r.params;
     for (const g of r.games) {
@@ -108,7 +108,7 @@ for (const f of files) {
   for (const g of r.games) addGame(r.rival, g, 'actions');
 }
 
-// 1b. ¿El candidato es mejor? SPRT con H0: +0 Elo contra H1: +10 Elo (errores del 5 %).
+// 1b. Is the candidate better? SPRT with H0: +0 Elo vs H1: +10 Elo (5% errors).
 {
   const base = mergeParams(params);
   const t = sprt({ wins: tuning.w, draws: tuning.d, losses: tuning.l }, 0, 10);
@@ -135,16 +135,16 @@ for (const f of files) {
   }
 }
 
-// 2. Partidas que mandaron los navegadores (issues "[arena]"), ya validadas jugada por jugada.
+// 2. Games sent by browsers ("[arena]" issues), already validated move by move.
 const web = readJson(process.argv[3] || 'web-games.json', { games: [] });
 const webGames = Array.isArray(web) ? web : web.games || [];
 const accepted = await validateWebGames(webGames);
-// Las compus de voluntarios corren los mismos motores nativos: cuentan junto con GitHub Actions.
+// Volunteer computers run the same native engines: they count together with GitHub Actions.
 for (const item of accepted) item.source === 'local' ? addGame(item.rival, item, 'local') : addGame(`web-${item.rival}`, item, 'web');
-if (web.cursor) arena.webCursor = web.cursor; // la próxima vez se lee desde acá
+if (web.cursor) arena.webCursor = web.cursor; // next time it reads from here
 if (webGames.length) console.log(`Navegadores: ${accepted.length} de ${webGames.length} partidas válidas.`);
 
-// 2b. Libro de errores: lo que aprendió de sus derrotas (scripts/learn-errors.mjs).
+// 2b. Error book: what it learned from its losses (scripts/learn-errors.mjs).
 {
   const fresh = readJson(process.argv[4] || 'errors-new.json', []);
   const book = readJson('data/errors.json', {});
@@ -158,7 +158,7 @@ if (webGames.length) console.log(`Navegadores: ${accepted.length} de ${webGames.
     if (e.depth >= entry.depth) { entry.best = e.best; entry.depth = e.depth; }
     entry.last = e.date;
   }
-  // Tope de tamaño: se quedan los errores más caros.
+  // Size cap: the most expensive errors are kept.
   const keys = Object.keys(book);
   if (keys.length > 5000) {
     keys.sort((a, b) => Math.max(...Object.values(book[b].bad).map((x) => x.loss)) - Math.max(...Object.values(book[a].bad).map((x) => x.loss)));
@@ -169,13 +169,13 @@ if (webGames.length) console.log(`Navegadores: ${accepted.length} de ${webGames.
   if (added) events.push({ text: `Learned from its losses: ${added} move${added > 1 ? 's' : ''} it will never repeat (${arena.learnedErrors} in its error book).`, bump: 0.01 });
 }
 
-// 3. Absorción con muestra suficiente.
+// 3. Absorption once the sample is large enough.
 for (const [id, s] of Object.entries(arena.rivals)) {
   const base = id.replace(/^web-/, '');
   if (!RIVALS[base] || base === 'mutant') continue;
   const score = s.n ? (s.w + s.d / 2) / s.n : 0;
   const isEngine = RIVALS[base].kind === 'engine';
-  // SPRT: ¿el rival es al menos 15 Elo más fuerte que La Cabra? (H0: igual; errores del 5 %)
+  // SPRT: is the opponent at least 15 Elo stronger than Gruff? (H0: equal; 5% errors)
   const t = sprt({ wins: s.w, draws: s.d, losses: s.l }, 0, 15);
   const beats = t.verdict === 'acepta';
   s.sprt = t;
@@ -197,7 +197,7 @@ if (engines.length) {
   }
 }
 
-// 4. Experiencia: cada 200 partidas suma conocimiento (estadísticas de aperturas que usa su repertorio).
+// 4. Experience: every 200 games adds knowledge (opening stats used by its repertoire).
 const before = Math.floor((arena.stats.games - newGames) / 200);
 const after = Math.floor(arena.stats.games / 200);
 if (after > before) events.push({ text: `Experience: ${arena.stats.games} games analyzed; repertoire updated with what works best.`, bump: 0.01 * (after - before) });
@@ -207,7 +207,7 @@ let pts = 0, n = 0, anchorSum = 0;
 for (const [id, a] of Object.entries(ANCHORS)) {
   const s = arena.rivals[id];
   if (!s?.n) continue;
-  pts += s.l + s.d / 2; // puntos de La Cabra
+  pts += s.l + s.d / 2; // Gruff's points
   n += s.n;
   anchorSum += a * s.n;
 }
@@ -222,7 +222,7 @@ if (n) {
   arena.eloHistory = arena.eloHistory.slice(-300);
 }
 
-// 5b. Test de dos proporciones: ¿el rival se equivoca más después de una jugada de presión?
+// 5b. Two-proportion test: does the opponent err more after a pressure move?
 {
   const p = arena.stats.pressure;
   if (p && p.pN >= 10 && p.nN >= 10) {
@@ -231,7 +231,7 @@ if (n) {
     const pool = (p.pErr + p.nErr) / (p.pN + p.nN);
     const se = Math.sqrt(pool * (1 - pool) * (1 / p.pN + 1 / p.nN));
     const z = se ? (p1 - p2) / se : 0;
-    // p-valor de una cola con la aproximación de Abramowitz y Stegun.
+    // One-sided p-value using the Abramowitz and Stegun approximation.
     const phi = (x) => { const t = 1 / (1 + 0.2316419 * Math.abs(x)); const d = 0.3989423 * Math.exp(-x * x / 2); const q = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return x > 0 ? 1 - q : q; };
     p.rateP = +p1.toFixed(4);
     p.rateN = +p2.toFixed(4);
@@ -241,7 +241,7 @@ if (n) {
   }
 }
 
-// 6. Versión: cada cosa que absorbe o aprende la hace subir.
+// 6. Version: everything it absorbs or learns bumps it.
 for (const e of events) {
   arena.version = +(arena.version + e.bump).toFixed(2);
   arena.history.unshift({ date: new Date().toISOString(), text: e.text, version: arena.version });
@@ -251,7 +251,7 @@ arena.recent = arena.recent.slice(0, 150);
 arena.updated = new Date().toISOString();
 arena.totalGames = Object.values(arena.rivals).reduce((a, s) => a + s.n, 0);
 
-// CHANGELOG.md: la sección automática lista lo que La Cabra aprendió sola en la Arena.
+// CHANGELOG.md: the automatic section lists what Gruff learned on its own in the Arena.
 try {
   const ch = fs.readFileSync('CHANGELOG.md', 'utf8');
   const a0 = ch.indexOf('<!-- auto:inicio -->');
@@ -264,7 +264,7 @@ try {
   }
 } catch { /* sin CHANGELOG */ }
 
-// La versión del README también se actualiza sola.
+// The README version also updates itself.
 try {
   const rd = fs.readFileSync('README.md', 'utf8');
   fs.writeFileSync('README.md', rd.replace(/\*\*(?:Versión actual|Current version): v[\d.]+\*\*/, `**Current version: v${arena.version.toFixed(2)}**`));

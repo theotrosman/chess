@@ -1,5 +1,5 @@
-// Rivales de la Arena global (GitHub Actions). Los motores se bajan con scripts/get-engines.sh.
-// Los que ya no están en la matriz de .github/workflows/arena.yml quedan acá por su historial.
+// Global Arena opponents (GitHub Actions). Engines are downloaded by scripts/get-engines.sh.
+// Those no longer in the .github/workflows/arena.yml matrix stay here for their history.
 export const RIVALS = {
   sfdev: { name: 'Stockfish dev', kind: 'engine', bin: 'engines/sfdev' },
   plenty: { name: 'PlentyChess 8', kind: 'engine', bin: 'engines/plenty' },

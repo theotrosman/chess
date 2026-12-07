@@ -1,7 +1,7 @@
-// Aprender de las derrotas: en cada partida que La Cabra perdió (o empató teniéndola ganada),
-// busca los momentos donde su evaluación se desplomó, los vuelve a analizar a fondo y anota
-// la jugada mala y la buena. El merge las suma a data/errors.json, que La Cabra consulta siempre.
-// Uso: node scripts/learn-errors.mjs <carpeta-de-resultados> <salida.json> [motor] [ms-por-posición] [partidas-web.json]
+// Learning from losses: in every game Gruff lost (or drew while winning),
+// it finds the moments where its evaluation collapsed, re-analyzes them deeply and records
+// the bad move and the good one. The merge adds them to data/errors.json, which Gruff always checks.
+// Usage: node scripts/learn-errors.mjs <results-folder> <output.json> [engine] [ms-per-position] [web-games.json]
 import fs from 'node:fs';
 import path from 'node:path';
 import { Chess } from '../vendor/chess.js';
@@ -19,7 +19,7 @@ for (const f of files) {
   } catch { /* archivo roto */ }
 }
 
-// También las partidas de compus de voluntarios y navegadores (canal ntfy), con sus jugadas en UCI.
+// Also games from volunteer computers and browsers (ntfy channel), with their moves in UCI.
 const webFile = process.argv[6];
 if (webFile && fs.existsSync(webFile)) {
   try {
@@ -35,7 +35,7 @@ if (webFile && fs.existsSync(webFile)) {
   } catch { /* archivo roto */ }
 }
 
-// Partidas para estudiar: derrotas y tablas que estuvieron ganadas (+1,5 o más en algún momento).
+// Games to study: losses, and draws that were winning (+1.5 or more at some point).
 const study = games.filter((g) => g.pgn && g.rival !== 'mutant' && (g.result === 'rival' || (g.result === 'draw' && Math.max(...(g.evals || [0]).map((e) => e ?? 0)) >= 150)));
 const engine = study.length ? nativeEngine(bin) : null;
 if (study.length && !engine) {
@@ -56,10 +56,10 @@ for (const g of study) {
   const c = new Chess();
   c.loadPgn(g.pgn);
   const hist = c.history({ verbose: true });
-  // Jugadas de La Cabra (índice dentro de la partida), en orden.
+  // Gruff's moves (index within the game), in order.
   const mine = hist.map((m, i) => ({ m, i })).filter(({ m }) => m.color === g.cabraColor);
   let ev = g.evals || [];
-  // Partidas sin evaluaciones guardadas: pasada rápida por todas sus jugadas para ubicar dónde se cayó.
+  // Games without stored evaluations: a quick pass over all their moves to find where it fell.
   if (!ev.some((x) => x != null)) {
     ev = [];
     for (const { m } of mine) {
@@ -67,7 +67,7 @@ for (const g of study) {
       ev.push(r.lines[0] ? -Math.max(-3000, Math.min(3000, r.lines[0].score)) : null);
     }
   }
-  // Momentos sospechosos: las mayores caídas entre una evaluación suya y la siguiente.
+  // Suspicious moments: the biggest drops between one of its evaluations and the next.
   const drops = [];
   for (let k = 0; k + 1 < ev.length && k + 1 < mine.length; k++) {
     if (ev[k] == null || ev[k + 1] == null) continue;
@@ -76,18 +76,18 @@ for (const g of study) {
   drops.sort((a, b) => b.drop - a.drop);
   const suspects = new Set();
   for (const d of drops.slice(0, 4)) if (d.drop >= 40) { suspects.add(d.k); suspects.add(d.k + 1); }
-  // Además, la última jugada en la que todavía no estaba perdida (el punto de quiebre).
+  // Plus the last move where it was not yet lost (the breaking point).
   const lastOk = ev.reduce((acc, x, k) => (x != null && x > -150 ? k : acc), -1);
   if (lastOk >= 0) { suspects.add(lastOk); if (lastOk + 1 < mine.length) suspects.add(lastOk + 1); }
   const errs = [];
   for (const k of [...suspects].sort((a, b) => a - b)) {
     const { m } = mine[k] || {};
     if (!m) continue;
-    const before = await scoreOf(m.before); // desde La Cabra (le toca a ella)
-    const after = await scoreOf(m.after); // desde el rival
+    const before = await scoreOf(m.before); // from Gruff's side (its turn)
+    const after = await scoreOf(m.after); // from the opponent's side
     if (!before || !after) continue;
     const loss = before.score - -after.score;
-    // Sólo cuenta si todavía no estaba perdida: equivocarse en una posición perdida no enseña nada.
+    // Only counts if it was not yet lost: erring in a lost position teaches nothing.
     if (loss >= 60 && before.score > -200 && before.move !== m.lan) {
       errs.push({ epd: epd(m.before), fen: m.before, bad: m.lan, badSan: m.san, best: before.move, loss, depth: before.depth, rival: g.rival, result: g.result, date: g.date });
     }

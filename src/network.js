@@ -1,7 +1,7 @@
-// Dibuja la "red" del ensemble: rasgos de la posición → inteligencias → candidatas.
+// Draws the ensemble's "network": position features → intelligences → candidates.
 import { AGENTS, INPUTS } from './ensemble.js';
 
-// Cuánto escucha cada inteligencia a cada rasgo.
+// How much each intelligence listens to each feature.
 const RELEVANCE = {
   pres: { material: 0.3, ataque: 0.7, defensa: 0.4, centro: 0.3, movilidad: 0.8, fase: 0.5, memoria: 0.1, 'intención': 0.6, amenaza: 0.5 },
   boa: { material: 0.8, ataque: 0.2, defensa: 0.5, centro: 0.4, movilidad: 1, fase: 0.6, memoria: 0.1, 'intención': 0.2, amenaza: 0.2 },
@@ -14,7 +14,7 @@ const RELEVANCE = {
   estr: { material: 0.2, ataque: 0.1, defensa: 0.8, centro: 1, movilidad: 1, fase: 0.5, 'intención': 0.1, amenaza: 0.1, memoria: 0.3 },
 };
 
-// Nombres de los rasgos en pantalla (los datos internos siguen en castellano).
+// Feature names on screen (the internal data keys stay in Spanish).
 const IN_EN = { material: 'material', ataque: 'attack', defensa: 'defense', centro: 'center', movilidad: 'mobility', fase: 'phase', memoria: 'memory', 'intención': 'intent', amenaza: 'threat' };
 
 export class NetView {
@@ -86,7 +86,7 @@ export class NetView {
       this.activity[id] += (target - this.activity[id]) * 0.06;
     }
     const L = this.layout();
-    // Partículas: viajan de los rasgos a la inteligencia activa y de ahí a las candidatas.
+    // Particles: they travel from the features to the active intelligence and from there to the candidates.
     if (this.active && this.active !== 'arb' && Math.random() < 0.55) {
       const a = L.agents.find((x) => x.id === this.active);
       if (a) {
@@ -131,7 +131,7 @@ export class NetView {
         bezier(ctx, i.x, i.y, a.x, a.y);
       }
     }
-    // Aristas inteligencia → candidata (peso = opinión de esa inteligencia)
+    // Intelligence → candidate edges (weight = that intelligence's opinion)
     for (const o of L.outputs) {
       for (const a of L.agents) {
         const s = o.scores?.[a.id] ?? 0;
@@ -143,7 +143,7 @@ export class NetView {
     }
     ctx.globalAlpha = 1;
 
-    // Partículas
+    // Particles
     ctx.fillStyle = accent;
     for (const p of this.particles) {
       const e = p.p;
@@ -175,7 +175,7 @@ export class NetView {
       ctx.fillStyle = a.id === this.active ? ink : muted;
       ctx.textAlign = 'left';
       ctx.fillText(a.name, a.x + r + 6, a.y);
-      // Lo que opinó esta inteligencia de la jugada elegida.
+      // What this intelligence thought of the chosen move.
       const chosen = this.outputs.find((o) => o.chosen);
       const v = chosen?.scores?.[a.id];
       if (v != null && Math.abs(v) >= 0.01) {

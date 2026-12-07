@@ -1,4 +1,4 @@
-// Pruebas del corte de repeticiones (correr: node scripts/test-repetition.mjs [ruta-a-stockfish]).
+// Tests for the repetition breaker (run: node scripts/test-repetition.mjs [path-to-stockfish]).
 import { Chess } from '../vendor/chess.js';
 import { Ensemble } from '../src/ensemble.js';
 import { nativeEngine } from './native-engine.mjs';
@@ -38,7 +38,7 @@ check('Una línea que vuelve a una posición vista también se corta', [
   cand({ move: 'e2e4', san: 'e4', eval: 30 }),
 ], 'e2e4');
 
-// Una decisión real: 1.Cf3 Cf6 2.Cg1 Cg8, juega La Cabra con blancas. Volver a Cf3 repite.
+// A real decision: 1.Nf3 Nf6 2.Ng1 Ng8, Gruff plays white. Going back to Nf3 repeats.
 const bin = process.argv[2] || 'engines-local/sf19';
 const eng = nativeEngine(bin);
 if (eng) {

@@ -1,5 +1,5 @@
-// Clasifica una partida (PGN) con el mismo analista de la página, usando un motor nativo.
-// Uso: node scripts/review-pgn.mjs partida.pgn [motor]   → lista brillantes y demás clasificaciones.
+// Classifies a game (PGN) with the site's own analyst, using a native engine.
+// Usage: node scripts/review-pgn.mjs game.pgn [engine]   → lists brilliants and the other classifications.
 import fs from 'node:fs';
 import { Chess } from '../vendor/chess.js';
 import { Analyst } from '../src/analyst.js';

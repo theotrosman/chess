@@ -1,5 +1,5 @@
-// Partidas de maestros: el explorador público de Lichess (≈1,4 millones de partidas OTB de jugadores 2200+).
-// Si no hay conexión o el servicio falla, el bot sigue funcionando sin esta memoria.
+// Master games: the public Lichess explorer (≈1.4 million OTB games by 2200+ players).
+// If there is no connection or the service fails, the bot keeps working without this memory.
 
 const BASE = 'https://explorer.lichess.ovh/masters';
 
@@ -17,7 +17,7 @@ export class Explorer {
   async masters(fen) {
     if (this.cache.has(fen)) return this.cache.get(fen);
     if (!this.online) return null;
-    // Respetamos el servicio: como mucho una consulta cada 250 ms.
+    // We respect the service: at most one query every 250 ms.
     const wait = Math.max(0, this.lastCall + 250 - performance.now());
     if (wait) await new Promise((r) => setTimeout(r, wait));
     this.lastCall = performance.now();
@@ -44,7 +44,7 @@ export class Explorer {
             san: m.san,
             games: n,
             share: total ? n / total : 0,
-            score: white ? scoreWhite : 1 - scoreWhite, // para el bando que mueve
+            score: white ? scoreWhite : 1 - scoreWhite, // for the side to move
             rating: m.averageRating,
             white: m.white,
             draws: m.draws,
@@ -74,7 +74,7 @@ export class Explorer {
   }
 }
 
-// Lichess escribe el enroque como rey-captura-torre (e1h1); el motor y chess.js usan e1g1.
+// Lichess writes castling as king-captures-rook (e1h1); the engine and chess.js use e1g1.
 function normalizeCastle(uci, san) {
   const map = { e1h1: 'e1g1', e1a1: 'e1c1', e8h8: 'e8g8', e8a8: 'e8c8' };
   if (san.startsWith('O-O') && map[uci]) return map[uci];

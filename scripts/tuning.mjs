@@ -1,7 +1,7 @@
-// Estadística para decidir y aprender:
-// - SPRT (test secuencial de razón de verosimilitud, el mismo método que usa Stockfish en Fishtest).
-// - Ajuste bayesiano de parámetros: un modelo sustituto (regresión con núcleo gaussiano) estima qué
-//   tan bueno sería cada cambio de parámetros y elige el próximo candidato con UCB (media + incertidumbre).
+// Statistics to decide and learn:
+// - SPRT (sequential probability ratio test, the same method Stockfish uses on Fishtest).
+// - Bayesian parameter tuning: a surrogate model (Gaussian-kernel regression) estimates how
+//   good each parameter change would be and picks the next candidate with UCB (mean + uncertainty).
 
 export const KEYS = ['margin', 'ambMargin', 'sacMargin', 'ambitionMinW', 'repetition', 'repMargin', 'w.atq', 'w.estr', 'w.lect', 'w.mem', 'w.sac', 'w.orac', 'w.amb', 'w.pres', 'w.boa', 'w.rep'];
 const LIMITS = { margin: [4, 12], ambMargin: [8, 25], sacMargin: [8, 25], repMargin: [20, 80] };
@@ -13,13 +13,13 @@ function set(p, k, v) {
 }
 const round = (v) => +v.toFixed(2);
 
-// Probabilidad de puntuar según la diferencia de Elo.
+// Probability of scoring given the Elo difference.
 const expected = (elo) => 1 / (1 + 10 ** (-elo / 400));
 
 /**
- * SPRT generalizado (aproximación normal sobre el puntaje por partida, como Fishtest).
- * H0: la diferencia es elo0; H1: es elo1. Con alfa = beta = 5 %, los límites son ±2,94.
- * wins/draws/losses desde el punto de vista del que se está probando.
+ * Generalized SPRT (normal approximation on the per-game score, like Fishtest).
+ * H0: the difference is elo0; H1: it is elo1. With alpha = beta = 5%, the bounds are ±2.94.
+ * wins/draws/losses from the point of view of the side under test.
  */
 export function sprt({ wins, draws, losses }, elo0 = 0, elo1 = 10, alpha = 0.05, beta = 0.05) {
   const n = wins + draws + losses;
@@ -36,13 +36,13 @@ export function sprt({ wins, draws, losses }, elo0 = 0, elo1 = 10, alpha = 0.05,
   return { llr: +llr.toFixed(2), lower: +lower.toFixed(2), upper: +upper.toFixed(2), n, verdict };
 }
 
-// Elo estimado a partir del puntaje (para el modelo bayesiano).
+// Elo estimated from the score (for the Bayesian model).
 export const eloOf = (score) => {
   const s = Math.min(0.97, Math.max(0.03, score));
   return 400 * Math.log10(s / (1 - s));
 };
 
-// Cambio relativo de cada parámetro respecto de los actuales (el espacio donde busca el modelo).
+// Relative change of each parameter versus the current ones (the space the model searches).
 function delta(p, base) {
   return KEYS.map((k) => {
     const b = get(base, k) || 1;
@@ -57,7 +57,7 @@ function clampParams(p) {
   return p;
 }
 
-// Un cambio al azar de 1 a 3 parámetros (entre ×0,6 y ×1,6).
+// A random change of 1 to 3 parameters (between ×0.6 and ×1.6).
 export function mutate(base, rnd = Math.random) {
   const p = structuredClone(base);
   const n = 1 + Math.floor(rnd() * 3);
@@ -69,13 +69,13 @@ export function mutate(base, rnd = Math.random) {
 }
 
 /**
- * Propone el próximo candidato. `history`: [{ params, n, score }] de candidatos ya probados
- * (score = puntaje del candidato contra La Cabra). Genera muchos cambios al azar y se queda con el
- * de mayor UCB según una regresión con núcleo gaussiano sobre lo ya probado.
+ * Proposes the next candidate. `history`: [{ params, n, score }] of candidates already tested
+ * (score = the candidate's score against Gruff). Generates many random changes and keeps the
+ * one with the highest UCB according to a Gaussian-kernel regression over what was tried.
  */
 export function propose(base, history, rnd = Math.random) {
   const pts = history.filter((h) => h.n >= 4).map((h) => ({ x: delta(h.params, base), y: eloOf(h.score), w: h.n }));
-  const ell = 0.35; // escala del núcleo
+  const ell = 0.35; // kernel scale
   const kernel = (a, b) => Math.exp(-a.reduce((acc, ai, i) => acc + (ai - b[i]) ** 2, 0) / (2 * ell * ell));
   let best = null;
   for (let t = 0; t < 300; t++) {
@@ -88,8 +88,8 @@ export function propose(base, history, rnd = Math.random) {
       sw += k;
       sy += k * pt.y;
     }
-    const mean = sw ? sy / (sw + 4) : 0; // con poca evidencia, la media se encoge hacia 0 (sin mejora)
-    const std = 40 / Math.sqrt(1 + sw); // menos datos cerca → más incertidumbre → más ganas de explorar
+    const mean = sw ? sy / (sw + 4) : 0; // with little evidence, the mean shrinks toward 0 (no improvement)
+    const std = 40 / Math.sqrt(1 + sw); // less data nearby → more uncertainty → more eagerness to explore
     const ucb = mean + 1.0 * std;
     if (!best || ucb > best.ucb) best = { params: cand, ucb: round(ucb), mean: round(mean), std: round(std) };
   }

@@ -1,6 +1,6 @@
-name: Arena de La Cabra
+name: Gruff Arena
 
-# La Cabra juega sola, todas las horas, contra todos los rivales a la vez.
+# Gruff plays on its own, every hour, against every opponent at once.
 on:
   schedule:
     - cron: '7 * * * *'
@@ -19,44 +19,44 @@ permissions:
   actions: write
 
 jobs:
-  # Primero se bajan y compilan los motores una sola vez; las partidas usan la caché.
+  # First the engines are downloaded and built once; the games use the cache.
   engines:
-    name: Preparar motores
+    name: Prepare engines
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      - name: Motores (cache)
+      - name: Engines (cache)
         uses: actions/cache@v4
         with:
           path: engines
           key: engines-v5-${{ hashFiles('scripts/get-engines.sh') }}
-      - name: Bajar y compilar motores
+      - name: Download and build engines
         run: bash scripts/get-engines.sh
 
   play:
-    name: La Cabra contra ${{ matrix.rival }}
+    name: Gruff vs ${{ matrix.rival }}
     needs: engines
     runs-on: ubuntu-latest
     timeout-minutes: 58
     strategy:
       fail-fast: false
       matrix:
-        # Los más fuertes. Retirados (ya les gana con claridad): Stockfish 16, Koivisto, Halogen 16, Turbulence, Maia.
+        # The strongest ones. Retired (it already beats them clearly): Stockfish 16, Koivisto, Halogen 16, Turbulence, Maia.
         rival: [sfdev, sf19, sf18, sf171, plenty, reckless, alexandria, integral, stormphrax, halogen168, viridithas, berserk, obsidian, cloud, cdb, tb, mutant]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Motores (cache)
+      - name: Engines (cache)
         uses: actions/cache@v4
         with:
           path: engines
           key: engines-v5-${{ hashFiles('scripts/get-engines.sh') }}
-      - name: Bajar motores
+      - name: Download engines
         run: bash scripts/get-engines.sh
-      - name: Jugar
+      - name: Play
         run: node scripts/arena-node.mjs --rival ${{ matrix.rival }} --minutes ${{ github.event.inputs.minutes || '45' }} --out results/${{ matrix.rival }}.json
       - uses: actions/upload-artifact@v4
         if: always()
@@ -66,7 +66,7 @@ jobs:
           if-no-files-found: ignore
 
   merge:
-    name: Absorber y guardar
+    name: Absorb and save
     needs: play
     if: always()
     runs-on: ubuntu-latest
@@ -79,23 +79,23 @@ jobs:
         with:
           path: results
           pattern: arena-*
-      - name: Motores (para estudiar las derrotas)
+      - name: Engines (to study the losses)
         uses: actions/cache@v4
         with:
           path: engines
           key: engines-v5-${{ hashFiles('scripts/get-engines.sh') }}
-      - name: Bajar motores si faltan
+      - name: Download missing engines
         run: bash scripts/get-engines.sh
-      - name: Pruebas (sacrificios y corte de repeticiones)
+      - name: Tests (sacrifices and repetition breaker)
         run: |
           node scripts/test-sacrifices.mjs
           node scripts/test-repetition.mjs engines/sf19
-      - name: Juntar, absorber y guardar en el repo
+      - name: Merge, absorb and save to the repo
         run: |
           git config user.name "la-cabra-arena"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           bash scripts/save-arena.sh results
-      - name: Lanzar la próxima corrida (juego continuo)
+      - name: Launch the next run (continuous play)
         if: always() && vars.ARENA_CONTINUA != 'no'
         env:
           GH_TOKEN: ${{ github.token }}

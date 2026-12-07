@@ -1,8 +1,8 @@
-// Conocimiento ajedrecístico que usan el Lector y el Estratega:
-// planes típicos por familia de apertura y detectores de patrones de medio juego y final.
+// Chess knowledge used by the Reader and the Strategist:
+// typical plans per opening family and middlegame and endgame pattern detectors.
 import { kingSquare, fileOf, rankOf, other } from './features.js';
 
-// Planes por familia. `w`/`b`: ideas de cada bando; `breaks`: rupturas típicas de peón (casillas destino).
+// Plans per family. `w`/`b`: each side's ideas; `breaks`: typical pawn breaks (target squares).
 export const OPENING_PLANS = [
   { re: /Sicilian.*Najdorf/, w: 'English Attack (Be3, f3, Qd2, O-O-O, g4) or Bg5 with f4', b: '…e5 or …e6, …b5 and counterplay on the c-file', breaks: { w: ['g4', 'g5', 'f4', 'f5', 'e5'], b: ['b5', 'b4', 'd5'] } },
   { re: /Sicilian.*Dragon/, w: 'Yugoslav Attack: Be3, Qd2, O-O-O, h4-h5 to open the h-file', b: 'Bishop on g7, …Rc8, exchange sacrifice on c3', breaks: { w: ['h4', 'h5', 'g4'], b: ['b5', 'd5'] } },
@@ -41,7 +41,7 @@ export function planFor(openingName) {
   return OPENING_PLANS.find((p) => p.re.test(openingName)) || null;
 }
 
-// ---------- Patrones de la posición ----------
+// ---------- Position patterns ----------
 
 function pawns(chess, color) {
   const out = [];
@@ -59,7 +59,7 @@ export function openFiles(chess) {
   const wp = pawns(chess, 'w').map(fileOf);
   const bp = pawns(chess, 'b').map(fileOf);
   const open = [];
-  const halfW = []; // semiabierta para blancas (sin peón blanco)
+  const halfW = []; // half-open for White (no white pawn)
   const halfB = [];
   for (let f = 0; f < 8; f++) {
     const hw = wp.includes(f);
@@ -101,8 +101,8 @@ function isolatedQueenPawn(chess, color) {
 }
 
 /**
- * Patrones relevantes de la posición, con consejos para cada bando.
- * Cada patrón: { id, label, side: 'w'|'b'|null, text, squares? }
+ * Relevant patterns in the position, with advice for each side.
+ * Each pattern: { id, label, side: 'w'|'b'|null, text, squares? }
  */
 export function detectPatterns(chess, ply = 0) {
   const out = [];
@@ -144,7 +144,7 @@ export function detectPatterns(chess, ply = 0) {
   return out;
 }
 
-// Consejo estratégico para una jugada concreta (lo usa el Estratega). Devuelve [-1, 1].
+// Strategic advice for a concrete move (used by the Strategist). Returns [-1, 1].
 export function strategicFit(before, after, move, color) {
   let s = 0;
   const { open, halfW, halfB } = openFiles(after);
@@ -156,13 +156,13 @@ export function strategicFit(before, after, move, color) {
     const endgame = pieces(after, color).filter((p) => p.type !== 'p' && p.type !== 'k').length <= 2;
     s += endgame ? 0.45 : 0.15;
   }
-  // No cambiar la pareja de alfiles sin motivo.
+  // Do not give up the bishop pair without a reason.
   if (move.piece === 'b' && move.captured && move.captured !== 'b' && pieces(before, color, 'b').length === 2) s -= 0.1;
-  // Con enroques opuestos, los peones contra el rey rival suman.
+  // With opposite-side castling, pawns storming the enemy king add up.
   const ks = kingSquare(after, other(color));
   const myK = kingSquare(after, color);
   if (move.piece === 'p' && ks && myK && Math.abs(fileOf(ks) - fileOf(myK)) >= 3 && Math.abs(fileOf(move.to) - fileOf(ks)) <= 1) s += 0.3;
-  // Rey activo en el final.
+  // Active king in the endgame.
   if (move.piece === 'k' && pieces(after, color).filter((p) => p.type !== 'p' && p.type !== 'k').length <= 1) {
     const centerDist = (sq) => Math.abs(3.5 - fileOf(sq)) + Math.abs(3.5 - rankOf(sq));
     s += (centerDist(move.from) - centerDist(move.to)) * 0.15;
@@ -170,12 +170,12 @@ export function strategicFit(before, after, move, color) {
   return Math.max(-1, Math.min(1, s));
 }
 
-// Repertorio anti-motor: estructuras cerradas o trabadas, donde el cálculo concreto rinde menos
-// y la partida se alarga (la receta clásica para incomodar a una computadora).
+// Anti-engine repertoire: closed or locked structures, where concrete calculation pays off less
+// and the game drags on (the classic recipe to make a computer uncomfortable).
 export const ANTI_ENGINE = {
   w: /King's Indian Attack|London|Colle|Stonewall|Sicilian Defense: Closed|English Opening|R[ée]ti|Bird|Catalan|Torre Attack|Trompowsky|Ruy Lopez: Closed/,
   b: /Hedgehog|Dutch Defense: Stonewall|French Defense|Caro-Kann|Pirc|Modern Defense|King's Indian Defense|Hippopotamus|Owen|Philidor|Old Indian|Czech Benoni|Slav Defense/,
 };
 
-// Familia de una apertura: lo que va antes de los dos puntos ("Sicilian Defense: Najdorf" → "Sicilian Defense").
+// An opening's family: what comes before the colon ("Sicilian Defense: Najdorf" → "Sicilian Defense").
 export const family = (name) => (name || '').split(':')[0].trim();

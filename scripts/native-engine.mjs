@@ -1,4 +1,4 @@
-// Un motor UCI nativo (proceso) con la misma interfaz que el motor del navegador.
+// A native UCI engine (process) with the same interface as the browser engine.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import { Engine } from '../src/engine.js';

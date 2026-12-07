@@ -1,4 +1,4 @@
-// Arena global: La Cabra juega contra un rival durante N minutos y guarda los resultados.
+// Global Arena: Gruff plays one opponent for N minutes and saves the results.
 // Uso: node scripts/arena-node.mjs --rival sf19 --minutes 45 --out results/sf19.json
 import fs from 'node:fs';
 import { Chess } from '../vendor/chess.js';
@@ -18,20 +18,20 @@ const arg = (k, d) => {
 const rivalId = arg('rival', 'sf19');
 const minutes = +arg('minutes', 45);
 const out = arg('out', `results/${rivalId}.json`);
-// En tu compu: --engines engines-local (motores para Mac) y --post (cada partida va sola a la Arena global).
+// On your computer: --engines engines-local (Mac engines) and --post (each game goes to the global Arena on its own).
 const enginesDir = arg('engines', 'engines');
 const post = process.argv.includes('--post');
 const CHANNEL = 'https://ntfy.sh/la-cabra-arena-global-7f3k9x';
 const rival = RIVALS[rivalId];
 const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
-// Lo aprendido por La Cabra (absorbidos, parámetros): de data/ o, en tu compu, de --data.
+// What Gruff has learned (absorbed models, parameters): from data/ or, on your computer, from --data.
 const dataDir = arg('data', 'data');
 const arena = readJson(`${dataDir}/arena.json`, {});
 const baseParams = readJson(`${dataDir}/params.json`, {});
-globalThis.CABRA_ERRORS = readJson(`${dataDir}/errors.json`, {}); // lo que aprendió de sus derrotas
-globalThis.CABRA_REPERTOIRE = readJson(`${dataDir}/repertoire.json`, {}); // lo que mejor le funcionó en cada apertura
+globalThis.CABRA_ERRORS = readJson(`${dataDir}/errors.json`, {}); // what it learned from its losses
+globalThis.CABRA_REPERTOIRE = readJson(`${dataDir}/repertoire.json`, {}); // what worked best for it in each opening
 const coreId = arena.core || 'sf19';
-globalThis.CABRA_GLOBAL = arena; // absorbidos (nube, ChessDB, tablas…) también votan acá
+globalThis.CABRA_GLOBAL = arena; // absorbed models (cloud, ChessDB, tablebases…) also vote here
 
 function save(result) {
   fs.mkdirSync('results', { recursive: true });
@@ -39,13 +39,13 @@ function save(result) {
 }
 
 function nativeEngine(bin) {
-  // 256 MB de tabla de transposición para todos, La Cabra y rivales por igual.
+  // 256 MB transposition table for everyone, Gruff and opponents alike.
   return spawnEngine(bin?.replace(/^engines\//, `${enginesDir}/`), { hash: 256, threads: 1 });
 }
 
 const deadline = Date.now() + minutes * 60000;
 
-// Tiempo parejo: el rival piensa lo mismo que viene pensando La Cabra (promedio móvil).
+// Even time: the opponent thinks as long as Gruff has been thinking (moving average).
 let cabraAvg = 1500;
 const result = { rival: rivalId, name: rival?.name, core: coreId, started: new Date().toISOString(), games: [], params: null };
 if (!rival) {
@@ -55,7 +55,7 @@ if (!rival) {
 }
 
 const openings = new Openings(buildIndex(fs.readFileSync('data/openings.tsv', 'utf8')));
-// Aperturas cortas (2 a 4 medias jugadas): así La Cabra elige su repertorio anti-motor.
+// Short openings (2 to 4 half-moves): this is how Gruff picks its anti-engine repertoire.
 const lines = openings.lines.filter((l) => l.moves.length >= 2 && l.moves.length <= 4);
 const explorer = new Explorer();
 const coreBin = `engines/${coreId}`;
@@ -65,13 +65,13 @@ if (!cabraEngine) {
   save(result);
   process.exit(0);
 }
-const imagEngine = nativeEngine(coreBin); // Presión: partidas imaginadas en paralelo
+const imagEngine = nativeEngine(coreBin); // Pressure: games imagined in parallel
 const cabra = new Ensemble(cabraEngine, { openings, explorer, imagination: imagEngine, stats: arena.stats }, () => {});
 cabra.params = mergeParams(baseParams);
-// Contra rivales que juegan de una base de datos, buscar novedades para sacarlos de ella.
+// Against opponents that play from a database, look for novelties to pull them out of it.
 cabra.antiBook = rival?.kind === 'api' ? 1 : 0.3;
 
-// El rival: un motor nativo, una API con Stockfish de respaldo, o La Cabra con parámetros mutados.
+// The opponent: a native engine, an API with Stockfish as fallback, or Gruff with mutated parameters.
 let rivalEngine = null;
 let mutant = null;
 if (rival.kind === 'engine') rivalEngine = nativeEngine(rival.bin);
@@ -79,7 +79,7 @@ if (rival.kind === 'api') rivalEngine = nativeEngine(rival.fallback);
 if (rival.kind === 'mutant') {
   rivalEngine = nativeEngine(coreBin);
   mutant = new Ensemble(rivalEngine, { openings, explorer, imagination: nativeEngine(coreBin), stats: arena.stats }, () => {});
-  // El candidato que está probando el ajuste bayesiano (data/tuning.json); si no hay, uno al azar.
+  // The candidate under Bayesian tuning (data/tuning.json); if there is none, a random one.
   const tuning = readJson(`${dataDir}/tuning.json`, {});
   mutant.params = tuning.candidate ? mergeParams(tuning.candidate) : mutate(cabra.params);
   result.params = mutant.params;
@@ -108,10 +108,10 @@ async function playGame(line, cabraColor) {
   await cabraEngine.newGame();
   await rivalEngine.newGame();
   let brilliants = 0;
-  const evals = []; // evaluación de La Cabra (su punto de vista) en cada jugada suya
+  const evals = []; // Gruff's evaluation (from its point of view) on each of its moves
   let pressureMoves = 0;
-  // ¿La Presión provoca errores? Tras cada jugada de La Cabra miramos cuánto cambió su evaluación
-  // en su jugada siguiente: si subió 60 cp o más, el rival se equivocó.
+  // Does Pressure induce mistakes? After each Gruff move we check how much its evaluation changed
+  // on its next move: if it rose 60 cp or more, the opponent erred.
   const probe = { pN: 0, pErr: 0, nN: 0, nErr: 0 };
   let prev = null; // { eval, pressure }
   let reason = '';
@@ -119,7 +119,7 @@ async function playGame(line, cabraColor) {
   while (!game.isGameOver()) {
     let uci;
     if (game.turn() === cabraColor) {
-      // El rival también hace ponder: mientras La Cabra piensa, sigue calculando la posición.
+      // The opponent ponders too: while Gruff thinks, it keeps calculating the position.
       const rivalPonder = rival.kind === 'engine' ? rivalEngine.analyze(game.fen(), { multipv: 1, movetime: 60000 }) : null;
       const t0 = Date.now();
       const d = await cabra.think(game, { timeScale: 0.5 });
@@ -138,23 +138,23 @@ async function playGame(line, cabraColor) {
         if (prev.pressure) { probe.pN++; if (err) probe.pErr++; } else { probe.nN++; if (err) probe.nErr++; }
       }
       prev = d.eval != null ? { eval: d.eval, pressure: pressured } : null;
-      // Evaluación de La Cabra en cada jugada suya (para encontrar después dónde se le escapó).
+      // Gruff's evaluation on each of its moves (to find later where it slipped).
       evals.push(d.eval == null ? null : Math.max(-3000, Math.min(3000, d.eval)));
     } else {
-      // Ponder: mientras el rival piensa, La Cabra sigue calculando (la tabla de transposición
-      // queda llena para su próxima jugada). Los rivales motores hacen lo mismo durante su turno.
+      // Ponder: while the opponent thinks, Gruff keeps calculating (the transposition table
+      // stays full for its next move). Engine opponents do the same during their turn.
       const ponder = cabraEngine.analyze(game.fen(), { multipv: 1, movetime: 60000 });
       uci = await rivalMove(game);
-      // Si el rival contestó antes de que el ponder arrancara, esperamos a que arranque para pararlo.
+      // If the opponent replied before pondering started, wait for it to start so we can stop it.
       for (let i = 0; i < 100 && !cabraEngine.searching; i++) await new Promise((r) => setTimeout(r, 20));
       cabraEngine.stop();
       await ponder;
     }
     if (!uci) { res = 'draw'; reason = 'sin jugada'; break; }
     game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
-    // Sin adjudicaciones: se gana sólo por jaque mate y las tablas son las del reglamento.
-    // Corte de seguridad: que ninguna partida haga pasar a la tarea de su límite de tiempo.
-    // Si la corrida se queda sin tiempo, la partida sin terminar se descarta (no cuenta).
+    // No adjudication: a game is won only by checkmate and the only draws are the rulebook ones.
+    // Safety cutoff: no game may push the job past its time limit.
+    // If the run runs out of time, the unfinished game is discarded (it does not count).
     if (Date.now() > deadline + 8 * 60000) return null;
   }
   if (!res) {
@@ -176,11 +176,11 @@ async function playGame(line, cabraColor) {
 await Promise.all([cabraEngine.ready, rivalEngine.ready, imagEngine?.ready]);
 while (Date.now() < deadline - 10 * 60000) {
   const line = lines[Math.floor(Math.random() * lines.length)];
-  // La misma apertura con los dos colores, para que sea justo.
+  // The same opening with both colors, to keep it fair.
   for (const color of ['w', 'b']) {
     if (Date.now() > deadline - 8 * 60000) break;
     const g = await playGame(line, color);
-    if (!g) break; // sin terminar: no se cuenta
+    if (!g) break; // unfinished: not counted
     result.games.push(g);
     save(result);
     if (post) {

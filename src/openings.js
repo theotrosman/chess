@@ -1,10 +1,10 @@
-// Libro de aperturas (3.866 líneas con nombre, ECO A00–E99).
+// Opening book (3,866 named lines, ECO A00–E99).
 import { Chess } from '../vendor/chess.js';
 
 export const epd = (fen) => fen.split(' ').slice(0, 4).join(' ');
 
 export class Openings {
-  // En Node se le pasa el índice ya construido (ver scripts/arena-node.mjs).
+  // In Node it receives the prebuilt index (see scripts/arena-node.mjs).
   constructor(prebuilt = null) {
     this.names = {};
     this.book = {};
@@ -34,12 +34,12 @@ export class Openings {
     return this.book[epd(fen)] || [];
   }
 
-  // Familias de aperturas a las que todavía se puede llegar desde esta posición.
+  // Opening families still reachable from this position.
   families(fen) {
     return this.through?.[epd(fen)] || [];
   }
 
-  // La apertura con nombre más profunda alcanzada en la partida y hasta qué jugada siguió la teoría.
+  // The deepest named opening reached in the game and up to which move theory held.
   identify(game) {
     const hist = game.history({ verbose: true });
     const c = new Chess(hist[0]?.before ?? game.fen());

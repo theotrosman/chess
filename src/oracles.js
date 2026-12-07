@@ -1,5 +1,5 @@
-// Modelos rivales de la Arena. Cuando uno le gana a La Cabra (o no pierde el match),
-// queda "absorbido": desde entonces La Cabra lo consulta en cada jugada.
+// Arena opponent models. When one beats Gruff (or does not lose the match),
+// it is "absorbed": from then on Gruff consults it on every move.
 import { Chess } from '../vendor/chess.js';
 
 export const CHALLENGERS = [
@@ -14,7 +14,7 @@ export const CHALLENGERS = [
 const KEY = 'cabra-absorbed';
 const MATE = 100000;
 
-// Absorbidos = los de este navegador + los de la Arena global (GitHub Actions, data/arena.json).
+// Absorbed = this browser's + the global Arena's (GitHub Actions, data/arena.json).
 export function getAbsorbed() {
   let local = [];
   try {
@@ -25,13 +25,13 @@ export function getAbsorbed() {
   return [...new Set([...local, ...global])].filter((id) => known.has(id));
 }
 
-// Carga lo que aprendió la Arena global: absorbidos y parámetros ajustados.
+// Loads what the global Arena learned: absorbed models and tuned parameters.
 export async function loadGlobal() {
   const get = (u) => fetch(u, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   const [arena, params, errors, repertoire] = await Promise.all([get('data/arena.json'), get('data/params.json'), get('data/errors.json'), get('data/repertoire.json')]);
   globalThis.CABRA_REPERTOIRE = repertoire || {};
   globalThis.CABRA_GLOBAL = arena;
-  globalThis.CABRA_ERRORS = errors || {}; // libro de errores: lo que aprendió de sus derrotas
+  globalThis.CABRA_ERRORS = errors || {}; // error book: what it learned from its losses
   return { arena, params };
 }
 
@@ -46,7 +46,7 @@ export function resetAbsorbed() {
   try { localStorage.removeItem(KEY); } catch { /* sin almacenamiento */ }
 }
 
-const backoff = {}; // servicio → momento hasta el que no lo consultamos (rate limit o caída)
+const backoff = {}; // service → time until which we do not query it (rate limit or outage)
 
 async function getJson(url, service, ms = 2500) {
   if ((backoff[service] || 0) > Date.now()) return null;
@@ -68,7 +68,7 @@ async function getJson(url, service, ms = 2500) {
   }
 }
 
-// Lichess escribe el enroque como "rey captura torre" (e1h1); lo pasamos a e1g1.
+// Lichess writes castling as "king takes rook" (e1h1); we convert it to e1g1.
 function fixCastle(fen, uci) {
   const c = new Chess(fen);
   const p = c.get(uci.slice(0, 2));
@@ -91,8 +91,8 @@ function pieceCount(fen) {
 }
 
 /**
- * Pregunta a un modelo por la mejor jugada.
- * Devuelve { move, score (desde el bando que mueve), depth, exact, source } o null.
+ * Asks a model for the best move.
+ * Returns { move, score (from the side to move), depth, exact, source } or null.
  */
 export async function consult(id, fen, engine, movetime = 800) {
   if (id === 'cloud') {
@@ -101,7 +101,7 @@ export async function consult(id, fen, engine, movetime = 800) {
     if (!pv) return null;
     const move = fixCastle(fen, pv.moves.split(' ')[0]);
     if (!legal(fen, move)) return null;
-    // La nube da la evaluación desde blancas.
+    // The cloud gives the evaluation from White's side.
     const white = fen.split(' ')[1] === 'w';
     let score = pv.mate != null ? (pv.mate > 0 ? MATE - pv.mate : -MATE - pv.mate) : pv.cp;
     if (!white) score = -score;
@@ -119,7 +119,7 @@ export async function consult(id, fen, engine, movetime = 800) {
     const d = await getJson(`https://tablebase.lichess.ovh/standard?fen=${encodeURIComponent(fen.replace(/ /g, '_'))}`, 'tb');
     const m = d?.moves?.[0];
     if (!m) return null;
-    // La categoría de cada jugada es desde el rival: "loss" para él es ganar para nosotros.
+    // Each move's category is from the opponent's side: "loss" for it means a win for us.
     const cat = m.category;
     const score = cat === 'loss' ? MATE - 50 - Math.abs(m.dtz || 0) : cat === 'win' ? -MATE + 50 : 0;
     return { move: m.uci, score, depth: 99, exact: true, source: 'tb', category: d.category };
@@ -133,7 +133,7 @@ export async function consult(id, fen, engine, movetime = 800) {
   return null;
 }
 
-// Cómo juega cada rival en la Arena: su modelo y, si no sabe, Stockfish.
+// How each opponent plays in the Arena: its model and, if it does not know, Stockfish.
 export async function challengerMove(id, fen, engine, movetime = 1000) {
   if (id !== 'sf' && id !== 'sf18' && id !== 'sf19') {
     const r = await consult(id, fen, null);
@@ -144,7 +144,7 @@ export async function challengerMove(id, fen, engine, movetime = 1000) {
   return l ? { move: l.move, score: l.score, depth: l.depth, source: 'sf', fallback: id !== 'sf' && id !== 'sf18' && id !== 'sf19' } : null;
 }
 
-// Motor de La Cabra: Stockfish 18 si lo absorbió en la Arena, si no 17.1.
+// Gruff's engine: Stockfish 18 if it absorbed it in the Arena, otherwise 17.1.
 export function engineUrl() {
   return getAbsorbed().includes('sf18') ? 'vendor/stockfish18.js' : 'vendor/stockfish.js';
 }

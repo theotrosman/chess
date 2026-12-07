@@ -1,4 +1,4 @@
-// Exporta la partida para otros analizadores (Lichess, chess.com, ChessBase, SCID, Arena…).
+// Exports the game for other analyzers (Lichess, chess.com, ChessBase, SCID, Arena…).
 import { CLASSES } from './analyst.js';
 
 function pgnDate(d = new Date()) {
@@ -65,7 +65,7 @@ export function buildPgn(game, opts = {}) {
   });
   tokens.push(result);
 
-  // Líneas de 80 caracteres como pide el estándar.
+  // 80-character lines, as the standard requires.
   const lines = [];
   let line = '';
   for (const t of tokens) {
@@ -89,7 +89,7 @@ export function download(filename, text, type = 'application/x-chess-pgn') {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-// Enlace al tablero de análisis de Lichess con la partida cargada.
+// Link to the Lichess analysis board with the game loaded.
 export function lichessUrl(game, startFen) {
   const sans = game.history();
   if (startFen && startFen !== 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1') {

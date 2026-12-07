@@ -1,4 +1,4 @@
-// Arena: La Cabra juega sin parar contra otros modelos y absorbe a los que le ganan.
+// Arena: Gruff plays nonstop against other models and absorbs the ones that beat it.
 import { Chess } from '../vendor/chess.js';
 import { Engine } from './engine.js';
 import { Ensemble, setParams } from './ensemble.js';
@@ -29,7 +29,7 @@ function colorLine(st) {
   return `<p class="fine" style="margin:2px 0 0">Scores ${Math.round((c.w.points / c.w.n) * 100)}% with white (${c.w.n}) · with black ${Math.round((c.b.points / c.b.n) * 100)}% (${c.b.n}).</p>`;
 }
 
-// Arena global: lo que juega GitHub Actions todas las horas.
+// Global Arena: what GitHub Actions plays every hour.
 function renderGlobal(a) {
   const el = document.getElementById('global');
   if (!el) return;
@@ -64,7 +64,7 @@ function renderGlobal(a) {
 const MATE = 90000;
 
 const openings = new Openings();
-// Analista: clasifica cada jugada de la partida en vivo (brillante, mejor, teoría, errores…).
+// Analyst: classifies every move of the game live (brilliant, best, book, errors…).
 const analystEngine = new Engine('vendor/stockfish.js', { hash: 16 });
 let current = { game: null, flip: false };
 const analyst = new Analyst(analystEngine, openings, (ev) => {
@@ -78,7 +78,7 @@ const explorer = new Explorer();
 let cabraEngine = new Engine(engineUrl());
 const rivalEngine = new Engine('vendor/stockfish.js');
 const sf18Engine = new Engine('vendor/stockfish18.js');
-let sf19Engine = null; // se carga recién cuando se elige
+let sf19Engine = null; // loaded only when picked
 const engineFor = (id) => id === 'sf18' ? sf18Engine : id === 'sf19' ? (sf19Engine ||= new Engine('vendor/stockfish19.js')) : rivalEngine;
 const net = new NetView($('net'));
 let cabra = new Ensemble(cabraEngine, { openings, explorer }, (ev) => {
@@ -98,7 +98,7 @@ let cabra = new Ensemble(cabraEngine, { openings, explorer }, (ev) => {
 let running = false;
 let stopRequested = false;
 
-// ---------- Récord ----------
+// ---------- Record ----------
 function loadRecord() {
   try {
     return JSON.parse(localStorage.getItem(KEY) || '{}');
@@ -110,7 +110,7 @@ function saveRecord(r) {
   try { localStorage.setItem(KEY, JSON.stringify(r)); } catch { /* sin almacenamiento */ }
 }
 let record = loadRecord();
-const rec = (id) => (record[id] ||= { w: 0, d: 0, l: 0, n: 0 }); // w = ganó el rival
+const rec = (id) => (record[id] ||= { w: 0, d: 0, l: 0, n: 0 }); // w = the opponent won
 
 function renderStandings() {
   const abs = getAbsorbed();
@@ -138,7 +138,7 @@ for (let r = 7; r >= 0; r--) for (let f = 0; f < 8; f++) {
   sq[s] = d;
   squaresEl.appendChild(d);
 }
-// Piezas persistentes: la que se mueve se desliza y la capturada se desvanece.
+// Persistent pieces: the moving one slides and the captured one fades.
 const arenaPieces = new Map(); // casilla → elemento
 let lastFlip = null;
 function placeArena(el, sqr, flip) {
@@ -174,7 +174,7 @@ function syncArenaPieces(game, flip) {
       if (rook) { arenaPieces.delete(rf); arenaPieces.set(rt, rook); placeArena(rook, rt, flip); }
     }
   }
-  // Reconciliar con la posición real (coronaciones, partida nueva, etc.).
+  // Reconcile with the real position (promotions, new game, etc.).
   const want = new Map();
   for (const row of game.board()) for (const p of row) if (p) want.set(p.square, p.color + p.type);
   for (const [sqr, el] of [...arenaPieces]) {
@@ -201,7 +201,7 @@ function syncArenaPieces(game, flip) {
   }
 }
 
-// Material: piezas capturadas por cada bando y ventaja (+N), como en Jugar.
+// Material: pieces captured by each side and the advantage (+N), as in Play.
 function paintMaterial(game, flip) {
   const count = { w: { p: 0, n: 0, b: 0, r: 0, q: 0 }, b: { p: 0, n: 0, b: 0, r: 0, q: 0 } };
   for (const row of game.board()) for (const p of row) if (p && p.type !== 'k') count[p.color][p.type]++;
@@ -242,7 +242,7 @@ function drawBoard(game, flip) {
   const items = [];
   for (let i = 0; i < hist.length; i += 2) items.push(`<li><span class="num">${i / 2 + 1}.</span><span class="mv">${mini(i)}${hist[i]}</span><span class="mv">${hist[i + 1] ? mini(i + 1) + hist[i + 1] : ''}</span></li>`);
   $('movelist').innerHTML = items.join('');
-  // Sticker de la última jugada clasificada, sobre su casilla.
+  // Sticker for the last classified move, on its square.
   const badges = $('badges');
   badges.innerHTML = '';
   const vh = game.history({ verbose: true });
@@ -261,13 +261,13 @@ function drawBoard(game, flip) {
     badges.appendChild(b);
     break;
   }
-  // Resumen de stickers de la partida.
+  // Summary of the game's stickers.
   const sum = {};
   analyst.classes.forEach((c, i) => { if (c) { const who = vh[i]?.color === current.cabraColor ? 'cabra' : 'rival'; (sum[who] ||= {})[c.cls] = (sum[who][c.cls] || 0) + 1; } });
   const fmt = (o) => ['brilliant', 'great', 'best', 'excellent', 'good', 'book', 'inaccuracy', 'mistake', 'miss', 'blunder'].filter((k) => o?.[k]).map((k) => `<span class="mini k-${k}" title="${CLASSES[k].label}">${CLASSES[k].sym}</span>${o[k]}`).join(' ');
   const el = $('stickers');
   if (el) el.innerHTML = vh.length ? `<div><b>La Cabra</b> ${fmt(sum.cabra) || '—'}</div><div><b>Rival</b> ${fmt(sum.rival) || '—'}</div>` : '';
-  // Sólo la lista se desplaza; la página queda quieta.
+  // Only the list scrolls; the page stays still.
   $('movelist').scrollTop = $('movelist').scrollHeight;
 }
 
@@ -287,7 +287,7 @@ function log(text, kind = '') {
   while ($('log').children.length > 80) $('log').lastChild.remove();
 }
 
-// ---------- Una partida ----------
+// ---------- One game ----------
 let lastGame = null;
 async function playGame(ch, cabraColor) {
   const game = new Chess();
@@ -295,7 +295,7 @@ async function playGame(ch, cabraColor) {
   analyst.reset([]);
   analyst.setGame(game);
   current = { game, flip: cabraColor === 'b', cabraColor };
-  const flip = cabraColor === 'w' ? false : true; // La Cabra siempre abajo
+  const flip = cabraColor === 'w' ? false : true; // Gruff always at the bottom
   const cabraAv = '<img src="assets/cabra.png" alt="">';
   const rivalAv = `<span>${ch.short}</span>`;
   $('bot-av').innerHTML = cabraAv;
@@ -304,7 +304,7 @@ async function playGame(ch, cabraColor) {
   $('top-av').className = 'avatar rival';
   $('bot-name').innerHTML = `Gruff <span class="rating">${cabraColor === 'w' ? 'white' : 'black'}</span>`;
   $('top-name').innerHTML = `${ch.name} <span class="rating">${cabraColor === 'w' ? 'black' : 'white'}</span>`;
-  // La descripción va de tooltip: la barra queda para el material.
+  // The description goes in the tooltip: the bar is kept for material.
   $('top-name').title = ch.desc;
   $('bot-name').title = `Absorbidos: ${getAbsorbed().map((id) => CHALLENGERS.find((c) => c.id === id).short).join(', ') || 'ninguno'}`;
   await cabraEngine.newGame();
@@ -333,7 +333,7 @@ async function playGame(ch, cabraColor) {
     current.cabraColor = cabraColor;
     analyst.setGame(game);
     drawBoard(game, flip);
-    // Sin adjudicaciones: la partida sigue hasta el jaque mate o las tablas del reglamento.
+    // No adjudication: the game goes on until checkmate or a rulebook draw.
   }
   if (game.isCheckmate()) return { res: game.turn() === cabraColor ? 'rival' : 'cabra', reason: 'jaque mate' };
   return {
@@ -349,7 +349,7 @@ async function loop() {
   setRunButton();
   let i = 0;
   while (!stopRequested) {
-    // Rival elegido en el selector, o todos rotando.
+    // Opponent picked in the selector, or all in rotation.
     const pickId = $('rival').value;
     const ch = (pickId !== 'all' && CHALLENGERS.find((c) => c.id === pickId)) || CHALLENGERS[i % CHALLENGERS.length];
     const r = rec(ch.id);
@@ -371,7 +371,7 @@ async function loop() {
       absorb(ch.id);
       log(`${ch.name} is absorbed: ${ch.absorbedAs}`, 'brill');
       if (ch.id === 'sf18') {
-        // Desde la próxima partida La Cabra piensa con Stockfish 18.
+        // From the next game on, Gruff thinks with Stockfish 18.
         cabraEngine.worker.terminate();
         cabraEngine = new Engine(engineUrl());
         cabra.engine = cabraEngine;
@@ -424,10 +424,10 @@ Promise.all([cabraEngine.ready, rivalEngine.ready, sf18Engine.ready, analystEngi
   $('phase').textContent = 'Ready. Tap ▶ and it starts playing on its own.';
 });
 
-// ---------- Las partidas de este navegador se suman solas a la Arena global ----------
-// Cada partida terminada se manda a un canal público de ntfy.sh. La Action de GitHub lo lee
-// cada hora, valida cada partida jugada por jugada y la suma a las estadísticas de todos.
-// Sólo viajan las jugadas y el resultado: nada que identifique a quien juega.
+// ---------- Games from this browser join the global Arena on their own ----------
+// Every finished game is sent to a public ntfy.sh channel. The GitHub Action reads it
+// every hour, validates each game move by move and adds it to everyone's stats.
+// Only the moves and the result travel: nothing that identifies who plays.
 const CHANNEL = 'https://ntfy.sh/la-cabra-arena-global-7f3k9x';
 const QKEY = 'cabra-arena-pending';
 const SKEY = 'cabra-arena-sent';
@@ -470,7 +470,7 @@ function paintContribute() {
 paintContribute();
 flushPending();
 
-// Pestañas del panel derecho.
+// Right panel tabs.
 document.querySelector('.tabs').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-tab]');
   if (!b) return;
@@ -478,7 +478,7 @@ document.querySelector('.tabs').addEventListener('click', (e) => {
   document.querySelectorAll('.tabpanel').forEach((p) => (p.hidden = p.dataset.panel !== b.dataset.tab));
 });
 
-// Cartel de fin de partida sobre el tablero: quién ganó y por qué.
+// End-of-game banner over the board: who won and why.
 function showEnd(res, reason, ch) {
   const el = document.getElementById('banner');
   if (!el) return;
@@ -489,7 +489,7 @@ function showEnd(res, reason, ch) {
   setTimeout(() => (el.hidden = true), 4000);
 }
 
-// Selector de rival (se recuerda en este navegador).
+// Opponent selector (remembered in this browser).
 {
   const sel = $('rival');
   sel.innerHTML = '<option value="all">All, in rotation</option>' + CHALLENGERS.map((c) => `<option value="${c.id}">${c.name}</option>`).join('');

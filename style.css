@@ -1,8 +1,8 @@
 /* =========================================================================
-   La Cabra · Club de Ajedrez
-   Identidad: boletín de torneo de club de los años 70. Papel crema, tinta negra,
-   bordes negros en todo, sombras duras como de imprenta, planilla de anotación
-   para las jugadas y rojo de reloj de ajedrez como acento.
+   Gruff · Chess Club
+   Identity: a 1970s chess-club tournament bulletin. Cream paper, black ink,
+   black borders on everything, hard print-like shadows, a scoresheet
+   for the moves and chess-clock red as the accent.
    ========================================================================= */
 :root {
   /* Papel y tinta */
@@ -15,7 +15,7 @@
   --line: #16130e;           /* todos los bordes son de tinta */
   --rule: rgba(22, 19, 14, 0.22); /* renglones finos dentro de las tarjetas */
 
-  /* Acentos de época */
+  /* Period accents */
   --red: #c4381c;            /* reloj de ajedrez, sello */
   --mustard: #e2a72e;
   --green: #2f6a3d;
@@ -33,7 +33,7 @@
   --hl-light: #f3cf6b;
   --hl-dark: #d1a443;
 
-  /* Clasificación de jugadas (más apagadas, de imprenta) */
+  /* Move classification (muted, print-like) */
   --c-brilliant: #1d9a86;
   --c-great: #4f7fae;
   --c-best: #5b8f2e;
@@ -46,7 +46,7 @@
   --c-blunder: #c4381c;
   --c-miss: #d9604c;
 
-  /* Tipografía */
+  /* Typography */
   --f-display: "Futura", "Futura PT", "Avenir Next Condensed", "Trebuchet MS", "Arial Narrow", sans-serif;
   --f-body: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
   --f-type: "American Typewriter", "Courier Prime", "Courier New", ui-monospace, monospace;
@@ -79,7 +79,7 @@ button, select { font: inherit; color: inherit; }
 ::selection { background: var(--mustard); color: var(--ink); }
 :focus-visible { outline: 2px dashed var(--red); outline-offset: 2px; }
 
-/* ---------- Barra superior: cabecera del boletín ---------- */
+/* ---------- Top bar: the bulletin masthead ---------- */
 .topbar {
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
   padding: 8px 20px; background: var(--ink); color: var(--paper-hi);
@@ -104,7 +104,7 @@ button, select { font: inherit; color: inherit; }
 .topbar nav a:hover { border-color: var(--paper-hi); }
 .topbar nav a[aria-current="page"] { background: var(--paper-hi); color: var(--ink); border-color: var(--paper-hi); }
 
-/* ---------- Disposición ---------- */
+/* ---------- Layout ---------- */
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(340px, 430px);
@@ -117,7 +117,7 @@ button, select { font: inherit; color: inherit; }
 .arena { display: flex; gap: 12px; justify-content: center; }
 .board-col { display: flex; flex-direction: column; gap: 8px; width: min(100%, calc(100vh - 190px), 760px); min-width: 0; }
 
-/* ---------- Barra de evaluación: termómetro con marco ---------- */
+/* ---------- Evaluation bar: framed thermometer ---------- */
 .evalbar {
   position: relative; width: 26px; flex: none;
   margin: 50px 0; overflow: hidden;
@@ -132,7 +132,7 @@ button, select { font: inherit; color: inherit; }
 .evaltext.top { top: 6px; color: var(--paper-hi); }
 .evaltext.bottom { bottom: 6px; color: var(--ink); }
 
-/* ---------- Jugadores: fichas de inscripción ---------- */
+/* ---------- Players: entry cards ---------- */
 .player { display: flex; align-items: center; gap: 10px; min-height: 42px; }
 .avatar {
   width: 40px; height: 40px; display: grid; place-items: center; flex: none;
@@ -159,7 +159,7 @@ button, select { font: inherit; color: inherit; }
 .acc { font-size: 11px; color: var(--muted); text-align: right; font-family: var(--f-display); letter-spacing: 0.08em; text-transform: uppercase; }
 .acc b { display: block; color: var(--ink); font: 700 16px var(--f-type); letter-spacing: 0; }
 
-/* ---------- Tablero: madera con marco de tinta ---------- */
+/* ---------- Board: wood with an ink frame ---------- */
 .board-holder {
   position: relative; width: 100%; aspect-ratio: 1; overflow: hidden;
   user-select: none; -webkit-user-select: none; touch-action: none;
@@ -199,7 +199,7 @@ button, select { font: inherit; color: inherit; }
 
 .arrows { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .badges { position: absolute; inset: 0; pointer-events: none; }
-/* Sellos de clasificación */
+/* Classification stamps */
 .badge {
   position: absolute; width: 4.6%; height: 4.6%; min-width: 20px; min-height: 20px;
   border-radius: 50%; display: grid; place-items: center;
@@ -217,7 +217,7 @@ button, select { font: inherit; color: inherit; }
 .promo button { width: 72px; height: 72px; border: var(--bw) solid var(--ink); background: var(--paper-lo) center / 86% no-repeat; cursor: pointer; }
 .promo button:hover { background-color: var(--mustard); }
 
-/* colores de clasificación */
+/* classification colors */
 .k-brilliant { background: var(--c-brilliant); }
 .k-great { background: var(--c-great); }
 .k-best { background: var(--c-best); }
@@ -246,7 +246,7 @@ button, select { font: inherit; color: inherit; }
 .net { width: 100%; height: 218px; display: block; padding: 0 6px; }
 
 .tabs-card { display: flex; flex-direction: column; min-height: 0; flex: 1; overflow: hidden; }
-/* Pestañas de carpeta */
+/* Folder tabs */
 .tabs { display: flex; flex: none; border-bottom: var(--bw) solid var(--ink); background: var(--paper-lo); padding: 6px 6px 0; gap: 4px; }
 .tabs button {
   flex: 1; background: var(--paper-lo); border: var(--bw) solid var(--ink); border-bottom: 0; margin-bottom: calc(-1 * var(--bw));
@@ -265,7 +265,7 @@ button, select { font: inherit; color: inherit; }
 .status { color: var(--muted); font-size: 13px; margin: 4px 0 8px; min-height: 1.5em; }
 .status b { color: var(--ink); }
 
-/* Planilla de anotación */
+/* Scoresheet */
 .movelist {
   list-style: none; margin: 0; padding: 0; max-height: 240px; overflow: auto; position: relative;
   font: 13.5px/1.2 var(--f-type); font-variant-numeric: tabular-nums;
@@ -342,7 +342,7 @@ button, select { font: inherit; color: inherit; }
 .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .tags span { font: 700 10.5px/1 var(--f-display); letter-spacing: 0.08em; text-transform: uppercase; background: var(--paper-hi); padding: 4px 7px 3px; border: 1.5px solid var(--ink); color: var(--ink); }
 
-/* ---------- Botones: cartón con sombra dura ---------- */
+/* ---------- Buttons: cardboard with hard shadow ---------- */
 .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; flex: none; padding: 2px 0 4px; }
 .actions > button, .menu summary {
   background: var(--paper-hi); border: var(--bw) solid var(--ink); box-shadow: var(--shadow-sm); border-radius: var(--radius);
@@ -372,7 +372,7 @@ button.primary, .actions > button.primary { background: var(--red); color: var(-
 .switch input:checked ~ span:last-child { color: var(--ink); }
 .switch input:focus-visible + .track { outline: 2px dashed var(--red); outline-offset: 2px; }
 
-/* ---------- Revisión final: acta de la partida ---------- */
+/* ---------- Final review: the game record ---------- */
 .review {
   border: 3px solid var(--ink); border-radius: var(--radius); padding: 0; background: var(--paper-hi); color: var(--ink);
   width: min(460px, calc(100vw - 32px)); box-shadow: 8px 8px 0 var(--ink);
@@ -411,7 +411,7 @@ button.primary, .actions > button.primary { background: var(--red); color: var(-
   .brand::after { display: none; }
 }
 
-/* ---------- Página Aprender: el boletín ---------- */
+/* ---------- Learn page: the bulletin ---------- */
 .doc-wrap { display: grid; grid-template-columns: 220px minmax(0, 760px); gap: 40px; max-width: 1080px; margin: 0 auto; padding: 32px 16px 80px; }
 .toc {
   position: sticky; top: 20px; align-self: start; font-size: 13.5px;
@@ -456,7 +456,7 @@ button.primary, .actions > button.primary { background: var(--red); color: var(-
 
 .k-book { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M3 5.5C5.5 4 8.5 4 11 5.5V19c-2.5-1.4-5.5-1.4-8 0zM13 5.5c2.5-1.5 5.5-1.5 8 0V19c-2.5-1.4-5.5-1.4-8 0z'/%3E%3C/svg%3E"); background-size: 62%; background-position: center; background-repeat: no-repeat; }
 
-/* ---------- La Cabra: íconos, cartel, material ---------- */
+/* ---------- Gruff: icons, banner, material ---------- */
 .brand-avatar { width: 32px !important; height: 32px !important; border-radius: 50%; object-fit: cover; border: 2px solid var(--paper-hi); filter: grayscale(0.35) contrast(1.05) sepia(0.2); }
 .avatar.cabra { padding: 0; overflow: hidden; background: var(--paper-hi); }
 .avatar.cabra img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(0.35) sepia(0.2); }
@@ -524,7 +524,7 @@ button.primary, .actions > button.primary { background: var(--red); color: var(-
 .standings td:first-child div { margin-top: 2px; }
 .standings .progress-txt { display: block; line-height: 1.35; }
 
-/* Por qué esta jugada */
+/* Why this move */
 .net { height: 250px; }
 .trace { border-top: var(--bw) solid var(--ink); margin-top: 6px; padding: 10px 12px 6px; font-size: 12.5px; }
 .trace-head { margin-bottom: 8px; }
@@ -547,7 +547,7 @@ button.primary, .actions > button.primary { background: var(--red); color: var(-
 .ver { font-size: 13px; }
 .ver b { color: var(--ink); font-family: var(--f-type); }
 
-/* ---------- Pantalla completa en escritorio: todo entra sin scroll ---------- */
+/* ---------- Full screen on desktop: everything fits without scrolling ---------- */
 @media (min-width: 981px) and (min-height: 560px) {
   html:has(body.app-page), body.app-page { height: 100%; }
   body.app-page { display: flex; flex-direction: column; overflow: hidden; }
@@ -559,7 +559,7 @@ button.primary, .actions > button.primary { background: var(--red); color: var(-
     padding: 14px 18px 12px; gap: 22px; align-items: stretch;
   }
   .app-page .arena { min-height: 0; align-items: flex-start; }
-  /* El tablero se achica según el alto disponible: barras de jugadores, márgenes y la sombra. */
+  /* The board shrinks with the available height: player bars, margins and the shadow. */
   .app-page .board-col { width: min(100%, calc(100vh - 56px - 26px - 112px), 820px); }
   .app-page .evalbar { margin: 50px 0; height: auto; align-self: stretch; max-height: calc(100vh - 56px - 26px - 112px); }
   .app-page .side { position: static; height: 100%; max-height: none; overflow: hidden; display: flex; flex-direction: column; gap: 14px; }
@@ -575,7 +575,7 @@ button.primary, .actions > button.primary { background: var(--red); color: var(-
   .app-page .arena-layout .mind { max-height: 42%; }
   .standings td, .standings th { padding: 3px 4px; }
 }
-/* En pantallas bajas, el detalle de fuentes se achica primero. */
+/* On short screens, the source detail shrinks first. */
 @media (min-width: 981px) and (max-height: 760px) {
   .app-page .trace .sources { display: none; }
   .app-page .net { height: 140px; }
@@ -595,13 +595,13 @@ th.c-loss { color: #f2a08d; }
   padding: 0 8px; height: 40px; max-width: 170px; font: 700 12px var(--f-display); letter-spacing: 0.04em; text-transform: uppercase;
 }
 
-/* Íconos centrados: los botones de ícono no llevan el relleno de los botones con texto. */
+/* Centered icons: icon buttons do not get the padding of text buttons. */
 .actions > button.icon-btn, .icon-row > button.icon-btn, summary.icon-btn { padding: 0; display: inline-grid; place-items: center; }
 .icon-btn svg, .nav button svg { display: block; margin: 0 auto; }
 .icon-text { justify-content: center; }
 .icon-text svg { display: block; flex: none; }
 
-/* Celular: cabecera compacta para que entre en una línea. */
+/* Phone: compact header so it fits on one line. */
 @media (max-width: 560px) {
   .topbar { padding: 8px 10px; gap: 8px; }
   .brand { font-size: 14px; letter-spacing: 0.08em; white-space: nowrap; gap: 7px; }
@@ -611,4 +611,37 @@ th.c-loss { color: #f2a08d; }
   .topbar nav a { padding: 4px 6px 3px; font-size: 10.5px; letter-spacing: 0.06em; }
   .layout { padding: 12px 10px; }
   .side { padding-right: 4px; }
+}
+
+/* ---------- About ---------- */
+.about { max-width: 1080px; margin: 0 auto; padding: 32px 16px 80px; display: grid; gap: 28px; }
+.about-hero { display: grid; grid-template-columns: 200px 1fr; gap: 32px; align-items: center; padding: 28px 32px; }
+.about-photo { width: 200px; height: 200px; object-fit: cover; border: var(--bw) solid var(--ink); box-shadow: var(--shadow); filter: grayscale(1) contrast(1.1); background: var(--paper-lo); }
+.about-kicker { font: 700 12px var(--f-display); letter-spacing: 0.16em; text-transform: uppercase; color: var(--red); margin: 0 0 6px; }
+.about-hero h1 { font-size: 54px; line-height: 1; letter-spacing: 0.04em; margin: 0 0 10px; }
+.about-tag { font-family: var(--f-type); font-size: 20px; margin: 0 0 6px; }
+.about-meta { color: var(--muted); margin: 0 0 16px; }
+.about-links { display: flex; gap: 10px; flex-wrap: wrap; }
+.btn-ink { font: 700 13px var(--f-display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--paper-hi); background: var(--ink); border: var(--bw) solid var(--ink); padding: 8px 16px 7px; text-decoration: none; box-shadow: 3px 3px 0 var(--red); }
+.btn-ink:hover { background: var(--red); box-shadow: 3px 3px 0 var(--ink); }
+.about-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+.about-block { padding: 20px 24px; line-height: 1.65; }
+.about-block h2 { font-size: 15px; letter-spacing: 0.12em; margin: 0 0 12px; padding-bottom: 8px; border-bottom: 3px double var(--ink); }
+.about-block h2:not(:first-child) { margin-top: 20px; }
+.about-block p { margin: 0 0 12px; }
+.about-cv { margin: 0; }
+.about-cv dt { font: 700 15px var(--f-display); letter-spacing: 0.06em; text-transform: uppercase; display: flex; justify-content: space-between; gap: 10px; margin-top: 12px; }
+.about-cv dt span { font: 400 13px var(--f-type); color: var(--muted); text-transform: none; letter-spacing: 0; }
+.about-cv dd { margin: 2px 0 0; color: var(--ink); }
+.about-projects { padding-left: 18px; margin: 0; }
+.about-projects li { margin-bottom: 6px; }
+.about-projects a { color: var(--ink); }
+.about-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.about-chips .pill { font-size: 11px; padding: 5px 8px 4px; color: var(--ink); }
+.about-quote { margin: 18px 0 0; padding: 10px 14px; border-left: 6px solid var(--red); background: var(--paper-lo); font-family: var(--f-type); }
+@media (max-width: 760px) {
+  .about-hero { grid-template-columns: 1fr; text-align: left; }
+  .about-photo { width: 140px; height: 140px; }
+  .about-hero h1 { font-size: 40px; }
+  .about-grid { grid-template-columns: 1fr; }
 }

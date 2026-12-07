@@ -1,6 +1,6 @@
-// Envoltorio UCI sobre Stockfish. En el navegador corre como Web Worker (WASM);
-// en Node (GitHub Actions) recibe un "transporte" que habla con un motor nativo.
-// Cada análisis se encola: el motor hace una cosa por vez.
+// UCI wrapper around Stockfish. In the browser it runs as a Web Worker (WASM);
+// in Node (GitHub Actions) it gets a "transport" that talks to a native engine.
+// Every analysis is queued: the engine does one thing at a time.
 
 export class Engine {
   constructor(urlOrTransport, { hash = 64, threads = 1 } = {}) {
@@ -61,16 +61,16 @@ export class Engine {
     return run;
   }
 
-  // Corta la búsqueda en curso; el análisis igual resuelve con lo que tenga.
+  // Stops the running search; the analysis still resolves with what it has.
   stop() {
     if (this.searching) this.send('stop');
   }
 
   /**
-   * Analiza una posición.
+   * Analyzes a position.
    * opts: { multipv, movetime, depth, searchmoves: ['e2e4'], onInfo(info) }
    * Devuelve { lines: [{ move, pv, score, mate, depth, wdl }], bestmove }
-   * Los puntajes son desde el punto de vista del bando que mueve.
+   * Scores are from the point of view of the side to move.
    */
   analyze(fen, opts = {}) {
     return this._enqueue(async () => {

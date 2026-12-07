@@ -1,7 +1,7 @@
-// El ensemble: nueve inteligencias opinan sobre cada candidata y un árbitro decide.
-// Regla de oro: el estilo sólo desempata. Nunca se elige una jugada que la búsqueda profunda
-// considere peor que la mejor por más de unos pocos centipeones (salvo que un análisis
-// externo mucho más profundo, como la nube de Lichess, diga lo contrario).
+// The ensemble: nine intelligences give their opinion on each candidate and an arbiter decides.
+// Golden rule: style only breaks ties. A move is never picked if the deep search
+// considers it worse than the best by more than a few centipawns (unless a far
+// deeper external analysis, like the Lichess cloud, says otherwise).
 import { Chess } from '../vendor/chess.js';
 import {
   snapshot, play, pvToSan, kingZone, kingSquare, pressure, fileOf, clamp, pieceSacrifice, mobility,
@@ -23,7 +23,7 @@ export const AGENTS = [
 
 export const INPUTS = ['material', 'ataque', 'defensa', 'centro', 'movilidad', 'fase', 'memoria', 'intención', 'amenaza'];
 
-// Colores: el bot juega con negras contra vos, pero en la Arena puede jugar con cualquiera.
+// Colors: the bot plays black against you, but in the Arena it can play either.
 let BOT = 'b';
 let HUMAN = 'w';
 function setSides(me) {
@@ -31,16 +31,16 @@ function setSides(me) {
   HUMAN = me === 'w' ? 'b' : 'w';
 }
 const MATE = 90000;
-// Parámetros del árbitro. La Arena de GitHub Actions los ajusta sola (data/params.json):
-// juega La Cabra contra un "mutante" con parámetros distintos y se queda con el que gana.
+// Arbiter parameters. The GitHub Actions Arena tunes them on its own (data/params.json):
+// Gruff plays a "mutant" with different parameters and keeps whichever wins.
 export const DEFAULT_PARAMS = {
-  margin: 8, // cp: tolerancia máxima frente a la mejor jugada verificada
-  ambMargin: 15, // cp: tolerancia si la jugada tiene claramente más chances de ganar (WDL)
-  sacMargin: 15, // cp: tolerancia para un sacrificio que no baja las chances de ganar
-  ambitionMinW: 25, // ‰ de victoria extra que exige ambMargin
-  repetition: 45, // cp: castigo por repetir posición cuando no estoy peor (anti-tablas)
-  repMargin: 50, // cp: hasta cuánto peor puede ser una jugada que corta una repetición (si sigue ganando)
-  oracleMargin: 30, // cp: tolerancia si un análisis externo de profundidad ≥ 30 prefiere la jugada
+  margin: 8, // cp: maximum tolerance versus the best verified move
+  ambMargin: 15, // cp: tolerance if the move clearly has better winning chances (WDL)
+  sacMargin: 15, // cp: tolerance for a sacrifice that does not lower the winning chances
+  ambitionMinW: 25, // ‰ of extra wins that ambMargin requires
+  repetition: 45, // cp: penalty for repeating a position when not worse (anti-draw)
+  repMargin: 50, // cp: how much worse a repetition-breaking move may be (if still winning)
+  oracleMargin: 30, // cp: tolerance if an external analysis of depth ≥ 30 prefers the move
   w: { atq: 5, estr: 5, lect: 3, lectConf: 4, mem: 6, sac: 6, orac: 8, amb: 12, pres: 10, boa: 6, rep: 5, nov: 10 },
 };
 let GP = structuredClone(DEFAULT_PARAMS);
@@ -53,14 +53,14 @@ export function setParams(p = {}) {
 export const getParams = () => structuredClone(GP);
 
 export class Ensemble {
-  // `imagination`: un segundo motor opcional para imaginar partidas en paralelo (Presión).
+  // `imagination`: an optional second engine to imagine games in parallel (Pressure).
   constructor(engine, { openings, explorer, imagination = null, stats = null, errors = null }, emit) {
     this.engine = engine;
-    this.errors = errors; // libro de errores: posiciones donde ya perdió (data/errors.json)
+    this.errors = errors; // error book: positions where it already lost (data/errors.json)
     this.imagination = imagination;
-    this.stats = stats; // estadísticas de la Arena (aperturas que mejor le funcionan contra motores)
-    // Anti-libro (0 a 1): cuánto busca sacar al rival de su base de datos con jugadas poco jugadas.
-    // En la Arena es alto contra la nube de Lichess y ChessDB (fuera de su base juegan con Stockfish).
+    this.stats = stats; // Arena stats (openings that work best for it against engines)
+    // Anti-book (0 to 1): how hard it tries to pull the opponent out of its database with rare moves.
+    // In the Arena it is high against the Lichess cloud and ChessDB (out of their database they play Stockfish).
     this.antiBook = 0.2;
     this.openings = openings;
     this.explorer = explorer;
@@ -75,7 +75,7 @@ export class Ensemble {
     this.prediction = null;
   }
 
-  // Mientras pensás, el bot lee la posición desde tu lado para predecir tu jugada.
+  // While you think, the bot reads the position from your side to predict your move.
   async ponder(game) {
     setSides(game.turn() === 'w' ? 'b' : 'w');
     const fen = game.fen();
@@ -97,7 +97,7 @@ export class Ensemble {
       const to = l.move.slice(2, 4);
       if (intent?.targets?.includes(to)) s += 0.5;
       const mm = masters?.moves.find((m) => m.uci === l.move);
-      if (mm) s += 0.8 * mm.share; // los humanos juegan lo que juegan los maestros
+      if (mm) s += 0.8 * mm.share; // humans play what masters play
       return { ...l, s };
     });
     const mx = Math.max(...scored.map((x) => x.s));
@@ -114,7 +114,7 @@ export class Ensemble {
   }
 
   async think(game, { timeScale = 1, quiet = false } = {}) {
-    await this.openings.ready; // sólo espera en la primera jugada, mientras carga el libro
+    await this.openings.ready; // only waits on the first move, while the book loads
     setSides(game.turn());
     const fen = game.fen();
     const now = new Chess(fen);
@@ -129,7 +129,7 @@ export class Ensemble {
     }
     this.seen = seen;
 
-    // ¿Acertó la predicción de tu jugada?
+    // Did it predict your move?
     const lastHuman = hist.at(-1);
     if (this.prediction && lastHuman) {
       const top = this.prediction[0];
@@ -138,12 +138,12 @@ export class Ensemble {
       this.emit({ type: 'log', kind: hit ? 'ok' : 'info', text: hit ? `Predije ${lastHuman.san} (${Math.round(top.p * 100)}%).` : `Jugaste ${lastHuman.san}; esperaba ${top.san}.` });
     }
 
-    // Modelos absorbidos (Arena): se consultan en paralelo mientras piensa.
-    // La nube de Lichess, ChessDB y las tablas de finales votan siempre; los absorbidos se suman.
+    // Absorbed models (Arena): queried in parallel while it thinks.
+    // The Lichess cloud, ChessDB and the tablebases always vote; absorbed models join them.
     const absorbed = [...new Set(['cloud', 'cdb', 'tb', ...getAbsorbed()])].filter((id) => id !== 'sf' && id !== 'sf18');
     const oraclesP = Promise.all(absorbed.map((id) => consult(id, fen).catch(() => null)));
 
-    // 0. Memoria: libro y partidas de maestros.
+    // 0. Memory: book and master games.
     this.emit({ type: 'phase', agent: 'mem', text: 'Looking for this position in master games' });
     const [masters, mastersPrev] = await Promise.all([
       ply < 40 ? this.explorer.masters(fen) : null,
@@ -167,7 +167,7 @@ export class Ensemble {
       return { move: only.lan, san: only.san, tag: '', candidates: [], reason: 'Only legal move.' };
     }
 
-    // 1. Sondeo rápido para decidir cuánto pensar.
+    // 1. Quick probe to decide how long to think.
     this.emit({ type: 'phase', agent: 'calc', text: 'Probe: how complicated is this position?' });
     let changes = 0;
     let lastBest = null;
@@ -186,9 +186,9 @@ export class Ensemble {
     if (timeScale !== 1) budget.ms = Math.max(250, Math.round(budget.ms * timeScale));
     this.emit({ type: 'clock', ms: budget.ms, reasons: budget.reasons });
 
-    // 2. Calculador: una sola línea, lo más profunda posible (como Stockfish puro).
-    // Analizar varias líneas a la vez cuesta mucha profundidad, así que las alternativas
-    // sólo las mira el Profeta, con la tabla de transposición ya caliente.
+    // 2. Calculator: a single line, as deep as possible (like plain Stockfish).
+    // Analyzing several lines at once costs a lot of depth, so the alternatives
+    // are only checked by the Prophet, with the transposition table already warm.
     this.emit({ type: 'phase', agent: 'calc', text: 'Main search, one line as deep as possible' });
     const calc = budget.ms > 0
       ? await this.engine.analyze(fen, {
@@ -201,7 +201,7 @@ export class Ensemble {
     const lines = [main, ...probe.lines.filter((l) => l.move !== main.move)].slice(0, 2);
     const cands = lines.map((l) => ({ move: l.move, calc: l.score, eval: l.score, pv: l.pv, depth: l.depth, wdl: l.wdl, verified: false, main: l === main }));
 
-    // La Memoria propone jugadas de maestros que el motor no listó.
+    // Memory proposes master moves the engine did not list.
     const mastersTop = (masters?.moves || []).filter((m) => m.games >= 20).slice(0, 1);
     for (const m of mastersTop) {
       if (!cands.find((c) => c.move === m.uci) && legal.find((x) => x.lan === m.uci)) {
@@ -209,7 +209,7 @@ export class Ensemble {
       }
     }
 
-    // Absorbidos: sus jugadas entran como candidatas y el Profeta las verifica.
+    // Absorbed models: their moves become candidates and the Prophet verifies them.
     const oracles = [];
     if (absorbed.length || getAbsorbed().includes('sf')) { // sf18 no vota: reemplaza al motor
       this.emit({ type: 'phase', agent: 'orac', text: 'Querying the Lichess cloud, ChessDB and the endgame tablebases' });
@@ -225,7 +225,7 @@ export class Ensemble {
       }
     }
 
-    // Libro de errores: si en esta posición ya perdió, la jugada buena entra sí o sí a verificarse.
+    // Error book: if it already lost in this position, the good move always gets verified.
     const errBook = (this.errors || globalThis.CABRA_ERRORS)?.[fen.split(' ').slice(0, 4).join(' ')] || null;
     if (errBook) {
       if (legal.find((x) => x.lan === errBook.best) && !cands.find((c) => c.move === errBook.best)) {
@@ -236,7 +236,7 @@ export class Ensemble {
     }
     this.errBook = errBook;
 
-    // 3. Lector: tu amenaza (jugada nula) y tu plan.
+    // 3. Reader: your threat (null move) and your plan.
     let threat = null;
     if (!now.inCheck() && budget.ms >= 1500) {
       this.emit({ type: 'phase', agent: 'lect', text: 'Looking for your threat: what would you do if I passed?' });
@@ -248,10 +248,10 @@ export class Ensemble {
     this.emit({ type: 'intent', intent });
     this.emit({ type: 'inputs', inputs: { 'intención': intent.confidence, amenaza: threat ? clamp(threat.gain / 300, 0, 1) : 0 } });
 
-    // 4. Profeta: verifica en profundidad las candidatas (sólo las verificadas pueden ganar).
+    // 4. Prophet: verifies the candidates in depth (only verified moves can win).
     const deep = [...new Set([...cands.slice(0, 4), ...cands.filter((c) => c.fromErrors)].map((c) => c.move))].slice(0, 5);
     this.emit({ type: 'phase', agent: 'prof', text: `Verifying ${deep.length} candidates in depth` });
-    // Presión: mientras el Profeta verifica, otro motor imagina la partida desde cada candidata.
+    // Pressure: while the Prophet verifies, another engine imagines the game from each candidate.
     const imagP = this.imagine(fen, cands.slice(0, 4).map((c) => c.move), budget.ms);
     const prof = budget.ms > 0
       ? await this.engine.analyze(fen, {
@@ -265,12 +265,12 @@ export class Ensemble {
       const c = cands.find((x) => x.move === l.move);
       if (c) Object.assign(c, { prof: l.score, eval: l.score, pv: l.pv, depth: l.depth, wdl: l.wdl ?? c.wdl, verified: true });
     }
-    // Si el Profeta no llegó a mirar la jugada principal, manda la búsqueda principal.
+    // If the Prophet did not get to the main move, the main search rules.
     if (!cands.find((c) => c.main)?.verified) {
       for (const c of cands) c.verified = !!c.main;
     }
-    // Anti-repetición: si la jugada principal repite una posición estando mejor,
-    // se buscan a fondo las jugadas que NO repiten, para tener con qué cortar el patrón.
+    // Anti-repetition: if the main move repeats a position while ahead,
+    // the moves that do NOT repeat are searched deeply, to have something to break the pattern with.
     const keyAfter = (u) => { const c = new Chess(fen); return play(c, u) ? c.fen().split(' ').slice(0, 4).join(' ') : null; };
     const loopsBack = (pv) => {
       const c = new Chess(fen);
@@ -309,7 +309,7 @@ export class Ensemble {
     this.emit({ type: 'phase', agent: 'atq', text: 'Weighing attack, sacrifices, patterns and theory' });
     for (const c of live) {
       this.judge(now, base, c, intent, threat, masters, book);
-      // Voto de los absorbidos, pesado por la profundidad de su análisis.
+      // Vote of the absorbed models, weighted by the depth of their analysis.
       const votes = oracles.filter((o) => o.move === c.move);
       c.orac = clamp(votes.reduce((a, o) => a + (o.exact ? 1 : Math.min(1, (o.depth || 20) / 40)), 0));
       c.deepOracle = votes.some((o) => o.exact || (o.depth || 0) >= 30);
@@ -317,7 +317,7 @@ export class Ensemble {
       c.pres = im ? im.pressure : 0;
       c.imag = im || null;
     }
-    // Las tablas de finales son exactas: si hablan, mandan.
+    // Tablebases are exact: if they speak, they rule.
     const tb = oracles.find((o) => o.exact);
     if (tb) {
       const c = live.find((x) => x.move === tb.move) || cands.find((x) => x.move === tb.move);
@@ -328,7 +328,7 @@ export class Ensemble {
       }
     }
 
-    // 6. Árbitro.
+    // 6. Arbiter.
     this.emit({ type: 'phase', agent: 'arb', text: `The arbiter combines ${oracles.length ? 'seven' : 'six'} opinions` });
     const decision = this.arbitrate(fen, live, intent, threat);
     decision.thinkMs = budget.ms;
@@ -336,8 +336,8 @@ export class Ensemble {
     return decision;
   }
 
-  // Cuánto pensar: más tiempo si las mejores jugadas están parejas, si la mejor cambia
-  // entre profundidades o si hay mucha tensión; casi nada con teoría conocida o la partida decidida.
+  // How long to think: more if the best moves are close, if the best one changes
+  // between depths or if there is a lot of tension; almost nothing in known theory or a decided game.
   decideTime(now, lines, changes, masters, book, ply) {
     const reasons = [];
     const s1 = lines[0]?.score ?? 0;
@@ -384,7 +384,7 @@ export class Ensemble {
     const c = new Chess(nullFen);
     const m = play(c, l.move);
     if (!m) return null;
-    // Sólo es una amenaza real si captura, da jaque o lleva a mate.
+    // It is only a real threat if it captures, checks or leads to mate.
     const real = !!m.captured || /[+#]/.test(m.san) || Math.abs(l.score) >= MATE;
     return { move: l.move, san: m.san, from: m.from, to: m.to, score: l.score, gain: 0, real, pv: pvToSan(nullFen, l.pv, 5) };
   }
@@ -403,19 +403,19 @@ export class Ensemble {
     if (c.pv[1]) play(reply, c.pv[1]);
     const snapReply = snapshot(reply, BOT);
 
-    // Sacrificio de pieza (criterio chess.com: caballo, alfil, torre o dama; los peones no cuentan).
+    // Piece sacrifice (chess.com criterion: knight, bishop, rook or queen; pawns do not count).
     const sac = pieceSacrifice(fen, c.pv, BOT, 9);
     c.sacrifice = sac ? sac.deficit : 0;
     c.sacPiece = sac?.piece || null;
     c.recovers = false;
 
-    // Boa (Karpov, Mittens): con ventaja, quitarle jugadas al rival y no apurarse a comer peones.
+    // Boa (Karpov, Mittens): when ahead, take moves away from the opponent and never rush to grab pawns.
     const opp = HUMAN;
     const mobBefore = mobility(fen, opp) ?? 20;
     const mobAfter = mobility(after.fen(), opp) ?? 20;
     c.boa = clamp((mobBefore - mobAfter) / 10 - (mv.captured === 'p' ? 0.35 : 0));
 
-    // Repertorio: aperturas cerradas que incomodan a los motores, y las que mejor le funcionan en la Arena.
+    // Repertoire: closed openings that bother engines, plus the ones that work best in the Arena.
     const fams = this.openings.families?.(after.fen()) || [];
     const anti = fams.some((n) => ANTI_ENGINE[BOT].test(n));
     const learned = this.stats?.openings || {};
@@ -423,8 +423,8 @@ export class Ensemble {
       const st = learned[n.split(':')[0].trim()];
       return st && st.n >= 4 ? st.score - 0.5 : 0;
     }));
-    // Repertorio propio (Arena): promedio bayesiano del puntaje de esta jugada en esta posición
-    // (con una partida ganada y una perdida "de prior", para no confiarse con pocas partidas).
+    // Own repertoire (Arena): Bayesian average of this move's score in this position
+    // (with one win and one loss as a prior, so it does not trust a handful of games).
     const own = globalThis.CABRA_REPERTOIRE?.[fen.split(' ').slice(0, 4).join(' ')]?.[c.move];
     c.repData = own ? { n: own.n, score: (own.pts + 1) / (own.n + 2) } : null;
     const ownBonus = own && own.n >= 3 ? (c.repData.score - 0.5) * 2 : 0;
@@ -437,19 +437,19 @@ export class Ensemble {
       (snapAfter.defensa - base.defensa) * 0.9 + strategicFit(now, after, mv, BOT),
     );
 
-    // Memoria: qué tan jugada y qué tan exitosa es entre maestros.
+    // Memory: how often and how successfully masters play it.
     const mm = masters?.moves.find((m) => m.uci === c.move);
     if (mm) {
       c.mem = clamp(0.5 * Math.min(1, Math.log10(mm.games + 1) / 3) + 2 * (mm.score - 0.45));
       c.memInfo = mm;
     } else if (book.includes(c.move)) c.mem = 0.3;
     else c.mem = masters && masters.total > 500 ? -0.1 : 0;
-    // Novedad: jugadas que casi nadie jugó llevan a posiciones que las bases de datos no conocen.
+    // Novelty: moves almost nobody played lead to positions databases do not know.
     const ply = (now.history?.() || []).length;
     c.novelty = !masters || !masters.total ? 0 : !mm ? 1 : mm.games < 5 ? 0.7 : mm.games < 50 ? 0.2 : -0.3;
     if (!masters && !book.length) c.novelty = 0;
 
-    // Lector: ¿la jugada desarma tu plan?
+    // Reader: does the move defuse your plan?
     let lect = 0;
     if (intent.targets?.length) {
       const d = (pressure(after, intent.targets, BOT) - pressure(now, intent.targets, BOT)) -
@@ -466,22 +466,22 @@ export class Ensemble {
   }
 
   arbitrate(fen, cands, intent, threat) {
-    const P = this.params ?? GP; // cada instancia puede tener los suyos (La Cabra contra su mutante)
-    // Una jugada que completa la triple repetición vale exactamente tablas (0).
+    const P = this.params ?? GP; // each instance can have its own (Gruff against its mutant)
+    // A move that completes threefold repetition is worth exactly a draw (0).
     for (const c of cands) if (c.repeatCount >= 2 && c.eval < MATE) { c.evalRaw = c.eval; c.eval = 0; }
     const verified = cands.filter((c) => c.verified);
     const best = Math.max(...verified.map((c) => c.eval));
     const top = verified.find((c) => c.eval === best);
-    // ¿La mejor jugada entra en un patrón de repetición estando mejor? Entonces se puede cortar.
+    // Does the best move enter a repetition pattern while ahead? Then it can be broken.
     const repPattern = top && best > 15 && best < MATE && (top.repeats || top.loopsBack);
     const W = { ...P.w, lect: P.w.lect + P.w.lectConf * intent.confidence };
-    // Chances de ganar y perder (modelo WDL de Stockfish, en milésimas) de la mejor jugada.
+    // Winning and losing chances (Stockfish WDL model, per mille) of the best move.
     const topW = top?.wdl?.[0] ?? null;
     const topL = top?.wdl?.[2] ?? null;
     for (const c of cands) {
       const w = c.wdl?.[0];
       const l = c.wdl?.[2];
-      // Ambición: cuánto más (o menos) gana esta jugada que la mejor por evaluación.
+      // Ambition: how much more (or less) this move wins than the best one by evaluation.
       c.amb = w != null && topW != null ? clamp(((w - l) - (topW - topL)) / 150) : 0;
       let ok = c.eval >= best - P.margin;
       if (!ok && w != null && topW != null && c.eval >= best - P.ambMargin && w >= topW + P.ambitionMinW && l <= topL + 5) {
@@ -489,20 +489,20 @@ export class Ensemble {
         c.ambitious = true;
       }
       if (!ok && c.sacrifice && c.eval > -60 && c.eval >= best - P.sacMargin && (w == null || topW == null || w >= topW)) ok = true;
-      // Presión: una jugada casi igual que le deja al rival una sola respuesta buena.
+      // Pressure: a near-equal move that leaves the opponent a single good reply.
       if (!ok && c.pres >= 0.5 && c.eval >= best - P.ambMargin && (w == null || topW == null || w >= topW - 10)) ok = true;
-      // Cortar la repetición: si estoy mejor, una jugada que no repite y sigue siendo positiva es válida
-      // aunque sea un poco peor (repetir sería conformarse con 0).
+      // Breaking the repetition: if I am better, a move that does not repeat and stays positive is valid
+      // even if it is a bit worse (repeating would mean settling for 0).
       if (!ok && repPattern && !c.repeats && !c.loopsBack && c.eval >= Math.max(15, best - P.repMargin)) { ok = true; c.cutsRep = true; }
-      // Un análisis externo mucho más profundo (nube de Lichess a profundidad 30+) pesa más que el nuestro.
+      // A far deeper external analysis (Lichess cloud at depth 30+) weighs more than ours.
       if (!ok && c.deepOracle && c.eval >= best - P.oracleMargin) ok = true;
       c.eligible = c.verified && (best >= MATE ? c.eval === best : ok);
-      // Una jugada que ya le hizo perder (análisis profundo posterior) no se repite.
+      // A move that already cost it a game (later deep analysis) is never repeated.
       if (c.knownError) c.eligible = false;
       const sacBonus = c.sacrifice && c.eval > -60 ? W.sac * Math.min(1, c.sacrifice / 3) : 0;
-      // Anti-tablas: si no estoy peor, no repito; si estoy perdido, busco la repetición.
-      // Anti-tablas: castigo por repetir (o por una línea que vuelve a una posición vista) si no estoy peor;
-      // si estoy perdido, la repetición es buena.
+      // Anti-draw: if I am not worse, I do not repeat; if I am lost, I look for the repetition.
+      // Anti-draw: penalty for repeating (or for a line that returns to a seen position) if I am not worse;
+      // if I am lost, repetition is good.
       const repHit = c.repeats ? 1 : c.loopsBack ? 0.5 : 0;
       const rep = repHit ? (best > -40 ? -P.repetition * repHit * (repPattern ? 2 : 1) : best < -80 ? P.repetition * repHit : 0) : 0;
       const ahead = best >= 50 && best < MATE;
@@ -560,13 +560,13 @@ export class Ensemble {
     return { move: chosen.move, san: chosen.san, tag, reason, eval: chosen.eval, wdl: chosen.wdl, pv: pvToSan(fen, chosen.pv, 10), candidates: cands, chosen, weights: W, trace };
   }
 
-  // Imaginación: para cada candidata, el rival responde varias veces eligiendo al azar entre sus
-  // mejores respuestas (como podría equivocarse un rival real) y medimos cómo termina.
-  // Corre en otro motor, en paralelo con el Profeta.
+  // Imagination: for each candidate, the opponent replies several times picking at random among its
+  // best replies (the way a real opponent could slip) and we measure how it ends.
+  // Runs on another engine, in parallel with the Prophet.
   async imagine(fen, moves, budgetMs) {
     const eng = this.imagination;
     if (!eng || budgetMs < 600 || !moves.length) return {};
-    // Cuantas más partidas imaginadas, mejor la estimación: entre 2 y 6 por candidata según el tiempo.
+    // The more imagined games, the better the estimate: between 2 and 6 per candidate depending on time.
     const playouts = Math.max(2, Math.min(6, Math.round(budgetMs / 700)));
     const per = Math.max(50, Math.round((budgetMs * 0.6) / (moves.length * (2 + playouts))));
     const out = {};
@@ -574,14 +574,14 @@ export class Ensemble {
       const after = new Chess(fen);
       if (!play(after, mv)) continue;
       if (after.isGameOver()) continue;
-      // 1) ¿cuántas respuestas buenas tiene el rival?
+      // 1) how many good replies does the opponent have?
       const r = await eng.analyze(after.fen(), { multipv: 3, movetime: per * 2 });
       const ls = r.lines;
       if (!ls.length) continue;
       const s1 = ls[0].score;
       const good = ls.filter((l) => s1 - l.score <= 40).length;
       const gap = ls[1] ? clamp((s1 - ls[1].score) / 150, 0, 1) : 1;
-      // 2) partidas imaginadas: el rival elige con probabilidad proporcional a la calidad de cada respuesta.
+      // 2) imagined games: the opponent picks with probability proportional to each reply's quality.
       let sum = 0;
       let n = 0;
       let errs = 0;
@@ -605,7 +605,7 @@ export class Ensemble {
     return out;
   }
 
-  // Las fuentes de cada decisión, para mostrarlas en el panel.
+  // The sources behind each decision, to show them in the panel.
   buildTrace(fen, chosen, cands) {
     const t = this.lastTrace || {};
     const src = [];
@@ -664,7 +664,7 @@ function pick(o, keys) {
 export const fmtInt = (n) => n.toLocaleString('en-US');
 const fmtEval = (sc) => (Math.abs(sc) >= MATE ? (sc > 0 ? `M${100000 - sc}` : `-M${100000 + sc}`) : `${sc >= 0 ? '+' : ''}${(sc / 100).toFixed(2)}`);
 
-// Lee tu forma de jugar comparándola con la teoría, con partidas de maestros y con patrones conocidos.
+// Reads your style by comparing it with theory, master games and known patterns.
 class IntentReader {
   constructor(openings) {
     this.openings = openings;
@@ -699,7 +699,7 @@ class IntentReader {
     const captures = mine.filter((m) => m.captured).length;
     const centerMoves = mine.filter((m) => ['d4', 'e4', 'd5', 'e5', 'c4', 'f4'].includes(m.to)).length;
 
-    // Teoría y maestros.
+    // Theory and masters.
     const { opening, lastBookPly, outOfBook } = this.openings.identify(game);
     const plan = planFor(opening?.name);
     const lastMine = hist.filter((m) => m.color === HUMAN).at(-1);

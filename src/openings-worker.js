@@ -1,4 +1,4 @@
-// Construye el índice de aperturas fuera del hilo principal.
+// Builds the opening index off the main thread.
 import { buildIndex } from './openings-index.js';
 
 onmessage = async (e) => {
