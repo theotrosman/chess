@@ -10,24 +10,25 @@ The current version is shown on the site next to the name ("Gruff v0.68") and in
 ## What it learned on its own in the Arena
 
 <!-- auto:inicio -->
-_Actualizado 2026-12-07 19:22 UTC · 1921 partidas · Elo 4076 ± 34_
+_Updated 2026-12-07 20:25 UTC · 2047 games · Elo 4076 ± 33_
 
-- **v0.63** (2026-12-07): Experiencia: 1814 partidas analizadas; actualiza su repertorio con lo que mejor le funciona.
-- **v0.62** (2026-12-07): Aprendió de sus derrotas: 1 jugada que no va a volver a repetir (14 en su libro de errores).
-- **v0.61** (2026-12-07): Experiencia: 1662 partidas analizadas; actualiza su repertorio con lo que mejor le funciona.
-- **v0.60** (2026-12-07): Aprendió de sus derrotas: 2 jugadas que no va a volver a repetir (13 en su libro de errores).
-- **v0.59** (2026-12-07): Experiencia: 1439 partidas analizadas; actualiza su repertorio con lo que mejor le funciona.
-- **v0.58** (2026-12-07): Experiencia: 1219 partidas analizadas; actualiza su repertorio con lo que mejor le funciona.
-- **v0.57** (2026-12-07): Aprendió de sus derrotas: 1 jugada que no va a volver a repetir (11 en su libro de errores).
-- **v0.56** (2026-12-07): Experiencia: 1002 partidas analizadas; actualiza su repertorio con lo que mejor le funciona.
-- **v0.55** (2026-12-07): Aprendió de sus derrotas: 3 jugadas que no va a volver a repetir (10 en su libro de errores).
-- **v0.54** (2026-12-07): Experiencia: 853 partidas analizadas; actualiza su repertorio con lo que mejor le funciona.
-- **v0.53** (2026-12-07): Aprendió de sus derrotas: 2 jugadas que no va a volver a repetir (7 en su libro de errores).
-- **v0.52** (2026-12-07): Experiencia: 698 partidas analizadas; actualiza su repertorio con lo que mejor le funciona.
-- **v0.50** (2026-12-07): Aprendió de sus derrotas: 2 jugadas que no va a volver a repetir (5 en su libro de errores).
-- **v0.49** (2026-12-07): Experiencia: 400 partidas analizadas; actualiza su repertorio con lo que mejor le funciona.
-- **v0.48** (2026-12-06): Experiencia: 217 partidas analizadas; actualiza su repertorio con lo que mejor le funciona.
-- **v0.47** (2026-12-06): Aprendió de sus derrotas: 3 jugadas que no va a volver a repetir (3 en su libro de errores).
+- **v0.69** (2026-12-07): Experience: 2015 games analyzed; repertoire updated with what works best.
+- **v0.63** (2026-12-07): Experience: 1814 games analyzed; repertoire updated with what works best.
+- **v0.62** (2026-12-07): Learned from its losses: 1 move(s) it will never repeat (14 in its error book).
+- **v0.61** (2026-12-07): Experience: 1662 games analyzed; repertoire updated with what works best.
+- **v0.60** (2026-12-07): Learned from its losses: 2 move(s) it will never repeat (13 in its error book).
+- **v0.59** (2026-12-07): Experience: 1439 games analyzed; repertoire updated with what works best.
+- **v0.58** (2026-12-07): Experience: 1219 games analyzed; repertoire updated with what works best.
+- **v0.57** (2026-12-07): Learned from its losses: 1 move(s) it will never repeat (11 in its error book).
+- **v0.56** (2026-12-07): Experience: 1002 games analyzed; repertoire updated with what works best.
+- **v0.55** (2026-12-07): Learned from its losses: 3 move(s) it will never repeat (10 in its error book).
+- **v0.54** (2026-12-07): Experience: 853 games analyzed; repertoire updated with what works best.
+- **v0.53** (2026-12-07): Learned from its losses: 2 move(s) it will never repeat (7 in its error book).
+- **v0.52** (2026-12-07): Experience: 698 games analyzed; repertoire updated with what works best.
+- **v0.50** (2026-12-07): Learned from its losses: 2 move(s) it will never repeat (5 in its error book).
+- **v0.49** (2026-12-07): Experience: 400 games analyzed; repertoire updated with what works best.
+- **v0.48** (2026-12-06): Experience: 217 games analyzed; repertoire updated with what works best.
+- **v0.47** (2026-12-06): Learned from its losses: 3 move(s) it will never repeat (3 in its error book).
 <!-- auto:fin -->
 
 ## Code improvements
