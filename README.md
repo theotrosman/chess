@@ -4,7 +4,7 @@
 
 ### ▶ Jugá en **https://theotrosman.github.io/chess/**
 
-**Versión actual: v0.54** · [historial de versiones](CHANGELOG.md): las mejoras al código y lo que La Cabra va aprendiendo sola en la Arena (esa parte se escribe sola cada hora).
+**Versión actual: v0.55** · [historial de versiones](CHANGELOG.md): las mejoras al código y lo que La Cabra va aprendiendo sola en la Arena (esa parte se escribe sola cada hora).
 
 ![La Cabra en números](docs/img/summary.svg)
 

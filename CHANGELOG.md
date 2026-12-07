@@ -10,8 +10,9 @@ La versión actual se ve en la página, junto al nombre ("La Cabra v0.45"), y en
 ## Lo que aprendió sola en la Arena
 
 <!-- auto:inicio -->
-_Actualizado 2026-12-07 05:54 UTC · 885 partidas · Elo 4083 ± 50_
+_Actualizado 2026-12-07 06:54 UTC · 964 partidas · Elo 4084 ± 49_
 
+- **v0.55** (2026-12-07): Aprendió de sus derrotas: 3 jugadas que no va a volver a repetir (10 en su libro de errores).
 - **v0.54** (2026-12-07): Experiencia: 853 partidas analizadas; actualiza su repertorio con lo que mejor le funciona.
 - **v0.53** (2026-12-07): Aprendió de sus derrotas: 2 jugadas que no va a volver a repetir (7 en su libro de errores).
 - **v0.52** (2026-12-07): Experiencia: 698 partidas analizadas; actualiza su repertorio con lo que mejor le funciona.
