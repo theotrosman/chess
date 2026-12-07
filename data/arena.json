@@ -14421,6 +14421,12 @@
  ],
  "history": [
   {
+   "date": "2026-12-07T18:56:52.059Z",
+   "text": "v0.64: rivales más fuertes (Stockfish dev, PlentyChess 8, Reckless, Alexandria 9.1, Integral 8, Halogen 16.8), con ponder y 256 MB como La Cabra.",
+   "version": 0.64,
+   "manual": true
+  },
+  {
    "date": "2026-12-07T18:23:01.951Z",
    "text": "Experiencia: 1814 partidas analizadas; actualiza su repertorio con lo que mejor le funciona.",
    "version": 0.63
@@ -14540,7 +14546,7 @@
  "runs": 25,
  "totalGames": 1846,
  "updated": "2026-12-07T18:23:01.951Z",
- "version": 0.63,
+ "version": 0.64,
  "stats": {
   "openings": {
    "Basque Opening": {

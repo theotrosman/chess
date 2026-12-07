@@ -32,6 +32,12 @@ _Actualizado 2026-12-07 18:23 UTC · 1846 partidas · Elo 4074 ± 35_
 
 ## Mejoras al código
 
+### v0.64 — 7 de diciembre de 2026
+- **Rivales más fuertes:** entran a la Arena los mejores motores de la lista CCRL de 2026: el **Stockfish de desarrollo** (la compilación más nueva del repositorio oficial), **PlentyChess 8**, **Reckless 0.10**, **Alexandria 9.1**, **Integral 8** y **Halogen 16.8**. Se retiran los que ya perdían con claridad (Stockfish 16, Koivisto, Halogen 16, Turbulence y Maia).
+- **Rivales con ponder y más memoria:** los motores rivales ahora también calculan durante el turno de La Cabra, con la misma tabla de 256 MB. La Cabra ya no tiene ventaja de condiciones.
+- Los motores se bajan y compilan una sola vez por corrida, antes de las partidas.
+- En tu compu, la Arena local también juega contra el Stockfish de desarrollo.
+
 ### v0.51 — 7 de diciembre de 2026
 - **Aprende de sus derrotas:** cada derrota (o tablas teniéndola ganada) se reanaliza con Stockfish 19 en los momentos donde cayó la evaluación. La jugada mala y la buena quedan en un libro de errores (`data/errors.json`) que La Cabra consulta siempre: no repite una jugada que ya le hizo perder.
 - **SPRT** (el test de Stockfish/Fishtest) decide absorciones y autoajuste; el candidato acumula partidas entre corridas y un **modelo bayesiano** (núcleo gaussiano + UCB) propone el siguiente.

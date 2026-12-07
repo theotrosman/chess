@@ -4,7 +4,7 @@
 
 ### ▶ Jugá en **https://theotrosman.github.io/chess/**
 
-**Versión actual: v0.63** · [historial de versiones](CHANGELOG.md): las mejoras al código y lo que La Cabra va aprendiendo sola en la Arena (esa parte se escribe sola cada hora).
+**Versión actual: v0.64** · [historial de versiones](CHANGELOG.md): las mejoras al código y lo que La Cabra va aprendiendo sola en la Arena (esa parte se escribe sola cada hora).
 
 ![La Cabra en números](docs/img/summary.svg)
 
@@ -101,17 +101,19 @@ La inteligencia Presión elige jugadas que dejan al rival con pocas respuestas b
 
 ## La Arena: el cambiaformas
 
-`.github/workflows/arena.yml` corre **todas las horas** con 15 tareas en paralelo. En cada una, La Cabra (sobre Stockfish 19 nativo) juega 45 minutos contra:
+`.github/workflows/arena.yml` corre **todas las horas** con 17 tareas en paralelo. Primero baja y compila los motores una sola vez; después, en cada tarea, La Cabra (sobre Stockfish 19 nativo) juega 45 minutos contra:
 
-- **motores:** Stockfish 19, 18, 17.1 y 16, Stormphrax 8, Koivisto 9, Halogen 16, Viridithas 20, Turbulence, y Berserk 14, Obsidian 16 y Leela con la red Maia 1900 (compilados en el momento);
+- **motores (los más fuertes de la lista CCRL):** Stockfish de desarrollo (la compilación más nueva), Stockfish 19, 18 y 17.1, PlentyChess 8, Reckless 0.10, Alexandria 9.1, Integral 8, Stormphrax 8, Halogen 16.8, Viridithas 20, Berserk 14 y Obsidian 16;
 - **APIs:** nube de Lichess, ChessDB y tablas de finales;
 - **su mutante**, con parámetros cambiados al azar.
+
+Los motores rivales piensan el mismo tiempo que La Cabra, con la misma memoria (256 MB) y también hacen **ponder** (siguen calculando durante el turno de La Cabra). Los rivales a los que ya les gana con claridad (Stockfish 16, Koivisto 9, Halogen 16, Turbulence y Maia) se retiraron de la matriz; su historial sigue en las estadísticas.
 
 Al terminar, `scripts/arena-merge.mjs` junta todo y lo sube al repo solo:
 
 - **Absorción con SPRT** (el test secuencial que usa Stockfish): si se demuestra que un motor es al menos 15 Elo más fuerte, pasa a ser **su motor** (La Cabra cambia de forma); si es una API, pasa a votar en cada jugada.
 - **Autoajuste bayesiano + SPRT:** un candidato con otros parámetros juega muchas partidas a lo largo de varias corridas; SPRT decide si es mejor, y un modelo bayesiano propone el siguiente candidato según lo que ya funcionó.
-- **Ponder y novedades:** piensa durante el turno del rival, y contra la nube de Lichess y ChessDB busca jugadas poco jugadas para sacarlos de su base de datos.
+- **Novedades:** contra la nube de Lichess y ChessDB busca jugadas poco jugadas para sacarlos de su base de datos.
 - **Versiones:** cada absorción, ajuste, cambio de motor o cada 200 partidas suma versión (empezó en la **v0.43**). El historial queda en la página de la Arena.
 - **Elo y estadísticas** recalculados, y los gráficos de este README regenerados.
 

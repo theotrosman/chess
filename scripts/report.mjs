@@ -190,7 +190,7 @@ ${evo.map(([v, t, r, sc]) => `<tr><td><b>${v}</b></td><td>${t}</td><td class="n"
 
 <h2>Metodología y alcance</h2>
 <div class="warn">
-<p><b>Condiciones de la Arena.</b> Partidas rápidas (alrededor de 1 a 3 segundos por jugada), un núcleo de procesador por motor, sin adjudicaciones. La Cabra usa ponder (sigue calculando durante el turno del rival) y los rivales no; las bases de datos (Lichess Cloud, ChessDB) juegan con Stockfish 17.1 cuando la posición no está en su base. Los resultados valen para estas condiciones: con más tiempo, más núcleos o ponder para todos, los números pueden cambiar.</p>
+<p><b>Condiciones de la Arena.</b> Partidas rápidas (alrededor de 1 a 3 segundos por jugada), un núcleo de procesador por motor, sin adjudicaciones. Hasta la v0.63 La Cabra usaba ponder (seguir calculando durante el turno del rival) y los rivales no; desde diciembre de 2026 los rivales motores también lo hacen, con la misma memoria que La Cabra. Además, las bases de datos (Lichess Cloud, ChessDB) juegan con Stockfish 17.1 cuando la posición no está en su base. Los resultados valen para estas condiciones: con más tiempo o más núcleos, los números pueden cambiar.</p>
 <p><b>Significancia.</b> Contra ${nSig} rivales la ventaja es significativa al 95 %. Contra Stockfish 19, 17.1, la nube de Lichess, ChessDB y las tablas de finales, La Cabra está adelante en el marcador pero la diferencia todavía está dentro del margen de error; la Arena sigue jugando y el intervalo se achica solo.</p>
 <p><b>Elo.</b> Es un Elo de rendimiento anclado a CCRL 40/15, que se mide con otro control de tiempo: es una estimación comparativa, no un rating oficial.</p>
 </div>

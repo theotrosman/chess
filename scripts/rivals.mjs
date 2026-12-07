@@ -1,5 +1,12 @@
 // Rivales de la Arena global (GitHub Actions). Los motores se bajan con scripts/get-engines.sh.
+// Los que ya no están en la matriz de .github/workflows/arena.yml quedan acá por su historial.
 export const RIVALS = {
+  sfdev: { name: 'Stockfish dev', kind: 'engine', bin: 'engines/sfdev' },
+  plenty: { name: 'PlentyChess 8', kind: 'engine', bin: 'engines/plenty' },
+  reckless: { name: 'Reckless 0.10', kind: 'engine', bin: 'engines/reckless' },
+  alexandria: { name: 'Alexandria 9.1', kind: 'engine', bin: 'engines/alexandria' },
+  integral: { name: 'Integral 8', kind: 'engine', bin: 'engines/integral' },
+  halogen168: { name: 'Halogen 16.8', kind: 'engine', bin: 'engines/halogen168' },
   sf19: { name: 'Stockfish 19', kind: 'engine', bin: 'engines/sf19' },
   sf18: { name: 'Stockfish 18', kind: 'engine', bin: 'engines/sf18' },
   sf171: { name: 'Stockfish 17.1', kind: 'engine', bin: 'engines/sf171' },

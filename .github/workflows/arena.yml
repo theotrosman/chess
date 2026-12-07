@@ -19,14 +19,31 @@ permissions:
   actions: write
 
 jobs:
+  # Primero se bajan y compilan los motores una sola vez; las partidas usan la caché.
+  engines:
+    name: Preparar motores
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Motores (cache)
+        uses: actions/cache@v4
+        with:
+          path: engines
+          key: engines-v5-${{ hashFiles('scripts/get-engines.sh') }}
+      - name: Bajar y compilar motores
+        run: bash scripts/get-engines.sh
+
   play:
     name: La Cabra contra ${{ matrix.rival }}
+    needs: engines
     runs-on: ubuntu-latest
     timeout-minutes: 58
     strategy:
       fail-fast: false
       matrix:
-        rival: [sf19, sf18, sf171, sf16, stormphrax, koivisto, halogen, viridithas, turbulence, berserk, obsidian, maia, cloud, cdb, tb, mutant]
+        # Los más fuertes. Retirados (ya les gana con claridad): Stockfish 16, Koivisto, Halogen 16, Turbulence, Maia.
+        rival: [sfdev, sf19, sf18, sf171, plenty, reckless, alexandria, integral, stormphrax, halogen168, viridithas, berserk, obsidian, cloud, cdb, tb, mutant]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -36,7 +53,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: engines
-          key: engines-v4-${{ hashFiles('scripts/get-engines.sh') }}
+          key: engines-v5-${{ hashFiles('scripts/get-engines.sh') }}
       - name: Bajar motores
         run: bash scripts/get-engines.sh
       - name: Jugar
@@ -66,7 +83,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: engines
-          key: engines-v4-${{ hashFiles('scripts/get-engines.sh') }}
+          key: engines-v5-${{ hashFiles('scripts/get-engines.sh') }}
       - name: Bajar motores si faltan
         run: bash scripts/get-engines.sh
       - name: Pruebas (sacrificios y corte de repeticiones)

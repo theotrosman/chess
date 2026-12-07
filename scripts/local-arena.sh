@@ -8,7 +8,7 @@ NODE=$DIR/node/bin/node
 PIDFILE=$DIR/arena.pid
 LOG=$DIR/arena.log
 PARALLEL=${PARALLEL:-3}
-RIVALS=(sf19 sf18 sf171 cloud cdb tb mutant)
+RIVALS=(sfdev sf19 sf18 sf171 cloud cdb tb mutant)
 
 if [ "$1" = "stop" ]; then
   [ -f "$PIDFILE" ] && kill "$(cat "$PIDFILE")" 2>/dev/null

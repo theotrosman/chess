@@ -39,7 +39,8 @@ function save(result) {
 }
 
 function nativeEngine(bin) {
-  return spawnEngine(bin?.replace(/^engines\//, `${enginesDir}/`));
+  // 256 MB de tabla de transposición para todos, La Cabra y rivales por igual.
+  return spawnEngine(bin?.replace(/^engines\//, `${enginesDir}/`), { hash: 256, threads: 1 });
 }
 
 const deadline = Date.now() + minutes * 60000;
@@ -118,8 +119,15 @@ async function playGame(line, cabraColor) {
   while (!game.isGameOver()) {
     let uci;
     if (game.turn() === cabraColor) {
+      // El rival también hace ponder: mientras La Cabra piensa, sigue calculando la posición.
+      const rivalPonder = rival.kind === 'engine' ? rivalEngine.analyze(game.fen(), { multipv: 1, movetime: 60000 }) : null;
       const t0 = Date.now();
       const d = await cabra.think(game, { timeScale: 0.5 });
+      if (rivalPonder) {
+        for (let i = 0; i < 100 && !rivalEngine.searching; i++) await new Promise((r) => setTimeout(r, 20));
+        rivalEngine.stop();
+        await rivalPonder;
+      }
       cabraAvg = cabraAvg * 0.8 + (Date.now() - t0) * 0.2;
       uci = d.move;
       if (d.tag === '!!') brilliants++;
@@ -134,7 +142,7 @@ async function playGame(line, cabraColor) {
       evals.push(d.eval == null ? null : Math.max(-3000, Math.min(3000, d.eval)));
     } else {
       // Ponder: mientras el rival piensa, La Cabra sigue calculando (la tabla de transposición
-      // queda llena para su próxima jugada). Los rivales de la Arena no lo hacen.
+      // queda llena para su próxima jugada). Los rivales motores hacen lo mismo durante su turno.
       const ponder = cabraEngine.analyze(game.fen(), { multipv: 1, movetime: 60000 });
       uci = await rivalMove(game);
       // Si el rival contestó antes de que el ponder arrancara, esperamos a que arranque para pararlo.
