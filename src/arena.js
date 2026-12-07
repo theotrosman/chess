@@ -20,7 +20,7 @@ function pressureLine(st) {
   const p = st.pressure;
   if (!p || p.rateP == null) return '<p class="fine" style="margin:4px 0 0">Presión: juntando datos para saber si provoca errores.</p>';
   const ok = p.pValue < 0.05;
-  return `<p class="fine" style="margin:4px 0 0">Presión: el rival se equivoca en el <b>${(p.rateP * 100).toFixed(1)}%</b> de las jugadas de presión contra el ${(p.rateN * 100).toFixed(1)}% de las normales (${ok ? `<b style="color:var(--pos)">significativo, p = ${p.pValue}</b>` : `p = ${p.pValue}, todavía no significativo`}).</p>`;
+  return `<p class="fine" style="margin:4px 0 0">Presión: el rival se equivoca en el <b>${(p.rateP * 100).toFixed(1)}%</b> de las jugadas de presión contra el ${(p.rateN * 100).toFixed(1)}% de las normales (${ok ? `<b style="color:var(--pos)">significativo, p ${p.pValue < 0.0001 ? '< 0,0001' : `= ${p.pValue}`}</b>` : `p = ${p.pValue}, todavía no significativo`}).</p>`;
 }
 function colorLine(st) {
   const c = st.byColor;
@@ -40,7 +40,7 @@ function renderGlobal(a) {
     const score = s.n ? Math.round(((s.l + s.d / 2) / s.n) * 100) : 0;
     const abs = a.absorbed.includes(id.replace(/^web-/, ''));
     const status = abs ? '<span class="pill ok">Absorbido</span>' : id === 'mutant' ? '<span class="pill">Autoajuste</span>' : `<span class="progress-txt">${s.progress || ''}</span>`;
-    return `<tr><td><b>${s.name}</b></td><td>${s.n}</td><td class="c-win">${s.l}</td><td>${s.d}</td><td class="c-loss">${s.w}</td><td>${score}%</td><td>${status}</td></tr>`;
+    return `<tr><td><b>${s.name}</b><div>${status}</div></td><td>${s.n}</td><td class="c-win">${s.l}</td><td>${s.d}</td><td class="c-loss">${s.w}</td><td>${score}%</td></tr>`;
   }).join('');
   const when = new Date(a.updated).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' });
   const recent = (a.recent || []).slice(0, 10).map((g, i) => {
@@ -56,7 +56,7 @@ function renderGlobal(a) {
     `${a.elo ? ` · <b>Elo ${a.elo.value} ± ${a.elo.ci}</b>` : ''}${winrate != null ? ` · puntúa ${winrate}% en ${st.games} partidas (${st.cabraWins} ganadas, ${st.draws} tablas, ${st.cabraLosses} perdidas)` : ''}</div>` +
     pressureLine(st) + colorLine(st) +
     `<p class="fine" style="margin:4px 0 8px">Actualizado ${when}${st.web ? ` · ${st.web} partidas aportadas desde navegadores` : ''}</p>` +
-    `<table class="mtable standings"><thead><tr><th>Rival</th><th>Partidas</th><th class="c-win">Ganó La Cabra</th><th>Tablas</th><th class="c-loss">Ganó el rival</th><th>Puntaje de La Cabra</th><th></th></tr></thead><tbody>${rows}</tbody></table>` +
+    `<table class="mtable standings"><thead><tr><th>Rival</th><th>Partidas</th><th class="c-win">Ganó La Cabra</th><th>Tablas</th><th class="c-loss">Ganó el rival</th><th>Puntaje de La Cabra</th></tr></thead><tbody>${rows}</tbody></table>` +
     (hist ? `<h3 style="margin-top:12px">Lo que absorbió</h3><ul class="games">${hist}</ul>` : '') +
     (recent ? `<h3 style="margin-top:12px">Últimas partidas</h3><ul class="games">${recent}</ul>` : '');
 }

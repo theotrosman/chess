@@ -214,11 +214,11 @@ function drawArrows() {
   const list = [];
   if (analysis) {
     const e = analyst.evals[view];
-    if (e?.best) list.push({ u: e.best, color: '#81b64c', op: 0.85 });
+    if (e?.best) list.push({ u: e.best, color: '#2f6a3d', op: 0.85 });
     if (live()) {
-      if (arrows.predict) list.push({ u: arrows.predict, color: '#6a9df0', op: 0.55, dash: '14 10' });
-      if (arrows.threat) list.push({ u: arrows.threat, color: '#e0694f', op: 0.75 });
-      if (arrows.plan) list.push({ u: arrows.plan, color: '#f0b54a', op: 0.6, dash: '4 10' });
+      if (arrows.predict) list.push({ u: arrows.predict, color: '#27508f', op: 0.6, dash: '14 10' });
+      if (arrows.threat) list.push({ u: arrows.threat, color: '#c4381c', op: 0.8 });
+      if (arrows.plan) list.push({ u: arrows.plan, color: '#e2a72e', op: 0.75, dash: '4 10' });
     }
   }
   const seen = new Set();
@@ -677,9 +677,9 @@ function paintGraph() {
     if (!showCls(c) || !['brilliant', 'great', 'inaccuracy', 'mistake', 'blunder'].includes(c.cls)) return '';
     const e = analyst.evals[k + 1];
     if (!e) return '';
-    return `<circle cx="${xs(k + 1)}" cy="${H - winProb(e.cp) * H}" r="3.4" fill="var(--c-${c.cls})" stroke="#fff" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+    return `<circle cx="${xs(k + 1)}" cy="${H - winProb(e.cp) * H}" r="3.4" fill="var(--c-${c.cls})" stroke="#16130e" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
   }).join('');
-  $('graph').innerHTML = `<path d="${area}" fill="#f2f1ee"/><line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" stroke="#8a8782" stroke-width="1" vector-effect="non-scaling-stroke" stroke-dasharray="3 3"/>` +
+  $('graph').innerHTML = `<path d="${area}" fill="#f8f1e0"/><line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" stroke="#c4381c" stroke-width="1" vector-effect="non-scaling-stroke" stroke-dasharray="3 3"/>` +
     `<line x1="${xs(view)}" x2="${xs(view)}" y1="0" y2="${H}" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke"/>${dots}`;
 }
 

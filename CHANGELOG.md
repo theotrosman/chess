@@ -32,6 +32,11 @@ _Actualizado 2026-12-07 19:22 UTC · 1921 partidas · Elo 4076 ± 34_
 
 ## Mejoras al código
 
+### v0.67 — 7 de diciembre de 2026
+- **Interfaz nueva con identidad propia:** boletín de club de ajedrez de los años 70. Papel crema con grano, tinta negra y **bordes negros en todo**, sombras duras como de imprenta, tablero de madera con marco, títulos en mayúsculas condensadas y números de máquina de escribir.
+- Las jugadas se anotan en una **planilla** como la de los torneos; el jaque mate aparece como un **sello**; las pestañas son de carpeta; el acento es el rojo de los relojes de ajedrez.
+- La tabla de la Arena muestra el progreso del SPRT debajo de cada rival (antes se salía del panel) y la cabecera entra en una línea en el celular.
+
 ### v0.66 — 7 de diciembre de 2026
 - **Brillantes, segunda partida comparada con chess.com** (Londres acelerado: 20...Af5, 21...Axh3, 22...Axg2):
   - una pieza que parece defendida pero que, en la mejor línea, no se recaptura porque hay algo más fuerte (22...Axg2 23.Axg2 Tfe8 atrapa la dama) cuenta como sacrificio;

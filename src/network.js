@@ -153,7 +153,7 @@ export class NetView {
     }
     ctx.globalAlpha = 1;
 
-    ctx.font = '11px ui-sans-serif, system-ui, sans-serif';
+    ctx.font = '11px "American Typewriter", "Courier New", monospace';
     ctx.textBaseline = 'middle';
 
     // Nodos de entrada
@@ -178,9 +178,9 @@ export class NetView {
       if (v != null && Math.abs(v) >= 0.01) {
         const w = ctx.measureText(a.name).width;
         ctx.fillStyle = v >= 0 ? pos : neg;
-        ctx.font = '600 10.5px ui-sans-serif, system-ui, sans-serif';
+        ctx.font = '600 10.5px "American Typewriter", "Courier New", monospace';
         ctx.fillText(`${v >= 0 ? '+' : ''}${v.toFixed(2)}`, a.x + r + 10 + w, a.y);
-        ctx.font = '11px ui-sans-serif, system-ui, sans-serif';
+        ctx.font = '11px "American Typewriter", "Courier New", monospace';
       }
     }
     // Candidatas
@@ -191,10 +191,10 @@ export class NetView {
       ctx.globalAlpha = alpha;
       ctx.fillStyle = o.chosen ? ink : muted;
       ctx.textAlign = 'right';
-      ctx.font = o.chosen ? '600 12px ui-sans-serif, system-ui, sans-serif' : '11px ui-sans-serif, system-ui, sans-serif';
+      ctx.font = o.chosen ? '600 12px "American Typewriter", "Courier New", monospace' : '11px "American Typewriter", "Courier New", monospace';
       ctx.fillText(o.label, o.x - 14, o.y);
       ctx.globalAlpha = 1;
-      ctx.font = '11px ui-sans-serif, system-ui, sans-serif';
+      ctx.font = '11px "American Typewriter", "Courier New", monospace';
     }
     if (!L.outputs.length) {
       ctx.fillStyle = muted;
