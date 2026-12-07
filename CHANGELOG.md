@@ -20,7 +20,7 @@ _Actualizado 2026-12-07 02:17 UTC · 524 partidas · Elo 4071 ± 66_
 
 ## Mejoras al código
 
-### v0.50 — 7 de diciembre de 2026
+### v0.51 — 7 de diciembre de 2026
 - **Aprende de sus derrotas:** cada derrota (o tablas teniéndola ganada) se reanaliza con Stockfish 19 en los momentos donde cayó la evaluación. La jugada mala y la buena quedan en un libro de errores (`data/errors.json`) que La Cabra consulta siempre: no repite una jugada que ya le hizo perder.
 - **SPRT** (el test de Stockfish/Fishtest) decide absorciones y autoajuste; el candidato acumula partidas entre corridas y un **modelo bayesiano** (núcleo gaussiano + UCB) propone el siguiente.
 - **Repertorio propio:** el puntaje de cada jugada de apertura en la Arena (promedio bayesiano) guía sus aperturas.
