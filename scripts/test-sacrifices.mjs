@@ -14,6 +14,11 @@ const cases = [
   ['Caballo atacado por una pieza clavada', '4k3/4r3/8/8/8/8/4B3/4K3 w - - 0 1', ['e2b5', 'e8d8'], 'w', false],
   ['Dama que da jaque desde lejos (nadie puede comerla)', '6k1/5ppp/8/8/8/8/5PPP/3Q2K1 w - - 0 1', ['d1d8'], 'w', false],
   ['Jaque con un alfil SIN defensa junto al rey (el rey lo come: sí es sacrificio)', '4k3/8/8/8/8/7B/8/4K3 w - - 0 1', ['h3d7', 'e8d7'], 'w', true],
+  // Partida real (Defensa Moderna, 7/12/2026): chess.com marca brillantes 20.Axh5 y 21.Ad1, y nada más.
+  ['Axh5: alfil por peones, gxh5 abre el rey', 'r2q1rk1/2pbpp2/p4Pp1/3P3p/8/2p5/PPP1BPPQ/R3K2R w KQ - 0 20', ['e2h5', 'd7h3', 'h2h3', 'd8d5'], 'w', true],
+  ['Ad1: deja la torre de a1 colgando (se podía salvar) para dar mate', 'r2q1rk1/2pbpp2/p4Pp1/3P3B/8/8/PpP2PPQ/R3K2R w KQ - 0 21', ['h5d1', 'd7h3', 'h2h3', 'b2a1q'], 'w', true],
+  ['e5: contraataque (bxc3 exf6 recupera la pieza)', 'r2q1rk1/2pbpp1p/p4np1/3P4/1p2P3/2N5/PPP1BPPQ/R3K2R w KQ - 0 18', ['e4e5', 'b4c3', 'e5f6'], 'w', false],
+  ['Dxh3: come un alfil con la torre colgando (es tomar material)', 'r2q1rk1/2p1pp2/p4Pp1/3P4/8/7b/PpP2PPQ/R2BK2R w KQ - 2 22', ['h2h3', 'b2a1q', 'h3h7'], 'w', false],
 ];
 let ok = 0;
 for (const [name, fen, pv, me, want] of cases) {

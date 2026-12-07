@@ -32,6 +32,13 @@ _Actualizado 2026-12-07 18:23 UTC · 1846 partidas · Elo 4074 ± 35_
 
 ## Mejoras al código
 
+### v0.65 — 7 de diciembre de 2026
+- **Brillantes como chess.com**, comparados con una partida real (Defensa Moderna, 20.Axh5 y 21.Ad1):
+  - una pieza entregada por peones también es sacrificio (Axh5 gxh5 Dxh5: alfil por dos peones);
+  - dejar colgada una pieza que se podía salvar, para jugar algo más fuerte, cuenta como sacrificio (Ad1 deja la torre de a1);
+  - dentro de un ataque de mate, los sacrificios que lo sostienen son brillantes aunque ya estuviera ganado;
+  - no cuentan los contraataques que recuperan la pieza enseguida (18.e5 bxc3 exf6) ni comer material dejando otra pieza colgada.
+
 ### v0.64 — 7 de diciembre de 2026
 - **Rivales más fuertes:** entran a la Arena los mejores motores de la lista CCRL de 2026: el **Stockfish de desarrollo** (la compilación más nueva del repositorio oficial), **PlentyChess 8**, **Reckless 0.10**, **Alexandria 9.1**, **Integral 8** y **Halogen 16.8**. Se retiran los que ya perdían con claridad (Stockfish 16, Koivisto, Halogen 16, Turbulence y Maia).
 - **Rivales con ponder y más memoria:** los motores rivales ahora también calculan durante el turno de La Cabra, con la misma tabla de 256 MB. La Cabra ya no tiene ventaja de condiciones.

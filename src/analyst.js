@@ -167,7 +167,9 @@ export class Analyst {
       const sac = pieceSacrifice(m.before, [m.lan, ...(after.pv || [])], mover);
       const secondWp = before.second == null ? null : mover === 'w' ? winProb(before.second) : 1 - winProb(before.second);
       const onlyMove = secondWp != null && wpBefore - secondWp >= 0.1;
-      const alreadyWon = secondWp != null ? secondWp >= 0.9 : wpBefore >= 0.97;
+      // Dentro de un ataque de mate, chess.com sí da brillantes a los sacrificios que lo sostienen.
+      const mating = before.mate != null && after.mate != null && sign * before.mate > 0 && sign * after.mate > 0;
+      const alreadyWon = !mating && (secondWp != null ? secondWp >= 0.9 : wpBefore >= 0.97);
       // Contexto: cómo estaba antes de la jugada anterior del rival (para "genial" y "oportunidad perdida").
       const prev = k > 0 ? this.evals[k - 1] : null;
       const wpPrev = prev ? (mover === 'w' ? winProb(prev.cp) : 1 - winProb(prev.cp)) : null;

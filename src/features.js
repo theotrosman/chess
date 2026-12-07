@@ -171,22 +171,49 @@ export function pieceSacrifice(fen, pv, me) {
     return !def.length ? v : cheapest < v ? v - cheapest : 0;
   };
 
+  // ¿Había alguna jugada que dejara a salvo la pieza de esta casilla?
+  const savable = (sq) => before.moves({ verbose: true }).some((m) => {
+    const c = new Chess(fen);
+    c.move(m);
+    if (m.from !== sq && c.get(sq)?.color !== me) return true; // la cambió o ya no está en juego
+    return loss(c, m.from === sq ? m.to : sq) < 2;
+  });
+
   let best = null;
   for (const row of after.board()) {
     for (const p of row) {
       if (!p || p.color !== me || p.type === 'k' || VALUE[p.type] < 3) continue;
       const l = loss(after, p.square);
       if (l < 2) continue;
-      // Tenía que estar a salvo antes de la jugada (si ya colgaba, no es un sacrificio nuevo).
+      // Si ya colgaba antes de la jugada: es sacrificio sólo si la pieza se queda donde estaba y
+      // se podía salvar (como chess.com: ignorar la amenaza para jugar algo más fuerte).
+      // Una pieza que colgaba y se mueve a otra casilla donde también cuelga no cuenta.
       const prevSq = p.square === mv.to ? mv.from : p.square;
-      if (loss(before, prevSq) >= 2) continue;
+      // Si con la jugada comí algo, es tomar material, no ignorar la amenaza.
+      if (loss(before, prevSq) >= 2 && (prevSq !== p.square || mv.captured || !savable(p.square))) continue;
       // Si mi jugada capturó algo que compensa, es un cambio, no un sacrificio.
       const gained = mv.captured ? VALUE[mv.captured] : 0;
-      if (l - gained < 2) continue;
+      // Una pieza por peones (Axh5 gxh5 Dxh5: alfil por dos peones) también es sacrificio.
+      if (l - gained < 1) continue;
       if (!best || VALUE[p.type] > best.value) best = { piece: p.type, value: VALUE[p.type], square: p.square, deficit: l - gained };
     }
   }
   if (!best) return null;
+
+  // Contraataque: si el rival la come y yo recupero material en otra casilla enseguida
+  // (por ejemplo, 18.e5 bxc3 exf6), es un cambio, no un sacrificio.
+  {
+    const caps = after.moves({ verbose: true }).filter((m) => m.to === best.square && m.captured);
+    if (caps.length) {
+      const take = caps.reduce((a, b) => ((VALUE[a.piece] || 99) <= (VALUE[b.piece] || 99) ? a : b));
+      const c = new Chess(after.fen());
+      c.move(take);
+      // Sólo cuentan capturas que la jugada creó (las que ya existían antes no son compensación).
+      const had = new Set(before.moves({ verbose: true }).filter((m) => m.captured).map((m) => m.from + m.to));
+      const regain = Math.max(0, ...c.moves({ verbose: true }).filter((m) => m.captured && m.to !== best.square && !had.has(m.from + m.to)).map((m) => VALUE[m.captured] || 0));
+      if (best.deficit - regain < 1) return null;
+    }
+  }
 
   // Si el rival acepta (captura en esa casilla), el material no tiene que volver en las dos jugadas siguientes.
   const reply = pv[1];
