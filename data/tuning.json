@@ -1,7 +1,7 @@
 {
  "w": 1,
- "d": 11,
- "l": 1,
+ "d": 15,
+ "l": 2,
  "history": [],
  "candidate": {
   "margin": 8,
@@ -26,10 +26,10 @@
   }
  },
  "sprt": {
-  "llr": -0.03,
+  "llr": -0.22,
   "lower": -2.94,
   "upper": 2.94,
-  "n": 13,
+  "n": 18,
   "verdict": "sigue"
  }
 }
