@@ -28,7 +28,8 @@ export function getAbsorbed() {
 // Carga lo que aprendió la Arena global: absorbidos y parámetros ajustados.
 export async function loadGlobal() {
   const get = (u) => fetch(u, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-  const [arena, params, errors] = await Promise.all([get('data/arena.json'), get('data/params.json'), get('data/errors.json')]);
+  const [arena, params, errors, repertoire] = await Promise.all([get('data/arena.json'), get('data/params.json'), get('data/errors.json'), get('data/repertoire.json')]);
+  globalThis.CABRA_REPERTOIRE = repertoire || {};
   globalThis.CABRA_GLOBAL = arena;
   globalThis.CABRA_ERRORS = errors || {}; // libro de errores: lo que aprendió de sus derrotas
   return { arena, params };

@@ -41,7 +41,7 @@ export const DEFAULT_PARAMS = {
   repetition: 45, // cp: castigo por repetir posición cuando no estoy peor (anti-tablas)
   repMargin: 50, // cp: hasta cuánto peor puede ser una jugada que corta una repetición (si sigue ganando)
   oracleMargin: 30, // cp: tolerancia si un análisis externo de profundidad ≥ 30 prefiere la jugada
-  w: { atq: 5, estr: 5, lect: 3, lectConf: 4, mem: 6, sac: 6, orac: 8, amb: 12, pres: 10, boa: 6, rep: 5 },
+  w: { atq: 5, estr: 5, lect: 3, lectConf: 4, mem: 6, sac: 6, orac: 8, amb: 12, pres: 10, boa: 6, rep: 5, nov: 10 },
 };
 let GP = structuredClone(DEFAULT_PARAMS);
 export function mergeParams(p = {}) {
@@ -59,6 +59,9 @@ export class Ensemble {
     this.errors = errors; // libro de errores: posiciones donde ya perdió (data/errors.json)
     this.imagination = imagination;
     this.stats = stats; // estadísticas de la Arena (aperturas que mejor le funcionan contra motores)
+    // Anti-libro (0 a 1): cuánto busca sacar al rival de su base de datos con jugadas poco jugadas.
+    // En la Arena es alto contra la nube de Lichess y ChessDB (fuera de su base juegan con Stockfish).
+    this.antiBook = 0.2;
     this.openings = openings;
     this.explorer = explorer;
     this.emit = emit;
@@ -420,7 +423,12 @@ export class Ensemble {
       const st = learned[n.split(':')[0].trim()];
       return st && st.n >= 4 ? st.score - 0.5 : 0;
     }));
-    c.rep = fams.length ? clamp((anti ? 0.5 : 0) + bestLearned * 2) : 0;
+    // Repertorio propio (Arena): promedio bayesiano del puntaje de esta jugada en esta posición
+    // (con una partida ganada y una perdida "de prior", para no confiarse con pocas partidas).
+    const own = globalThis.CABRA_REPERTOIRE?.[fen.split(' ').slice(0, 4).join(' ')]?.[c.move];
+    c.repData = own ? { n: own.n, score: (own.pts + 1) / (own.n + 2) } : null;
+    const ownBonus = own && own.n >= 3 ? (c.repData.score - 0.5) * 2 : 0;
+    c.rep = clamp((fams.length ? (anti ? 0.5 : 0) + bestLearned * 2 : 0) + ownBonus);
 
     const checks = countChecks(fen, c.pv, BOT, 7);
     c.atq = clamp((snapReply.ataque - base.ataque) * 1.4 + checks * 0.12 + (c.sacrifice ? 0.35 : 0) + (c.isCheck ? 0.1 : 0));
@@ -436,6 +444,10 @@ export class Ensemble {
       c.memInfo = mm;
     } else if (book.includes(c.move)) c.mem = 0.3;
     else c.mem = masters && masters.total > 500 ? -0.1 : 0;
+    // Novedad: jugadas que casi nadie jugó llevan a posiciones que las bases de datos no conocen.
+    const ply = (now.history?.() || []).length;
+    c.novelty = !masters || !masters.total ? 0 : !mm ? 1 : mm.games < 5 ? 0.7 : mm.games < 50 ? 0.2 : -0.3;
+    if (!masters && !book.length) c.novelty = 0;
 
     // Lector: ¿la jugada desarma tu plan?
     let lect = 0;
@@ -494,7 +506,8 @@ export class Ensemble {
       const repHit = c.repeats ? 1 : c.loopsBack ? 0.5 : 0;
       const rep = repHit ? (best > -40 ? -P.repetition * repHit * (repPattern ? 2 : 1) : best < -80 ? P.repetition * repHit : 0) : 0;
       const ahead = best >= 50 && best < MATE;
-      c.bonus = W.atq * c.atq + W.estr * c.estr + W.lect * c.lect + W.mem * c.mem + W.orac * (c.orac || 0) + W.amb * c.amb +
+      const ab = this.antiBook ?? 0;
+      c.bonus = W.atq * c.atq + W.estr * c.estr + W.lect * c.lect + W.mem * c.mem * (1 - 0.8 * ab) + W.nov * ab * (c.novelty || 0) + W.orac * (c.orac || 0) + W.amb * c.amb +
         W.pres * (c.pres || 0) + (ahead ? W.boa * (c.boa || 0) : 0) + W.rep * (c.rep || 0) + sacBonus + rep;
       c.total = c.eval + (best >= MATE ? 0 : c.bonus);
     }
@@ -532,6 +545,8 @@ export class Ensemble {
       reason = `Presión: ${chosen.imag?.note || 'le deja al rival pocas respuestas buenas'}.`;
     } else if (chosen !== byEval[0] && chosen.amb > 0.05 && chosen.wdl && top?.wdl) {
       reason = `Juega a ganar: elige la línea con más chances de victoria (${Math.round(chosen.wdl[0] / 10)}% contra ${Math.round(top.wdl[0] / 10)}%).`;
+    } else if ((this.antiBook ?? 0) >= 0.5 && chosen.novelty >= 0.7 && chosen !== byEval[0]) {
+      reason = 'Novedad: casi nadie jugó esto; saca al rival de su base de datos.';
     } else if (chosen.memInfo && chosen.memInfo.games >= 50) {
       reason = `Teoría: la jugaron ${fmtInt(chosen.memInfo.games)} maestros (puntúan ${Math.round(chosen.memInfo.score * 100)}%).`;
     } else if (chosen !== byEval[0]) {
@@ -609,7 +624,8 @@ export class Ensemble {
     const nImag = Object.values(im).reduce((a, x) => a + x.games, 0);
     if (nImag) src.push({ k: 'Partidas imaginadas', v: `${nImag} en paralelo · ${chosen.imag ? chosen.imag.note : 'sin datos de esta jugada'}`, ref: 'Monte Carlo' });
     if (chosen.sacPiece) src.push({ k: 'Sacrificio de pieza', v: `${chosen.sacrifice} puntos`, ref: 'criterio chess.com' });
-    if (chosen.rep) src.push({ k: 'Repertorio', v: 'lleva a una apertura que incomoda a los motores' });
+    if (chosen.repData?.n >= 3) src.push({ k: 'Repertorio propio', v: `${chosen.repData.n} partidas en la Arena · puntúa ${Math.round(chosen.repData.score * 100)}%`, ref: 'promedio bayesiano' });
+    else if (chosen.rep) src.push({ k: 'Repertorio', v: 'lleva a una apertura que incomoda a los motores' });
     if (this.errBook) src.push({ k: 'Libro de errores', v: `acá ya perdió con ${Object.values(this.errBook.bad).map((b) => b.san).join(', ')}`, ref: 'aprendido de sus derrotas' });
     return src;
   }

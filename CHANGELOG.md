@@ -20,6 +20,17 @@ _Actualizado 2026-12-07 02:17 UTC · 524 partidas · Elo 4071 ± 66_
 
 ## Mejoras al código
 
+### v0.50 — 7 de diciembre de 2026
+- **Aprende de sus derrotas:** cada derrota (o tablas teniéndola ganada) se reanaliza con Stockfish 19 en los momentos donde cayó la evaluación. La jugada mala y la buena quedan en un libro de errores (`data/errors.json`) que La Cabra consulta siempre: no repite una jugada que ya le hizo perder.
+- **SPRT** (el test de Stockfish/Fishtest) decide absorciones y autoajuste; el candidato acumula partidas entre corridas y un **modelo bayesiano** (núcleo gaussiano + UCB) propone el siguiente.
+- **Repertorio propio:** el puntaje de cada jugada de apertura en la Arena (promedio bayesiano) guía sus aperturas.
+- **Novedades contra bases de datos:** contra la nube de Lichess y ChessDB busca jugadas poco jugadas para sacarlos de su base (fuera de ella juegan con Stockfish).
+- **Ponder:** en la Arena sigue calculando mientras el rival piensa.
+- **Navegador multinúcleo:** Stockfish con varios hilos cuando el navegador lo permite (unas 5 veces más rápido).
+- **Leela · Maia 1900** como rival (red entrenada con partidas humanas).
+- **Brillantes:** sólo cuentan capturas legales (un jaque con una pieza que el rey no puede comer ya no es "sacrificio").
+- **Revisión:** las piezas ya no quedan con la orientación vieja y el rival aparece con su nombre.
+
 ### v0.46 — 6 de diciembre de 2026
 - **Corte de repeticiones:** detecta cuando la jugada principal repite una posición o cuando su línea vuelve a una posición ya vista. En ese caso busca a fondo sólo entre las jugadas que no repiten. Una jugada que completaría la triple repetición vale exactamente 0 (tablas): si está mejor, juega una alternativa que siga siendo positiva aunque sea hasta 0,5 peones peor. Si está perdida, la repetición le conviene y la acepta. Pruebas en `scripts/test-repetition.mjs`.
 

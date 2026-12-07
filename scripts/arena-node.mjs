@@ -29,6 +29,7 @@ const dataDir = arg('data', 'data');
 const arena = readJson(`${dataDir}/arena.json`, {});
 const baseParams = readJson(`${dataDir}/params.json`, {});
 globalThis.CABRA_ERRORS = readJson(`${dataDir}/errors.json`, {}); // lo que aprendió de sus derrotas
+globalThis.CABRA_REPERTOIRE = readJson(`${dataDir}/repertoire.json`, {}); // lo que mejor le funcionó en cada apertura
 const coreId = arena.core || 'sf19';
 globalThis.CABRA_GLOBAL = arena; // absorbidos (nube, ChessDB, tablas…) también votan acá
 
@@ -66,6 +67,8 @@ if (!cabraEngine) {
 const imagEngine = nativeEngine(coreBin); // Presión: partidas imaginadas en paralelo
 const cabra = new Ensemble(cabraEngine, { openings, explorer, imagination: imagEngine, stats: arena.stats }, () => {});
 cabra.params = mergeParams(baseParams);
+// Contra rivales que juegan de una base de datos, buscar novedades para sacarlos de ella.
+cabra.antiBook = rival?.kind === 'api' ? 1 : 0.3;
 
 // El rival: un motor nativo, una API con Stockfish de respaldo, o La Cabra con parámetros mutados.
 let rivalEngine = null;
@@ -130,7 +133,14 @@ async function playGame(line, cabraColor) {
       // Evaluación de La Cabra en cada jugada suya (para encontrar después dónde se le escapó).
       evals.push(d.eval == null ? null : Math.max(-3000, Math.min(3000, d.eval)));
     } else {
+      // Ponder: mientras el rival piensa, La Cabra sigue calculando (la tabla de transposición
+      // queda llena para su próxima jugada). Los rivales de la Arena no lo hacen.
+      const ponder = cabraEngine.analyze(game.fen(), { multipv: 1, movetime: 60000 });
       uci = await rivalMove(game);
+      // Si el rival contestó antes de que el ponder arrancara, esperamos a que arranque para pararlo.
+      for (let i = 0; i < 100 && !cabraEngine.searching; i++) await new Promise((r) => setTimeout(r, 20));
+      cabraEngine.stop();
+      await ponder;
     }
     if (!uci) { res = 'draw'; reason = 'sin jugada'; break; }
     game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });

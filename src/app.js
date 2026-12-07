@@ -34,7 +34,10 @@ if (G.version) BOT_NAME = `La Cabra v${G.version.toFixed(2)}`;
 // ---------- Estado ----------
 const openings = new Openings();
 const explorer = new Explorer();
-const botEngine = new Engine(engineUrl());
+// Con aislamiento entre orígenes (coi-serviceworker), Stockfish puede usar varios núcleos.
+const CORES = Math.max(2, Math.min(8, (navigator.hardwareConcurrency || 4) - 2));
+const multiCore = self.crossOriginIsolated && engineUrl() === 'vendor/stockfish.js';
+const botEngine = multiCore ? new Engine('vendor/stockfish-mt.js', { threads: CORES, hash: 128 }) : new Engine(engineUrl());
 const anEngine = new Engine('vendor/stockfish.js');
 const imagEngine = new Engine('vendor/stockfish.js', { hash: 16 }); // Presión: imagina partidas en paralelo
 const net = new NetView($('net'));
@@ -54,6 +57,7 @@ let gen = 0;
 let recorded = false;
 let arrows = { plan: null, threat: null, predict: null };
 let analysis = store.get('cabra-analysis', false);
+let reviewNames = null; // en modo revisión: { w: 'La Cabra', b: 'Stockfish 19' }
 
 const live = () => view === game.history().length;
 const history = () => game.history({ verbose: true });
@@ -105,7 +109,16 @@ function makePiece(color, type, s) {
   return el;
 }
 
+let piecesFlipped = null; // orientación con la que se dibujaron las piezas
 function syncPieces(fen, move = null) {
+  if (piecesFlipped !== flipped) {
+    pieceEls.forEach((el, s) => {
+      el.classList.add('instant');
+      place(el, s);
+      requestAnimationFrame(() => el.classList.remove('instant'));
+    });
+    piecesFlipped = flipped;
+  }
   if (move && pieceEls.has(move.from)) {
     const el = pieceEls.get(move.from);
     const capSq = move.flags.includes('e') ? move.to[0] + move.from[1] : move.to;
@@ -256,14 +269,15 @@ function renderPlayers() {
     const el = $(id);
     const slot = (k) => el.querySelector(`[data-slot="${k}"]`);
     const isBot = color === bot;
-    slot('avatar').className = `avatar ${isBot ? 'cabra' : 'you'}`;
-    slot('avatar').innerHTML = isBot ? '<img src="assets/cabra.png" alt="">' : 'Vos';
-    slot('name').textContent = isBot ? BOT_NAME : 'Vos';
+    const otherName = reviewNames ? reviewNames[color] : 'Vos';
+    slot('avatar').className = `avatar ${isBot ? 'cabra' : reviewNames ? 'rival' : 'you'}`;
+    slot('avatar').innerHTML = isBot ? '<img src="assets/cabra.png" alt="">' : reviewNames ? otherName.split(/\s+/).map((w) => w[0]).join('').slice(0, 2) : 'Vos';
+    slot('name').textContent = isBot ? BOT_NAME : otherName;
     // Elo real: el de rendimiento en la Arena global, anclado a la lista CCRL.
     const elo = G.elo ? `Elo ${G.elo.value} ± ${G.elo.ci}` : 'Elo: se calcula en la Arena';
     slot('rating').textContent = isBot
       ? (n ? `${elo} · te gana el ${Math.round((rc.w / n) * 100)}% (${n})` : elo)
-      : colorName(color);
+      : colorName(color) + (reviewNames ? ' · rival en la Arena' : '');
     const opp = color === 'w' ? 'b' : 'w';
     const caps = ['q', 'r', 'b', 'n', 'p'].map((t) => {
       const k = Math.max(0, full[t] - count[opp][t]);
@@ -504,6 +518,7 @@ async function stopAll() {
 
 async function newGame(fen = START, color = human) {
   await stopAll();
+  reviewNames = null;
   human = color;
   bot = human === 'w' ? 'b' : 'w';
   flipped = human === 'b';
@@ -522,6 +537,7 @@ async function newGame(fen = START, color = human) {
   ensemble.reset();
   await botEngine.newGame();
   $('log').innerHTML = '';
+  log('info', multiCore ? `Motor: Stockfish 17.1 con ${CORES} núcleos.` : 'Motor: Stockfish 17.1 en un núcleo (este navegador no permite más).');
   $('cands').tBodies[0].innerHTML = '';
   $('reading').innerHTML = '<span class="muted">—</span>';
   $('intent').innerHTML = '<span class="muted">Todavía no jugaste.</span>';
@@ -1077,6 +1093,9 @@ async function loadReview(g) {
   human = g.cabraColor === 'w' ? 'b' : 'w';
   bot = g.cabraColor;
   flipped = g.cabraColor === 'b';
+  reviewNames = { w: g.white, b: g.black };
+  pieceEls.forEach((el) => el.remove());
+  pieceEls.clear();
   busy = true; // no se juega: sólo se revisa
   buildSquares();
   setAnalysis(true);

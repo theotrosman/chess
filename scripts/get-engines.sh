@@ -48,7 +48,28 @@ build_src() { # id repo tag comando ruta-del-binario
 build_src berserk https://github.com/jhonnold/berserk 14 "make -C src build -j4" src/berserk
 build_src obsidian https://github.com/gab8192/Obsidian v16.0 "make nopgo -j4" Obsidian
 
+# Leela Chess Zero (CPU) con la red Maia 1900, entrenada con partidas humanas.
+build_lc0() {
+  [ -x maia ] && return 0
+  sudo apt-get install -y -qq meson ninja-build libopenblas-dev zlib1g-dev > /dev/null 2>&1 || { echo "sin dependencias para lc0"; return 0; }
+  local tmp
+  tmp=$(mktemp -d)
+  if git clone -q --depth 1 --branch v0.32.1 --recurse-submodules https://github.com/LeelaChessZero/lc0 "$tmp/lc0" \
+    && (cd "$tmp/lc0" && timeout 1200 ./build.sh -Dgtest=false -Dopenblas=true > /dev/null 2>&1) \
+    && curl -fsSL https://github.com/CSSLab/maia-chess/raw/master/maia_weights/maia-1900.pb.gz -o maia-1900.pb.gz; then
+    cp "$tmp/lc0/build/release/lc0" lc0-bin
+    printf '#!/bin/sh\nD=$(cd "$(dirname "$0")" && pwd)\nexec "$D/lc0-bin" --weights="$D/maia-1900.pb.gz" --backend=blas "$@"\n' > maia
+    chmod +x maia
+  else
+    echo "no se pudo compilar lc0"
+  fi
+  rm -rf "$tmp"
+}
+build_lc0
+
 # Comprobamos que cada motor responda al protocolo UCI.
 for e in *; do
+  [ -f "$e" ] && [ -x "$e" ] || continue
+  [ "$e" = lc0-bin ] && continue # se prueba a través de "maia"
   if printf 'uci\nquit\n' | timeout 20 "./$e" 2>/dev/null | grep -q uciok; then echo "ok: $e"; else echo "no responde: $e"; rm -f "$e"; fi
 done

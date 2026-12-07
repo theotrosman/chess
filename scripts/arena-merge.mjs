@@ -6,6 +6,7 @@ import { RIVALS } from './rivals.mjs';
 import { validateWebGames } from './web-games.mjs';
 import { sprt, propose } from './tuning.mjs';
 import { mergeParams } from '../src/ensemble.js';
+import { Chess } from '../vendor/chess.js';
 
 const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
 const arena = readJson('data/arena.json', {});
@@ -26,7 +27,27 @@ let newGames = 0;
 // Las partidas de la Arena son mucho más rápidas, así que el número es una estimación.
 const ANCHORS = { sf171: 4080, stormphrax: 4070, halogen: 3895 };
 
+// Repertorio propio: qué jugó La Cabra en cada posición de apertura y cuántos puntos sacó.
+const repertoire = readJson('data/repertoire.json', {});
+function learnRepertoire(g) {
+  if (!g.pgn || !g.cabraColor) return;
+  const pts = g.result === 'cabra' ? 1 : g.result === 'draw' ? 0.5 : 0;
+  const c = new Chess();
+  try { c.loadPgn(g.pgn); } catch { return; }
+  for (const m of c.history({ verbose: true }).slice(0, 16)) {
+    if (m.color !== g.cabraColor) continue;
+    const key = m.before.split(' ').slice(0, 4).join(' ');
+    const e = ((repertoire[key] ||= {})[m.lan] ||= { n: 0, pts: 0 });
+    e.n++;
+    e.pts += pts;
+  }
+}
+
+// La primera vez, el repertorio se arma con las partidas recientes ya guardadas.
+if (!Object.keys(repertoire).length) for (const g of arena.recent || []) if (g.rival !== 'mutant') learnRepertoire(g);
+
 function addGame(id, g, source) {
+  if (id !== 'mutant') learnRepertoire(g);
   const s = (arena.rivals[id] ||= { name: RIVALS[id]?.name || id, kind: RIVALS[id]?.kind || 'web', n: 0, w: 0, d: 0, l: 0 });
   s.n++;
   if (g.result === 'rival') s.w++; else if (g.result === 'draw') s.d++; else s.l++;
@@ -252,5 +273,7 @@ fs.mkdirSync('data', { recursive: true });
 fs.writeFileSync('data/arena.json', JSON.stringify(arena, null, 1));
 fs.writeFileSync('data/params.json', JSON.stringify(params, null, 1));
 fs.writeFileSync('data/tuning.json', JSON.stringify(tuning, null, 1));
+fs.writeFileSync('data/repertoire.json', JSON.stringify(repertoire));
+arena.repertoirePositions = Object.keys(repertoire).length;
 console.log(`La Cabra v${arena.version.toFixed(2)} · ${newGames} partidas nuevas · Elo ${arena.elo?.value ?? '—'} ± ${arena.elo?.ci ?? '—'}`);
 for (const e of events) console.log(`  ${e.text}`);

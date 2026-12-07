@@ -10,6 +10,10 @@ const cases = [
   ['Caballo que ya colgaba y va a otra casilla colgada', '4k3/8/8/3p4/8/2N5/8/4K3 w - - 0 1', ['c3b5', 'e8d7'], 'w', false],
   ['Caballo defendido que se cambia por otro caballo', '4k3/8/3n4/8/4N3/8/8/4K3 w - - 0 1', ['e4d6', 'e8d7'], 'w', false],
   ['Torre entregada por un alfil (calidad) que se recupera', '4k3/8/8/8/8/2b5/8/R3K3 w - - 0 1', ['a1a3', 'c3b4', 'a3a8'], 'w', false],
+  ['Jaque con un alfil defendido junto al rey (comerlo es ilegal)', '4k3/8/5N2/8/8/7B/8/4K3 w - - 0 1', ['h3d7', 'e8f8'], 'w', false],
+  ['Caballo atacado por una pieza clavada', '4k3/4r3/8/8/8/8/4B3/4K3 w - - 0 1', ['e2b5', 'e8d8'], 'w', false],
+  ['Dama que da jaque desde lejos (nadie puede comerla)', '6k1/5ppp/8/8/8/8/5PPP/3Q2K1 w - - 0 1', ['d1d8'], 'w', false],
+  ['Jaque con un alfil SIN defensa junto al rey (el rey lo come: sí es sacrificio)', '4k3/8/8/8/8/7B/8/4K3 w - - 0 1', ['h3d7', 'e8d7'], 'w', true],
 ];
 let ok = 0;
 for (const [name, fen, pv, me, want] of cases) {

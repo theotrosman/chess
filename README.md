@@ -91,6 +91,8 @@ La inteligencia Presión elige jugadas que dejan al rival con pocas respuestas b
 | **Presión** | Monte Carlo en un segundo motor, en paralelo: jugadas que dejan al rival con una sola respuesta buena |
 | **Boa** | La estrategia de Karpov y del bot Mittens: con ventaja, restringir, no apurarse a comer peones, alargar |
 
+**Aprende de sus derrotas.** Cada vez que pierde (o empata una partida que tenía ganada), el servidor vuelve a analizar con Stockfish 19 los momentos donde se le cayó la evaluación y anota la jugada mala y la buena en `data/errors.json`. La Cabra consulta ese libro de errores en cada jugada, en la Arena y cuando juega contra vos: no repite una jugada que ya le hizo perder. También arma un **repertorio propio** con el puntaje de cada jugada de apertura (promedio bayesiano).
+
 **La regla del árbitro.** Las inteligencias sólo **desempatan**: nunca elige una jugada más de 0,08 peones peor que la mejor. Las excepciones están acotadas: hasta 0,15 si sube claramente las chances de ganar, si es un sacrificio sano o si deja al rival con una sola respuesta buena; hasta 0,30 si la nube de Lichess, con análisis mucho más profundos, la prefiere. Si no está peor, **castiga repetir posiciones** para no conformarse con tablas.
 
 **Brillantes con el criterio de chess.com.** Un **sacrificio de pieza** (no de peones), que sea la mejor jugada o casi, que no te deje en mala posición y que sin ella no estuvieras ya ganado. Fuera del modo análisis sólo se muestran los brillantes.
@@ -101,14 +103,15 @@ La inteligencia Presión elige jugadas que dejan al rival con pocas respuestas b
 
 `.github/workflows/arena.yml` corre **todas las horas** con 15 tareas en paralelo. En cada una, La Cabra (sobre Stockfish 19 nativo) juega 45 minutos contra:
 
-- **motores:** Stockfish 19, 18, 17.1 y 16, Stormphrax 8, Koivisto 9, Halogen 16, Viridithas 20, Turbulence, y Berserk 14 y Obsidian 16 (compilados en el momento);
+- **motores:** Stockfish 19, 18, 17.1 y 16, Stormphrax 8, Koivisto 9, Halogen 16, Viridithas 20, Turbulence, y Berserk 14, Obsidian 16 y Leela con la red Maia 1900 (compilados en el momento);
 - **APIs:** nube de Lichess, ChessDB y tablas de finales;
 - **su mutante**, con parámetros cambiados al azar.
 
 Al terminar, `scripts/arena-merge.mjs` junta todo y lo sube al repo solo:
 
-- **Absorción:** con 12 partidas o más, si un motor le saca 55 % pasa a ser **su motor** (La Cabra cambia de forma); si es una API, pasa a votar en cada jugada.
-- **Autoajuste:** si el mutante gana con claridad, La Cabra adopta sus parámetros.
+- **Absorción con SPRT** (el test secuencial que usa Stockfish): si se demuestra que un motor es al menos 15 Elo más fuerte, pasa a ser **su motor** (La Cabra cambia de forma); si es una API, pasa a votar en cada jugada.
+- **Autoajuste bayesiano + SPRT:** un candidato con otros parámetros juega muchas partidas a lo largo de varias corridas; SPRT decide si es mejor, y un modelo bayesiano propone el siguiente candidato según lo que ya funcionó.
+- **Ponder y novedades:** piensa durante el turno del rival, y contra la nube de Lichess y ChessDB busca jugadas poco jugadas para sacarlos de su base de datos.
 - **Versiones:** cada absorción, ajuste, cambio de motor o cada 200 partidas suma versión (empezó en la **v0.43**). El historial queda en la página de la Arena.
 - **Elo y estadísticas** recalculados, y los gráficos de este README regenerados.
 

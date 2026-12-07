@@ -145,11 +145,25 @@ export function pieceSacrifice(fen, pv, me) {
   if (!mv) return null;
   const op = other(me);
 
+  // Capturas LEGALES del rival sobre una casilla: el rey no puede comer una pieza defendida,
+  // una pieza clavada no puede moverse, y con jaque sólo valen las capturas que lo resuelven.
+  const legalCapturers = (c, sq) => {
+    let board = c;
+    if (c.turn() === me) {
+      // Le toca a quien juega: miramos "si le tocara al rival" (sin en passant ni enroque que alteren).
+      if (c.inCheck()) return c.attackers(sq, op).filter((s) => c.get(s).type !== 'k');
+      const parts = c.fen().split(' ');
+      parts[1] = op;
+      parts[3] = '-';
+      try { board = new Chess(parts.join(' ')); } catch { return []; }
+    }
+    return board.moves({ verbose: true }).filter((m) => m.to === sq && m.captured).map((m) => m.from);
+  };
   // ¿Cuánto pierdo si el rival captura la pieza de esta casilla? (intercambio estático simple)
   const loss = (c, sq) => {
     const p = c.get(sq);
     if (!p || p.color !== me || VALUE[p.type] < 3) return 0;
-    const att = c.attackers(sq, op);
+    const att = legalCapturers(c, sq);
     if (!att.length) return 0;
     const def = c.attackers(sq, me);
     const cheapest = Math.min(...att.map((s) => VALUE[c.get(s).type] || 99));
