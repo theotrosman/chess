@@ -1,6 +1,6 @@
 {
  "w": 1,
- "d": 2,
+ "d": 6,
  "l": 1,
  "history": [],
  "candidate": {
@@ -26,10 +26,10 @@
   }
  },
  "sprt": {
-  "llr": 0,
+  "llr": -0.01,
   "lower": -2.94,
   "upper": 2.94,
-  "n": 4,
+  "n": 8,
   "verdict": "sigue"
  }
 }
