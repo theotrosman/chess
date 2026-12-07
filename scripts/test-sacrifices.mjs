@@ -19,6 +19,11 @@ const cases = [
   ['Ad1: deja la torre de a1 colgando (se podía salvar) para dar mate', 'r2q1rk1/2pbpp2/p4Pp1/3P3B/8/8/PpP2PPQ/R3K2R w KQ - 0 21', ['h5d1', 'd7h3', 'h2h3', 'b2a1q'], 'w', true],
   ['e5: contraataque (bxc3 exf6 recupera la pieza)', 'r2q1rk1/2pbpp1p/p4np1/3P4/1p2P3/2N5/PPP1BPPQ/R3K2R w KQ - 0 18', ['e4e5', 'b4c3', 'e5f6'], 'w', false],
   ['Dxh3: come un alfil con la torre colgando (es tomar material)', 'r2q1rk1/2p1pp2/p4Pp1/3P4/8/7b/PpP2PPQ/R2BK2R w KQ - 2 22', ['h2h3', 'b2a1q', 'h3h7'], 'w', false],
+  // Otra partida real (Londres acelerado, 7/12/2026): chess.com marca 20...Af5, 21...Axh3 y 22...Axg2.
+  ['Af5: deja el caballo de e7 colgando para atacar', 'r1b2rk1/1p2np1p/p5pq/8/4Qn2/N1P2B1P/PP3PP1/3R1R1K b - - 7 20', ['c8f5', 'e4e7', 'f5h3'], 'b', true],
+  ['Axh3: alfil por un peón para abrir el rey', 'r4rk1/1p2Qp1p/p5pq/5b2/5n2/N1P2B1P/PP3PP1/3R1R1K b - - 0 21', ['f5h3', 'h1g1', 'a8e8', 'e7e3'], 'b', true],
+  ['Axg2: parece cambio, pero no recaptura (Tfe8 atrapa la dama)', 'r4rk1/1p2Qp1p/p5pq/8/5n2/N1P2B1b/PP3PP1/3R1RK1 b - - 1 22', ['h3g2', 'f3g2', 'a8e8', 'e7e3', 'e8e3'], 'b', true],
+  ['Cambio de alfiles con recaptura inmediata', 'r4rk1/1p2Qp1p/p5pq/8/5n2/N1P2B1b/PP3PP1/3R1RK1 b - - 1 22', ['h3g2', 'f3g2', 'f4g2'], 'b', false],
 ];
 let ok = 0;
 for (const [name, fen, pv, me, want] of cases) {

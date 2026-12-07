@@ -32,6 +32,12 @@ _Actualizado 2026-12-07 18:23 UTC · 1846 partidas · Elo 4074 ± 35_
 
 ## Mejoras al código
 
+### v0.66 — 7 de diciembre de 2026
+- **Brillantes, segunda partida comparada con chess.com** (Londres acelerado: 20...Af5, 21...Axh3, 22...Axg2):
+  - una pieza que parece defendida pero que, en la mejor línea, no se recaptura porque hay algo más fuerte (22...Axg2 23.Axg2 Tfe8 atrapa la dama) cuenta como sacrificio;
+  - "ya estaba completamente ganado" ahora es cerca de +9,5 (chess.com da brillantes con +7).
+- `scripts/review-pgn.mjs`: clasifica un PGN con el mismo analista de la página, para comparar con chess.com. Las dos partidas coinciden jugada por jugada en los brillantes.
+
 ### v0.65 — 7 de diciembre de 2026
 - **Brillantes como chess.com**, comparados con una partida real (Defensa Moderna, 20.Axh5 y 21.Ad1):
   - una pieza entregada por peones también es sacrificio (Axh5 gxh5 Dxh5: alfil por dos peones);

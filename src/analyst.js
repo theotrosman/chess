@@ -169,7 +169,8 @@ export class Analyst {
       const onlyMove = secondWp != null && wpBefore - secondWp >= 0.1;
       // Dentro de un ataque de mate, chess.com sí da brillantes a los sacrificios que lo sostienen.
       const mating = before.mate != null && after.mate != null && sign * before.mate > 0 && sign * after.mate > 0;
-      const alreadyWon = !mating && (secondWp != null ? secondWp >= 0.9 : wpBefore >= 0.97);
+      // "Completamente ganado" para chess.com es mucho: da brillantes con +7 (partida del 7/12: 20...Af5, 21...Axh3, 22...Axg2).
+      const alreadyWon = !mating && (secondWp != null ? secondWp >= 0.97 : wpBefore >= 0.985);
       // Contexto: cómo estaba antes de la jugada anterior del rival (para "genial" y "oportunidad perdida").
       const prev = k > 0 ? this.evals[k - 1] : null;
       const wpPrev = prev ? (mover === 'w' ? winProb(prev.cp) : 1 - winProb(prev.cp)) : null;

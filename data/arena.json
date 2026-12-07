@@ -14421,6 +14421,12 @@
  ],
  "history": [
   {
+   "date": "2026-12-07T19:14:30.961Z",
+   "text": "v0.66: brillantes como chess.com también cuando la pieza parece defendida pero no se recaptura, y con ventajas grandes (+7).",
+   "version": 0.66,
+   "manual": true
+  },
+  {
    "date": "2026-12-07T19:01:36.746Z",
    "text": "v0.65: brillantes como chess.com: pieza por peones, dejar colgada una pieza que se podía salvar y sacrificios dentro de un ataque de mate.",
    "version": 0.65,
@@ -14552,7 +14558,7 @@
  "runs": 25,
  "totalGames": 1846,
  "updated": "2026-12-07T18:23:01.951Z",
- "version": 0.65,
+ "version": 0.66,
  "stats": {
   "openings": {
    "Basque Opening": {

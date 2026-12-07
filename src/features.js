@@ -198,6 +198,22 @@ export function pieceSacrifice(fen, pv, me) {
       if (!best || VALUE[p.type] > best.value) best = { piece: p.type, value: VALUE[p.type], square: p.square, deficit: l - gained };
     }
   }
+  // La pieza parece defendida, pero en la mejor línea el rival la come y yo NO recupero:
+  // sigo con otra cosa más fuerte (22...Axg2 23.Axg2 Tfe8, que atrapa la dama). Chess.com lo cuenta.
+  if (!best) {
+    const moved = after.get(mv.to);
+    if (moved && VALUE[moved.type] >= 3 && pv[1]?.slice(2, 4) === mv.to && pv[2] && pv[2].slice(2, 4) !== mv.to) {
+      const c = new Chess(fen);
+      const m0 = material(c);
+      const bals = [];
+      for (const u of pv.slice(0, 3)) {
+        if (!play(c, u)) break;
+        const m = material(c);
+        bals.push(m[me] - m[op] - (m0[me] - m0[op]));
+      }
+      if (bals.length === 3 && bals[2] <= -2) return { piece: moved.type, value: VALUE[moved.type], square: mv.to, deficit: -bals[2], line: true };
+    }
+  }
   if (!best) return null;
 
   // Contraataque: si el rival la come y yo recupero material en otra casilla enseguida
