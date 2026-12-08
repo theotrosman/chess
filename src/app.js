@@ -4,7 +4,7 @@ import { Ensemble, AGENTS, fmtInt, setParams } from './ensemble.js?v=75';
 import { Analyst, CLASSES, winProb } from './analyst.js';
 import { Openings } from './openings.js';
 import { Explorer } from './explorer.js';
-import { NetView } from './network.js';
+import { NetView } from './network.js?v=76';
 import { planFor, detectPatterns } from './knowledge.js';
 import { buildPgn, download, lichessUrl } from './export.js';
 import { fileOf, rankOf } from './features.js';

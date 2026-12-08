@@ -3,7 +3,7 @@
 //    one after another (the signal flowing through the layers, computed on your device).
 //  - Its guess of your move. In game mode it stays sealed until you move, then it is revealed.
 //  - The rating your moves match best, and the traps Gruff sets with it.
-const LAYER_NAMES = ['Input', 'Block 1', 'Block 2', 'Block 3', 'Block 4', 'Block 5', 'Block 6', 'Your move'];
+const LAYER_NAMES = ['Input', 'Block 1', 'Block 2', 'Block 3', 'Block 4', 'Block 5', 'Block 6', 'Output'];
 const pct = (p) => (p >= 0.995 ? '99' : p < 0.01 ? '<1' : String(Math.round(p * 100)));
 
 export class MindView {
@@ -98,7 +98,7 @@ export class MindView {
     void this.el.net.offsetWidth; // restart the CSS animation
     this.el.net.classList.add('fire');
     maps.forEach((h, i) => this.timers.push(setTimeout(() => this.paintHeat(this.canvases[i], h, i === maps.length - 1 ? 0.45 : 1.3), 90 * i)));
-    this.el.meta.innerHTML = `Maia ${ev.level} · 6 residual blocks · 64 filters · 1,858 possible moves · <b>${Math.round(ev.ms)} ms</b> on your device`;
+    this.el.meta.innerHTML = `Maia ${ev.level} · 6 residual blocks · <b>${Math.round(ev.ms)} ms</b> on your device`;
     this.setPhase(this.sealed ? 'I already know what you are going to play. Move, and I will show you.' : `What a ${ev.level} player plays here:`);
     this.renderRating(ev.rating);
     this.renderPreds();

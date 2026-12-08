@@ -156,7 +156,10 @@ export class NetView {
     }
     ctx.globalAlpha = 1;
 
-    ctx.font = '11px "American Typewriter", "Courier New", monospace';
+    // Labels shrink with the canvas so short screens never overlap them (9 rows of intelligences).
+    const fs = Math.max(7.5, Math.min(11, this.h / 10.5));
+    const font = (px, w = '') => `${w}${(px * fs / 11).toFixed(1)}px "American Typewriter", "Courier New", monospace`;
+    ctx.font = font(11);
     ctx.textBaseline = 'middle';
 
     // Nodos de entrada
@@ -181,9 +184,9 @@ export class NetView {
       if (v != null && Math.abs(v) >= 0.01) {
         const w = ctx.measureText(a.name).width;
         ctx.fillStyle = v >= 0 ? pos : neg;
-        ctx.font = '600 10.5px "American Typewriter", "Courier New", monospace';
+        ctx.font = font(10.5, '600 ');
         ctx.fillText(`${v >= 0 ? '+' : ''}${v.toFixed(2)}`, a.x + r + 10 + w, a.y);
-        ctx.font = '11px "American Typewriter", "Courier New", monospace';
+        ctx.font = font(11);
       }
     }
     // Candidatas
@@ -194,10 +197,10 @@ export class NetView {
       ctx.globalAlpha = alpha;
       ctx.fillStyle = o.chosen ? ink : muted;
       ctx.textAlign = 'right';
-      ctx.font = o.chosen ? '600 12px "American Typewriter", "Courier New", monospace' : '11px "American Typewriter", "Courier New", monospace';
+      ctx.font = o.chosen ? font(12, '600 ') : font(11);
       ctx.fillText(o.label, o.x - 14, o.y);
       ctx.globalAlpha = 1;
-      ctx.font = '11px "American Typewriter", "Courier New", monospace';
+      ctx.font = font(11);
     }
     if (!L.outputs.length) {
       ctx.fillStyle = muted;
