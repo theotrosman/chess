@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Live · Gruff</title>
+  <meta name="description" content="Watch Gruff play the strongest chess engines in the world, live, dozens of games at once.">
+  <link rel="icon" href="assets/cabra.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="app-page live-page">
+  <header class="topbar">
+    <a class="brand" href="./"><img src="assets/cabra.png" alt="" class="brand-avatar"><span>Gruff</span></a>
+    <nav>
+      <a href="./">Play</a>
+      <a href="live.html" aria-current="page"><span class="live-dot"></span>Live</a>
+      <a href="arena.html">Arena</a>
+      <a href="learn.html">Learn</a>
+      <a href="about.html">About</a>
+    </nav>
+  </header>
+
+  <main class="live-main">
+    <section class="live-hero">
+      <div>
+        <p class="live-kicker"><span class="live-dot"></span><span id="live-status">Connecting…</span></p>
+        <h1>Gruff vs every engine, <em>right now</em></h1>
+        <p class="live-sub">Every hour, Gruff plays the strongest chess engines in the world on GitHub's servers, dozens of games at the same time. No adjudication: checkmate or a rulebook draw. Click any board to watch it up close.</p>
+      </div>
+      <div class="live-score" id="live-score" hidden></div>
+    </section>
+
+    <section class="live-grid" id="grid" aria-label="Games in progress"></section>
+    <div class="live-empty" id="empty" hidden></div>
+  </main>
+
+  <div class="live-focus" id="focus" hidden>
+    <div class="live-focus-card">
+      <button type="button" class="live-close" id="close" aria-label="Back to all games">← All games</button>
+      <div class="live-focus-body">
+        <div class="live-focus-board">
+          <div class="live-player" id="f-top"></div>
+          <div class="live-board big" id="f-board"></div>
+          <div class="live-player" id="f-bot"></div>
+        </div>
+        <div class="live-focus-side">
+          <h2 id="f-title"></h2>
+          <p class="live-open" id="f-open"></p>
+          <div class="live-evalrow"><span>Gruff's evaluation</span><b id="f-eval"></b></div>
+          <div class="live-evalbar"><div id="f-evalfill"></div></div>
+          <ol class="live-moves" id="f-moves"></ol>
+          <p class="live-note">Moves arrive in bursts every ~15 seconds and are replayed one by one.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="src/live.js"></script>
+</body>
+</html>

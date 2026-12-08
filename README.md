@@ -127,6 +127,7 @@ The site loads what it learned (`data/arena.json`, `data/params.json`), so when 
 
 - **Play:** pick white, black or random; advantage bar; classification stickers; a review at the end; flip the board; download as PGN (with `[%eval]` and NAGs), FEN or straight to Lichess.
 - **Analysis mode** (the eye button): best move, what it expects you to play, your threat, its plan, the engine lines and every classification. Without it, it suggests nothing.
+- **Live:** every game the Arena is playing right now, dozens of boards at once (engine opponents play two games in parallel per job). Each job posts its games to a public ntfy.sh channel every 15 seconds (`scripts/live-publisher.mjs`); click any board to follow it up close.
 - **Arena:** global results, each opponent's progress toward absorption, the version history and the latest games, each with **Review** (opens with the full analyst) and its PGN.
 - **Learn:** how it thinks, the statistics behind it (Elo, win probability, accuracy), chess principles, how to play it and references.
 
@@ -153,7 +154,7 @@ Without a connection, games wait in the browser and are sent later.
 ## Files
 
 ```
-index.html, arena.html, learn.html, style.css
+index.html, live.html, arena.html, learn.html, about.html, style.css
 src/app.js             board, turns, panels, review and downloads
 src/ensemble.js        the nine intelligences, the Monte Carlo and the arbiter
 src/analyst.js         second engine: bar, move classification and accuracy
@@ -164,9 +165,11 @@ src/i18n.js            English display names for the Arena data
 src/openings*.js       opening book
 src/explorer.js        master games (Lichess)
 src/arena.js           browser Arena and contributions to the global one
+src/live.js            live view of the games the Arena is playing
 scripts/arena-node.mjs Arena runner on GitHub Actions (native engines)
 scripts/arena-merge.mjs absorption, self-tuning, versions, Elo and stats
 scripts/web-games.mjs  reads and validates the games browsers send
+scripts/live-publisher.mjs sends the games in progress to the live channel
 scripts/charts.mjs     README charts
 scripts/review-pgn.mjs classify any PGN with the site's analyst
 scripts/get-engines.sh engines for the Arena
