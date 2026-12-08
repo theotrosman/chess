@@ -6,7 +6,7 @@ It is named after the goat in *Three Billy Goats Gruff*, the one that knocks the
 
 ### ▶ Play it at **https://theotrosman.github.io/chess/**
 
-**Current version: v0.70** · [changelog](CHANGELOG.md): code improvements plus everything Gruff learns on its own in the Arena (that part writes itself every hour).
+**Current version: v0.72** · [changelog](CHANGELOG.md): code improvements plus everything Gruff learns on its own in the Arena (that part writes itself every hour).
 
 ![Gruff in numbers](docs/img/summary.svg)
 
