@@ -1,5 +1,5 @@
 // Draws the ensemble's "network": position features → intelligences → candidates.
-import { AGENTS, INPUTS } from './ensemble.js';
+import { AGENTS, INPUTS } from './ensemble.js?v=75';
 
 // How much each intelligence listens to each feature.
 const RELEVANCE = {

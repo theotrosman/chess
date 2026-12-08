@@ -1,7 +1,7 @@
 // Arena: Gruff plays nonstop against other models and absorbs the ones that beat it.
 import { Chess } from '../vendor/chess.js';
 import { Engine } from './engine.js';
-import { Ensemble, setParams } from './ensemble.js';
+import { Ensemble, setParams } from './ensemble.js?v=75';
 import { Openings } from './openings.js';
 import { Explorer } from './explorer.js';
 import { NetView } from './network.js';

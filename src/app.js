@@ -1,6 +1,6 @@
 import { Chess } from '../vendor/chess.js';
 import { Engine } from './engine.js';
-import { Ensemble, AGENTS, fmtInt, setParams } from './ensemble.js';
+import { Ensemble, AGENTS, fmtInt, setParams } from './ensemble.js?v=75';
 import { Analyst, CLASSES, winProb } from './analyst.js';
 import { Openings } from './openings.js';
 import { Explorer } from './explorer.js';
