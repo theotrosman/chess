@@ -41,7 +41,7 @@ export const DEFAULT_PARAMS = {
   repetition: 45, // cp: penalty for repeating a position when not worse (anti-draw)
   repMargin: 50, // cp: how much worse a repetition-breaking move may be (if still winning)
   oracleMargin: 30, // cp: tolerance if an external analysis of depth ≥ 30 prefers the move
-  w: { atq: 5, estr: 5, lect: 3, lectConf: 4, mem: 6, sac: 6, orac: 8, amb: 12, pres: 10, boa: 6, rep: 5, nov: 10 },
+  w: { atq: 5, estr: 5, lect: 3, lectConf: 4, mem: 6, sac: 6, orac: 8, amb: 12, pres: 10, boa: 6, rep: 5, nov: 10, trap: 25 },
 };
 let GP = structuredClone(DEFAULT_PARAMS);
 export function mergeParams(p = {}) {
@@ -54,8 +54,10 @@ export const getParams = () => structuredClone(GP);
 
 export class Ensemble {
   // `imagination`: an optional second engine to imagine games in parallel (Pressure).
-  constructor(engine, { openings, explorer, imagination = null, stats = null, errors = null }, emit) {
+  constructor(engine, { openings, explorer, imagination = null, stats = null, errors = null, mind = null }, emit) {
     this.engine = engine;
+    // Mind reader (Maia nets): only against humans on the site. Engines are not human, so the Arena has none.
+    this.mind = mind;
     this.errors = errors; // error book: positions where it already lost (data/errors.json)
     this.imagination = imagination;
     this.stats = stats; // Arena stats (openings that work best for it against engines)
@@ -73,6 +75,30 @@ export class Ensemble {
   reset() {
     this.reader = new IntentReader(this.openings);
     this.prediction = null;
+    this.mind?.reset();
+  }
+
+  // The last 8 positions of the game (what the Maia nets look at).
+  static fens(game) {
+    const h = game.history({ verbose: true });
+    return [h[0]?.before ?? game.fen(), ...h.map((m) => m.after)].slice(-8);
+  }
+
+  // The Maia nets guess the human's move: what a person of your strength plays here.
+  async mindRead(game) {
+    if (!this.mind) return null;
+    try {
+      const hist = Ensemble.fens(game);
+      const r = await this.mind.read(hist);
+      const lv = r.level;
+      this.prediction = r[lv].moves.slice(0, 5).map((m) => ({ move: m.uci, san: m.san, p: m.p }));
+      this.emit({ type: 'mind', fen: hist.at(-1), level: lv, moves: r[lv].moves, layers: r[lv].layers, ms: r[lv].ms, rating: this.mind.rating });
+      this.emit({ type: 'prediction', prediction: this.prediction });
+      return this.prediction;
+    } catch (e) {
+      this.emit({ type: 'log', kind: 'info', text: `Mind reader unavailable (${e.message}).` });
+      return null;
+    }
   }
 
   // While you think, the bot reads the position from your side to predict your move.
@@ -80,6 +106,7 @@ export class Ensemble {
     setSides(game.turn() === 'w' ? 'b' : 'w');
     const fen = game.fen();
     this.pondering = true;
+    const mindP = this.mindRead(game);
     this.emit({ type: 'phase', agent: 'lect', text: 'Reading your options while you think' });
     const res = await this.engine.analyze(fen, {
       multipv: 3,
@@ -89,6 +116,7 @@ export class Ensemble {
       },
     });
     this.pondering = false;
+    if (await mindP) return this.prediction; // the neural net knows humans better than the heuristic below
     if (!res.lines.length) return null;
     const intent = this.reader.last;
     const masters = this.explorer.cache.get(fen);
@@ -131,11 +159,19 @@ export class Ensemble {
 
     // Did it predict your move?
     const lastHuman = hist.at(-1);
+    if (this.mind && lastHuman && this.lastTrap) {
+      if (lastHuman.lan === this.lastTrap.uci) this.emit({ type: 'fell', bait: this.lastTrap });
+      this.lastTrap = null;
+    }
+    if (this.mind && lastHuman) {
+      const before = Ensemble.fens(game).slice(0, -1);
+      if (before.length) this.mind.observe(before, lastHuman.lan).catch(() => null);
+    }
     if (this.prediction && lastHuman) {
       const top = this.prediction[0];
       const hit = top.move === lastHuman.lan;
       this.reader.recordPrediction(hit);
-      this.emit({ type: 'log', kind: hit ? 'ok' : 'info', text: hit ? `Predije ${lastHuman.san} (${Math.round(top.p * 100)}%).` : `Jugaste ${lastHuman.san}; esperaba ${top.san}.` });
+      this.emit({ type: 'log', kind: hit ? 'ok' : 'info', text: hit ? `Predicted ${lastHuman.san} (${Math.round(top.p * 100)}%).` : `You played ${lastHuman.san}; I expected ${top.san}.` });
     }
 
     // Absorbed models (Arena): queried in parallel while it thinks.
@@ -303,6 +339,8 @@ export class Ensemble {
     for (const c of cands) if (c.pv) c.loopsBack = loopsBack(c.pv);
     const live = cands.filter((c) => c.eval > -Infinity);
     const imagined = await imagP;
+    // Mind reader: among the near-best moves, which one sets you a trap?
+    if (this.mind && budget.ms > 0) await this.trapScan(game, cands).catch(() => null);
     this.lastTrace = { main, prof: prof.lines[0], oracles, masters, imagined, budget, book };
 
     // 5. Memoria, Atacante, Estratega y Lector opinan.
@@ -332,6 +370,8 @@ export class Ensemble {
     this.emit({ type: 'phase', agent: 'arb', text: `The arbiter combines ${oracles.length ? 'seven' : 'six'} opinions` });
     const decision = this.arbitrate(fen, live, intent, threat);
     decision.thinkMs = budget.ms;
+    decision.trap = decision.chosen?.trap >= 0.2 ? decision.chosen.trapInfo.bait : null;
+    this.lastTrap = decision.trap;
     this.emit({ type: 'decision', decision });
     return decision;
   }
@@ -465,6 +505,44 @@ export class Ensemble {
     c.lect = clamp(lect * Math.max(0.3, intent.confidence) * 1.6);
   }
 
+  // Traps: for each near-best move, the Maia net predicts how a human of your level answers,
+  // and a short search prices each of those answers. A move where the natural-looking reply
+  // loses material is worth more against a person than an equally good quiet move.
+  async trapScan(game, cands) {
+    const verified = cands.filter((c) => c.verified && c.eval > -Infinity).sort((a, b) => b.eval - a.eval);
+    if (verified.length < 2) return;
+    const best = verified[0].eval;
+    if (Math.abs(best) >= MATE) return;
+    const P = this.params ?? GP;
+    const pool = verified.filter((c) => c.eval >= best - Math.max(P.margin, P.ambMargin, P.sacMargin)).slice(0, 4);
+    if (pool.length < 2) return;
+    this.emit({ type: 'phase', agent: 'lect', text: `Mind reader: testing ${pool.length} moves for traps` });
+    const base = Ensemble.fens(game);
+    const scan = [];
+    for (const c of pool) {
+      const g = new Chess(game.fen());
+      if (!play(g, c.move)) continue;
+      const replies = (await this.mind.quick([...base, g.fen()].slice(-8))).filter((m) => m.p >= 0.03).slice(0, 6);
+      if (!replies.length) continue;
+      const res = await this.engine.analyze(g.fen(), { multipv: replies.length, movetime: 220, searchmoves: replies.map((r) => r.uci) });
+      const val = (l) => Math.max(-1500, Math.min(1500, -l.score)); // from Gruff's side
+      const priced = replies.map((r) => ({ ...r, line: res.lines.find((l) => l.move === r.uci) })).filter((r) => r.line);
+      if (!priced.length) continue;
+      const floor = Math.min(c.eval + 30, ...priced.map((r) => val(r.line)));
+      let exp = 0;
+      let bait = null;
+      for (const r of priced) {
+        r.gain = Math.min(1000, Math.max(0, val(r.line) - floor));
+        exp += r.p * r.gain;
+        if (r.gain >= 120 && r.p >= 0.08 && (!bait || r.p * r.gain > bait.p * bait.gain)) bait = r;
+      }
+      c.trap = clamp(exp / 120, 0, 1);
+      c.trapInfo = { exp, bait: bait && { uci: bait.uci, san: bait.san, p: bait.p, gain: bait.gain } };
+      scan.push({ move: c.move, san: c.san ?? g.history().at(-1), eval: c.eval, trap: c.trap, exp, bait: c.trapInfo.bait, replies: priced.map((r) => ({ san: r.san, p: r.p, gain: r.gain })) });
+    }
+    this.emit({ type: 'traps', level: this.mind.level, scan });
+  }
+
   arbitrate(fen, cands, intent, threat) {
     const P = this.params ?? GP; // each instance can have its own (Gruff against its mutant)
     // A move that completes threefold repetition is worth exactly a draw (0).
@@ -508,7 +586,7 @@ export class Ensemble {
       const ahead = best >= 50 && best < MATE;
       const ab = this.antiBook ?? 0;
       c.bonus = W.atq * c.atq + W.estr * c.estr + W.lect * c.lect + W.mem * c.mem * (1 - 0.8 * ab) + W.nov * ab * (c.novelty || 0) + W.orac * (c.orac || 0) + W.amb * c.amb +
-        W.pres * (c.pres || 0) + (ahead ? W.boa * (c.boa || 0) : 0) + W.rep * (c.rep || 0) + sacBonus + rep;
+        W.pres * (c.pres || 0) + (ahead ? W.boa * (c.boa || 0) : 0) + W.rep * (c.rep || 0) + (W.trap ?? 0) * (c.trap || 0) + sacBonus + rep;
       c.total = c.eval + (best >= MATE ? 0 : c.bonus);
     }
     let pool = cands.filter((c) => c.eligible).sort((a, b) => b.total - a.total);
@@ -544,6 +622,9 @@ export class Ensemble {
     } else if (second && chosen.eval - second.eval > 150 && chosen.eval > -200) {
       tag = '!';
       reason = 'The only move that holds the position.';
+    } else if (chosen.trapInfo?.bait && chosen.trap >= 0.2) {
+      const b = chosen.trapInfo.bait;
+      reason = `Trap: ${b.san} looks natural (${Math.round(b.p * 100)}% of players at your level would play it), but it loses ${(b.gain / 100).toFixed(1)}.`;
     } else if (chosen !== byEval[0] && chosen.pres >= 0.4) {
       reason = `Pressure: ${chosen.imag?.note || 'leaves the opponent few good replies'}.`;
     } else if (chosen !== byEval[0] && chosen.amb > 0.05 && chosen.wdl && top?.wdl) {

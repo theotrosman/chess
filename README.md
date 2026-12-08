@@ -97,6 +97,12 @@ The Pressure intelligence picks moves that leave the opponent few good replies. 
 | **Pressure** | Monte Carlo on a second engine, in parallel: moves that leave the opponent a single good reply |
 | **Boa** | The strategy of Karpov and of the bot Mittens: when ahead, restrict, never rush to grab pawns, drag it out |
 
+**It reads your mind.** Against you (never in the Arena, because engines are not human), Gruff runs **Maia**, neural networks trained on real Lichess games of players rated around 1100, 1500 and 1900 (McIlroy-Young et al., KDD 2020). They run entirely in your browser, in plain JavaScript written for this project: no libraries, no server. The *Reading your mind* panel shows the network working on every move: the input, its 6 residual blocks and the output light up as heat maps, one after another. Then:
+
+- **It predicts your move.** In game mode the guess stays sealed until you move, then it is revealed ("Called it" or "You surprised me"). It usually gets around half of them.
+- **It estimates your rating** from which network best explains the moves you actually play.
+- **It sets traps.** Among moves that are just as good (the arbiter's rule still applies), it tests each one: the network predicts how a player of your level answers, and a short search prices each answer. If a natural-looking reply loses material, that move gets a bonus. When you fall for it, the board says so.
+
 **It learns from its losses.** Every time it loses (or draws a game it had won), the server re-analyzes with Stockfish 19 the moments where its evaluation collapsed and writes the bad move and the good one into `data/errors.json`. Gruff checks that error book on every move, in the Arena and against you: it never repeats a move that already cost it a game. It also builds **its own repertoire** from the score of every opening move (Bayesian average).
 
 **The arbiter's rule.** The intelligences only **break ties**: it never picks a move more than 0.08 pawns worse than the best. The exceptions are bounded: up to 0.15 if it clearly raises the winning chances, is a sound sacrifice or leaves the opponent a single good reply; up to 0.30 if the Lichess cloud, with far deeper analysis, prefers it. When it is not worse, it **penalizes repeating positions** so it never settles for a draw.
@@ -170,6 +176,9 @@ src/openings*.js       opening book
 src/explorer.js        master games (Lichess)
 src/arena.js           browser Arena and contributions to the global one
 src/live.js            the Live feed: replays the best Arena games nonstop
+src/maia.js            Maia neural net in plain JS: lc0 weights, residual tower, policy head
+src/mind-reader.js     predicts your move, estimates your rating (runs maia-worker.js)
+src/mind-view.js       the "Reading your mind" panel
 scripts/arena-node.mjs Arena runner on GitHub Actions (native engines)
 scripts/arena-merge.mjs absorption, self-tuning, versions, Elo and stats
 scripts/web-games.mjs  reads and validates the games browsers send

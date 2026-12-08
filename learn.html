@@ -6,7 +6,7 @@
   <title>Learn · Gruff</title>
   <meta name="description" content="How Gruff thinks, the statistics behind chess, playing principles, how to play the bot, and references.">
   <link rel="icon" href="assets/cabra.png">
-  <link rel="stylesheet" href="style.css?v=73">
+  <link rel="stylesheet" href="style.css?v=74">
 </head>
 <body>
   <header class="topbar">
@@ -79,6 +79,15 @@
         <li>up to 0.30 if an external analysis of depth 30 or more (the Lichess cloud) prefers that move.</li>
       </ul>
       <p>If there is a mate, it plays the fastest one. With 7 pieces or fewer the tablebases rule, because they are exact.</p>
+      <h3 id="maia">Reading your mind: a neural net of human players</h3>
+      <p>An engine answers "what is the best move?". Against a person a second question matters too: "what will <i>this</i> player play?". For that Gruff uses <b>Maia</b>, a family of neural networks trained by researchers at the University of Toronto and Microsoft on millions of real Lichess games, one network per rating level (1100, 1500 and 1900). Maia does not search: it looks at the position once and answers with a probability for every legal move, like a human's intuition.</p>
+      <p>Each network is a <b>residual tower</b>: the board enters as 112 planes of 8×8 (where each piece is, for the last 8 positions, plus castling rights and the move counter), goes through 6 blocks of 64 filters with squeeze-and-excitation, and comes out as 80 planes that encode every possible move (direction, distance, knight jump or promotion). Gruff runs it in your browser, in plain JavaScript and in a background thread, in about 0.2 seconds. The <i>Reading your mind</i> panel draws each layer as a heat map while the signal goes through.</p>
+      <ul>
+        <li><b>Prediction.</b> Before your move it already has its guess. In game mode the guess stays sealed so it does not help you; it is revealed when you move.</li>
+        <li><b>Your rating.</b> For every move you play it measures how likely each network found it. The network that best explains your moves is your level.</li>
+        <li><b>Traps.</b> For each move that is as good as the best one, it asks the network how a player of your level would answer and prices every answer with a short search. If a natural-looking reply loses material, the move gets a bonus. It never plays a worse move to set a trap: it only breaks ties.</li>
+      </ul>
+
       <h3>Anti-draw and repertoire</h3>
       <p><b>Breaking repetitions.</b> Threefold repetition is a draw, a zero. If Gruff is better and its main move repeats a position (or its line returns to one already seen), it runs an extra search among the non-repeating moves only. If any of them is still positive, even up to 0.5 pawns worse, it plays it: winning something beats drawing. When it is losing it does the opposite and looks for the repetition. In the opening it prefers an <b>anti-engine repertoire</b> (closed structures like the French, the Caro-Kann, the Stonewall Dutch or the King's Indian Attack) and, as it plays in the Arena, the openings that worked best for it.</p>
 

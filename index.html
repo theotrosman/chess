@@ -6,7 +6,7 @@
   <title>Gruff · the chess GOAT that eats engines</title>
   <meta name="description" content="Play Gruff, an ensemble of intelligences on top of Stockfish that absorbs every engine that beats it, and watch it think live.">
   <link rel="icon" href="assets/cabra.png">
-  <link rel="stylesheet" href="style.css?v=73">
+  <link rel="stylesheet" href="style.css?v=74">
   <!-- Enables multiple cores for Stockfish (GitHub Pages does not allow setting the headers). -->
   <script src="coi-serviceworker.js"></script>
 </head>
@@ -71,6 +71,20 @@
         </header>
         <canvas id="net" class="net"></canvas>
         <div class="trace" id="trace"><span class="muted">When Gruff moves you will see here why it chose each move: what every intelligence thought and which sources it checked.</span></div>
+      </section>
+
+      <section class="card mr" id="mr" aria-label="Reading your mind">
+        <header class="mind-head">
+          <div>
+            <h2>Reading your mind</h2>
+            <p class="phase mr-phase">Loading a neural net trained on real human games…</p>
+          </div>
+          <div class="mr-rating"></div>
+        </header>
+        <div class="mr-net" aria-hidden="true"></div>
+        <p class="mr-meta"></p>
+        <div class="mr-preds"></div>
+        <div class="mr-foot"></div>
       </section>
 
       <section class="card tabs-card">

@@ -568,6 +568,8 @@ button.primary, .actions > button.primary { background: var(--red); color: var(-
   .app-page .net { height: clamp(150px, 22vh, 230px); flex: none; }
   .app-page .trace { flex: 1; min-height: 0; overflow: auto; }
   .app-page .tabs-card { flex: 1; min-height: 140px; }
+  .app-page .side:has(.mr) .mind { max-height: 36%; }
+  .app-page .side:has(.mr) .net { height: clamp(120px, 16vh, 200px); }
   .app-page .tabpanel { overflow: auto; }
   .app-page .movelist { max-height: none; }
   .app-page .graph { height: 70px; }
@@ -578,6 +580,7 @@ button.primary, .actions > button.primary { background: var(--red); color: var(-
 }
 /* On short screens, the source detail shrinks first. */
 @media (min-width: 981px) and (max-height: 760px) {
+  .app-page .mr-meta, .app-page .mr-pred:nth-child(n+4) { display: none; }
   .app-page .trace .sources { display: none; }
   .app-page .net { height: 140px; }
 }
@@ -731,3 +734,63 @@ body.noscroll { overflow: hidden; }
 .c-brilliant { color: var(--c-brilliant); font-weight: 700; } .c-great { color: var(--c-great); font-weight: 700; } .c-blunder { color: var(--c-blunder); font-weight: 700; } .c-mistake { color: var(--c-mistake); } .c-miss { color: var(--c-miss); } .c-book { color: var(--c-book); }
 .live-tags { font: 12px var(--f-type); margin: -6px 0 10px; }
 @media (prefers-reduced-motion: reduce) { .lpc { transition: none; } .lbadge { animation: none; transform: translate(-75%, -25%); } }
+
+/* ---------- Reading your mind (Maia neural net) ---------- */
+.mr { flex: none; padding-bottom: 8px; }
+.mr.off .mr-net, .mr.off .mr-meta { opacity: 0.35; }
+.mr-rating { display: flex; align-items: flex-end; gap: 8px; }
+.mr-elo { display: flex; flex-direction: column; align-items: flex-end; line-height: 1; }
+.mr-elo small { white-space: nowrap; font: 600 10px var(--f-type); color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.mr-elo b { font: 800 22px/1 var(--f-display); color: var(--red); font-variant-numeric: tabular-nums; }
+.mr-elo.muted { font: 11px var(--f-type); }
+.mr-bands { display: flex; gap: 3px; height: 30px; align-items: flex-end; }
+.mr-bands span { position: relative; width: 20px; height: 100%; display: flex; align-items: flex-end; border: 1px solid var(--ink); background: var(--paper-hi); }
+.mr-bands i { display: block; width: 100%; background: var(--ink); transition: height 0.6s cubic-bezier(.2,.8,.2,1); }
+.mr-bands em { position: absolute; bottom: -12px; left: 50%; transform: translateX(-50%); font: 7.5px var(--f-type); font-style: normal; color: var(--muted); }
+.mr-rating:has(.mr-bands) { padding-bottom: 10px; }
+
+.mr-net { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; padding: 10px 10px 0; position: relative; }
+.mr-net::before { /* the wire the signal travels along */
+  content: ""; position: absolute; left: 14px; right: 14px; top: calc(10px + (100% - 10px - 16px) / 2); height: 2px; background: var(--rule);
+}
+.mr-net.fire::after {
+  content: ""; position: absolute; top: calc(10px + (100% - 10px - 16px) / 2 - 2px); height: 6px; width: 18%; left: 0;
+  background: linear-gradient(90deg, transparent, var(--red), transparent); animation: mr-signal 0.8s linear forwards; pointer-events: none;
+}
+@keyframes mr-signal { from { left: 0; opacity: 1; } 90% { opacity: 1; } to { left: 82%; opacity: 0; } }
+.mr-layer { margin: 0; position: relative; z-index: 1; text-align: center; }
+.mr-layer canvas { width: 100%; aspect-ratio: 1; display: block; image-rendering: pixelated; border: 1.5px solid var(--ink); background: var(--paper-hi); }
+.mr-layer.out canvas { border-color: var(--red); box-shadow: 2px 2px 0 var(--red); }
+.mr-layer figcaption { font: 600 8.5px/1.2 var(--f-type); color: var(--muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mr-net.fire .mr-layer canvas { animation: mr-pulse 0.45s ease-out both; animation-delay: calc(var(--i) * 90ms); }
+@keyframes mr-pulse { 0% { transform: scale(1); } 40% { transform: scale(1.12); box-shadow: 0 0 0 3px var(--mustard); } 100% { transform: scale(1); } }
+.mr-meta { margin: 6px 12px 2px; font: 10.5px/1.35 var(--f-type); color: var(--faint); min-height: 1em; }
+.mr-meta b { color: var(--ink); }
+
+.mr-preds { padding: 2px 12px 0; display: grid; gap: 3px; }
+.mr-pred { display: grid; grid-template-columns: 62px 1fr 38px; align-items: center; gap: 8px; font: 13px var(--f-type); animation: mr-in 0.35s both; animation-delay: calc(0.75s + var(--i) * 60ms); }
+@keyframes mr-in { from { opacity: 0; transform: translateX(-6px); } }
+.mr-san { font-weight: 700; }
+.mr-lock { font: 700 9.5px/1 var(--f-display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent-ink); background: var(--ink); padding: 3px 5px 2px; }
+.mr-bar { height: 10px; border: 1px solid var(--ink); background: var(--paper-lo); position: relative; overflow: hidden; }
+.mr-bar i { position: absolute; inset: 0 auto 0 0; width: var(--w); background: var(--ink); animation: mr-grow 0.7s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(0.8s + var(--i) * 60ms); }
+@keyframes mr-grow { from { width: 0; } }
+.mr-pred > b { text-align: right; font-variant-numeric: tabular-nums; }
+.mr-pred.hit .mr-bar i { background: var(--green); }
+.mr-pred.hit .mr-san, .mr-pred.hit > b { color: var(--green); }
+.mr-pred.played .mr-bar i { background: var(--mustard); }
+.mr-verdict { margin-top: 4px; font: 12px/1.4 var(--f-type); color: var(--muted); }
+.mr-verdict b { color: var(--red); }
+.mr-verdict.hit b { color: var(--green); }
+
+.mr-foot { padding: 0 12px; }
+.mr-traps { display: grid; gap: 2px; margin-top: 8px; font: 11px var(--f-type); }
+.mr-trap { display: grid; grid-template-columns: 62px 1fr 28px; gap: 8px; align-items: center; }
+.mr-trap i { height: 6px; background: linear-gradient(90deg, var(--red) var(--w), var(--paper-lo) var(--w)); border: 1px solid var(--ink); }
+.mr-trap em { font-style: normal; text-align: right; }
+.mr-alert { margin-top: 8px; padding: 6px 8px; border: 1.5px solid var(--ink); background: var(--paper-lo); font: 12px/1.4 var(--f-type); animation: mr-in 0.35s both; }
+.mr-alert b { color: var(--red); text-transform: uppercase; letter-spacing: 0.04em; }
+.mr-alert.fell { background: var(--red); color: var(--accent-ink); }
+.mr-alert.fell b { color: var(--accent-ink); }
+.mr-alert.dodged b { color: var(--green); }
+.banner.trap b { color: var(--red); }

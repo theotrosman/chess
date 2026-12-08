@@ -11,6 +11,8 @@ import { fileOf, rankOf } from './features.js';
 import { getAbsorbed, CHALLENGERS, engineUrl, loadGlobal } from './oracles.js';
 import { ICONS, hydrateIcons } from './icons.js';
 import { rivalName as gruffName, reasonEn } from './i18n.js';
+import { MindReader } from './mind-reader.js';
+import { MindView } from './mind-view.js';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const MATE = 90000;
@@ -59,7 +61,16 @@ function useFullEngine() {
 const anEngine = new Engine('vendor/stockfish.js');
 const imagEngine = new Engine('vendor/stockfish.js', { hash: 16 }); // Pressure: imagines games in parallel
 const net = new NetView($('net'));
-const ensemble = new Ensemble(botEngine, { openings, explorer, imagination: imagEngine, stats: learned.arena?.stats }, onBotEvent);
+// Mind reader: Maia neural nets predict your moves (only against you; the Arena plays engines).
+const mindView = new MindView($('mr'), { flipped: () => flipped });
+let mind = null;
+try {
+  if ('DecompressionStream' in self) mind = new MindReader((ev) => { if (ev.type === 'observed') mindView.observed(ev); });
+} catch { mind = null; }
+if (mind) mind.ready.then(() => mindView.ready(), () => { mindView.fail(); ensemble.mind = null; });
+else mindView.fail();
+const ensemble = new Ensemble(botEngine, { openings, explorer, imagination: imagEngine, stats: learned.arena?.stats, mind }, onBotEvent);
+mindView.setSealed(!store.get('cabra-analysis', false));
 const analyst = new Analyst(anEngine, openings, onAnalystEvent);
 
 let startFen = START;
@@ -424,6 +435,8 @@ function askPromotion() {
 
 async function commitHuman(mv) {
   const m = game.move(mv);
+  const caught = mindView.resolveTrap(m.lan);
+  if (caught?.fell) setTimeout(() => banner('<b>Gotcha</b><span>You fell for the trap</span>', 'check trap', 1800), 350);
   selected = null;
   arrows = { plan: null, threat: null, predict: null };
   view = game.history().length;
@@ -570,7 +583,9 @@ async function newGame(fen = START, color = human) {
   setStatus(game.turn() === human ? `You play ${colorName(human)}. Your move.` : `You play ${colorName(human)}. ${BOT_NAME} moves first.`);
   $('phase').textContent = game.turn() === human ? 'Your move' : 'Thinking…';
   updateButtons();
+  mindView.reset();
   if (game.turn() === bot) botTurn();
+  else ensemble.mindRead(game);
 }
 
 async function undo() {
@@ -775,6 +790,7 @@ const readingRows = new Map();
 function onBotEvent(ev) {
   switch (ev.type) {
     case 'phase':
+      if (ev.text.startsWith('Mind reader')) mindView.scanning(ev.text.match(/\d+/)?.[0] || 'a few');
       $('phase').textContent = `${AGENT_NAME[ev.agent]}: ${ev.text}`;
       net.setActive(ev.agent);
       break;
@@ -801,6 +817,14 @@ function onBotEvent(ev) {
       break;
     case 'decision':
       paintCandidates(ev.decision);
+      mindView.decided(ev.decision.trap);
+      if (ev.decision.trap) log('brill', analysis ? `Trap set: ${ev.decision.trap.san} would lose ${(ev.decision.trap.gain / 100).toFixed(1)}.` : 'Trap set.');
+      break;
+    case 'mind':
+      mindView.read(ev);
+      break;
+    case 'traps':
+      mindView.showTraps(ev.scan);
       break;
     case 'log':
       log(ev.kind, ev.text);
@@ -1001,6 +1025,7 @@ function setAnalysis(on, announceIt = false) {
   paintGraph();
   if (ensemble.reader.last) paintIntent(ensemble.reader.last);
   if (analysis && ensemble.prediction && !busy) paintPrediction(ensemble.prediction);
+  mindView.setSealed(!analysis);
   if (announceIt) toast(analysis ? 'Analysis mode: best move, arrows and every move evaluated' : 'Game mode: no help (brilliant moves are still shown)');
 }
 $('analysis').addEventListener('click', () => setAnalysis(!analysis, true));
