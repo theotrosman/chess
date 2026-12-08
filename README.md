@@ -12,7 +12,7 @@ It is named after the goat in *Three Billy Goats Gruff*, the one that knocks the
 
 ![A game in analysis mode: arrows, move classification and the panel explaining why it chose each move](docs/img/jugar-hd.png)
 
-> It runs entirely in the browser (Stockfish compiled to WebAssembly); training runs on GitHub Actions.
+> It runs entirely in the browser (Stockfish compiled to WebAssembly): it starts on a light engine and, on desktop, downloads full-strength Stockfish 19 (~100 MB, once) in the background and switches to it. Training runs on GitHub Actions.
 
 ---
 

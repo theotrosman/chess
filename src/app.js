@@ -38,7 +38,24 @@ const explorer = new Explorer();
 // With cross-origin isolation (coi-serviceworker), Stockfish can use several cores.
 const CORES = Math.max(2, Math.min(8, (navigator.hardwareConcurrency || 4) - 2));
 const multiCore = self.crossOriginIsolated && engineUrl() === 'vendor/stockfish.js';
-const botEngine = multiCore ? new Engine('vendor/stockfish-mt.js', { threads: CORES, hash: 128 }) : new Engine(engineUrl());
+let botEngine = multiCore ? new Engine('vendor/stockfish-mt.js', { threads: CORES, hash: 128 }) : new Engine(engineUrl());
+// Full-strength Stockfish 19 (big NNUE net, ~100 MB): it downloads in the background on desktop
+// browsers that allow several cores, and takes over from the light engine at the bot's next move.
+const canGoFull = self.crossOriginIsolated && !navigator.connection?.saveData && (navigator.deviceMemory ?? 8) >= 4 && !/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
+let fullEngine = null;
+function loadFullEngine() {
+  if (!canGoFull || fullEngine) return;
+  log('info', 'Downloading full-strength Stockfish 19 in the background (100 MB, only once).');
+  const eng = new Engine('vendor/stockfish19-full.js', { threads: CORES, hash: 256 });
+  eng.ready.then(() => { fullEngine = eng; log('info', `Full-strength Stockfish 19 ready on ${CORES} cores: it plays from the next move.`); }).catch(() => {});
+}
+function useFullEngine() {
+  if (!fullEngine || ensemble.engine === fullEngine) return;
+  const old = botEngine;
+  botEngine = fullEngine;
+  ensemble.engine = fullEngine;
+  old.worker.terminate?.();
+}
 const anEngine = new Engine('vendor/stockfish.js');
 const imagEngine = new Engine('vendor/stockfish.js', { hash: 16 }); // Pressure: imagines games in parallel
 const net = new NetView($('net'));
@@ -427,6 +444,7 @@ async function botTurn() {
     ponderTask = null;
   }
   if (myGen !== gen) return;
+  useFullEngine();
   showThinking('Thinking…');
   const d = await ensemble.think(game);
   if (myGen !== gen) return;
@@ -538,7 +556,7 @@ async function newGame(fen = START, color = human) {
   ensemble.reset();
   await botEngine.newGame();
   $('log').innerHTML = '';
-  log('info', multiCore ? `Engine: Stockfish 17.1 on ${CORES} cores.` : 'Engine: Stockfish 17.1 on one core (this browser does not allow more).');
+  log('info', ensemble.engine === fullEngine ? `Engine: full-strength Stockfish 19 on ${CORES} cores.` : multiCore ? `Engine: Stockfish 17.1 lite on ${CORES} cores.` : 'Engine: Stockfish 17.1 lite on one core (this browser does not allow more).');
   $('cands').tBodies[0].innerHTML = '';
   $('reading').innerHTML = '<span class="muted">—</span>';
   $('intent').innerHTML = '<span class="muted">You have not moved yet.</span>';
@@ -919,7 +937,7 @@ function announce(m, cls) {
   const L = CLASSES[cls.cls].label;
   if (cls.cls === 'great') toast(`${m.san}! Great move`);
   const better = ['inaccuracy', 'mistake', 'blunder'].includes(cls.cls) && cls.bestSan ? ` Best was <b>${cls.bestSan}</b>.` : '';
-  if (cls.cls !== 'brilliant') log(['best', 'great', 'excellent'].includes(cls.cls) ? 'ok' : 'info', `Tu ${m.san}: ${L}.${better.replace(/<\/?b>/g, '')}`);
+  if (cls.cls !== 'brilliant') log(['best', 'great', 'excellent'].includes(cls.cls) ? 'ok' : 'info', `Your ${m.san}: ${L}.${better.replace(/<\/?b>/g, '')}`);
   if (live() && busy) setStatus(`Your <b>${m.san}</b>: <span style="color:var(--c-${cls.cls})">${L}</span>.${better}`);
 }
 
@@ -1109,5 +1127,5 @@ async function loadReview(g) {
   $('phase').textContent = 'Review mode';
 }
 
-Promise.all([botEngine.ready, anEngine.ready]).then(() => (reviewGame ? loadReview(reviewGame) : newGame(initial, initialColor))).catch((e) => setStatus(`Could not load the engine: ${e}`));
+Promise.all([botEngine.ready, anEngine.ready]).then(() => (reviewGame ? loadReview(reviewGame) : newGame(initial, initialColor))).then(() => setTimeout(loadFullEngine, 1500)).catch((e) => setStatus(`Could not load the engine: ${e}`));
 openings.ready.then(() => renderOpening());

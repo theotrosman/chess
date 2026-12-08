@@ -221,7 +221,7 @@ export class Ensemble {
       for (const o of oracles) {
         if (!cands.find((c) => c.move === o.move)) cands.push({ move: o.move, calc: null, eval: -Infinity, pv: [o.move], depth: 0, fromOracle: true, verified: false });
         const label = CHALLENGERS.find((c) => c.id === o.source)?.name;
-        this.emit({ type: 'log', kind: 'info', text: `${label} propone ${pvToSan(fen, [o.move], 1)[0]}${o.exact ? ' (perfecto)' : o.depth ? ` (prof. ${o.depth})` : ''}.` });
+        this.emit({ type: 'log', kind: 'info', text: `${label} suggests ${pvToSan(fen, [o.move], 1)[0]}${o.exact ? ' (perfect)' : o.depth ? ` (depth ${o.depth})` : ''}.` });
       }
     }
 
@@ -354,7 +354,7 @@ export class Ensemble {
     const phase = snapshot(now, BOT).fase;
     if (phase > 0.35 && phase < 0.9) c += 0.15;
     if (Math.abs(s1) > 500) { c *= 0.5; reasons.push('the game is decided'); }
-    let ms = Math.round(900 + 8100 * clamp(c, 0, 1));
+    let ms = Math.round(1500 + 10500 * clamp(c, 0, 1));
     const theory = (masters?.moves?.[0]?.games ?? 0) >= 200 || (book.length && ply < 16);
     if (theory && gap < 60) {
       ms = Math.min(ms, 1500);
