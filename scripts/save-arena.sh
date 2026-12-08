@@ -11,6 +11,8 @@ for i in 1 2 3 4 5; do
   node scripts/web-games.mjs web-games.json
   node scripts/arena-merge.mjs "$RESULTS" web-games.json errors-new.json
   node scripts/charts.mjs
+  # New games in the Live feed: classify their moves (book, brilliant…) with the site's analyst.
+  node scripts/classify-showcase.mjs engines/sf19 --limit 8 || true
   git add data/arena.json data/showcase.json data/params.json data/errors.json data/tuning.json data/repertoire.json docs/img CHANGELOG.md README.md
   if git diff --cached --quiet; then echo "Nothing new to save."; exit 0; fi
   MSG=$(node -e "const a=JSON.parse(require('fs').readFileSync('data/arena.json'));console.log('Gruff v'+a.version.toFixed(2)+' · '+a.totalGames+' games · Elo '+(a.elo?a.elo.value+' ± '+a.elo.ci:'—'))")
