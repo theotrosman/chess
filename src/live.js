@@ -226,9 +226,11 @@ function renderFocus() {
     const tag = tagOf(g, i);
     return tag ? `<span class="c-${tag.cls}" title="${tag.label}">${s.san[i]}${tag.cls === 'book' ? '' : tag.sym}</span>` : s.san[i];
   };
+  // One row per move: number | white | black (the replayed move is marked).
+  const cell = (i) => (i < s.ply ? `<span class="lm${i === s.ply - 1 ? ' cur' : ''}">${mv(i)}</span>` : '<span class="lm"></span>');
   let h = '';
-  for (let i = 0; i < s.ply; i += 2) h += `<li><span>${i / 2 + 1}.</span>${mv(i)}${i + 1 < s.ply ? ` ${mv(i + 1)}` : ''}</li>`;
-  if (s.doneAt) h += `<li class="lres-row">${status(s)}</li>`;
+  for (let i = 0; i < s.ply; i += 2) h += `<div class="lmrow"><span class="lmn">${i / 2 + 1}.</span>${cell(i)}${cell(i + 1)}</div>`;
+  if (s.doneAt) h += `<div class="lres-row">${status(s)}</div>`;
   const ol = $('f-moves');
   const atBottom = ol.scrollTop + ol.clientHeight >= ol.scrollHeight - 30;
   ol.innerHTML = h;

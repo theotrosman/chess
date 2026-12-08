@@ -6,7 +6,7 @@
   <title>Live · Gruff</title>
   <meta name="description" content="A nonstop feed of the best games Gruff has played against the strongest chess engines in the world.">
   <link rel="icon" href="assets/cabra.png">
-  <link rel="stylesheet" href="style.css?v=71">
+  <link rel="stylesheet" href="style.css?v=72">
 </head>
 <body class="app-page live-page">
   <header class="topbar">
@@ -49,12 +49,12 @@
           <p class="live-tags" id="f-tags"></p>
           <div class="live-evalrow"><span>Gruff's evaluation</span><b id="f-eval"></b></div>
           <div class="live-evalbar"><div id="f-evalfill"></div></div>
-          <ol class="live-moves" id="f-moves"></ol>
+          <div class="live-moves" id="f-moves" role="list" aria-label="Moves"></div>
           <p class="live-note">A real game from Gruff's Arena, replayed move by move.</p>
         </div>
       </div>
     </div>
   </div>
-  <script type="module" src="src/live.js?v=71"></script>
+  <script type="module" src="src/live.js?v=72"></script>
 </body>
 </html>

@@ -6,6 +6,10 @@ It is named after the goat in *Three Billy Goats Gruff*, the one that knocks the
 
 ### ▶ Play it at **https://theotrosman.github.io/chess/**
 
+[![Gruff demo: it plays Stockfish 19 and mates it](docs/img/demo.gif)](https://theotrosman.github.io/chess/docs/demo/gruff-demo.mp4)
+
+**▶ [Watch the full demo](https://theotrosman.github.io/chess/docs/demo/gruff-demo.mp4)** (56 seconds, with sound).
+
 **Current version: v0.76** · [changelog](CHANGELOG.md): code improvements plus everything Gruff learns on its own in the Arena (that part writes itself every hour).
 
 ![Gruff in numbers](docs/img/summary.svg)
