@@ -10,7 +10,7 @@ It is named after the goat in *Three Billy Goats Gruff*, the one that knocks the
 
 **▶ [Watch the full demo](https://theotrosman.github.io/chess/docs/demo/gruff-demo.mp4)** (56 seconds, with sound).
 
-**Current version: v0.84** · [changelog](CHANGELOG.md): code improvements plus everything Gruff learns on its own in the Arena (that part writes itself every hour).
+**Current version: v0.85** · [changelog](CHANGELOG.md): code improvements plus everything Gruff learns on its own in the Arena (that part writes itself every hour).
 
 <img src="docs/img/summary.svg" width="100%" alt="Gruff in numbers">
 
