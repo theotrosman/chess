@@ -6,7 +6,7 @@
   <title>Gruff · the chess GOAT that eats engines</title>
   <meta name="description" content="Play Gruff, an ensemble of intelligences on top of Stockfish that absorbs every engine that beats it, and watch it think live.">
   <link rel="icon" href="assets/cabra.png">
-  <link rel="stylesheet" href="style.css?v=75">
+  <link rel="stylesheet" href="style.css?v=76">
   <!-- Enables multiple cores for Stockfish (GitHub Pages does not allow setting the headers). -->
   <script src="coi-serviceworker.js"></script>
 </head>
@@ -60,6 +60,31 @@
       </div>
     </section>
 
+      <div class="actions rail">
+        <details class="menu" id="newmenu">
+          <summary class="icon-btn primary" data-icon="plus" title="New game" aria-label="New game"></summary>
+          <div class="menu-list color-pick">
+            <span class="menu-title">Play as</span>
+            <button type="button" data-color="w"><img src="vendor/pieces/wK.svg" alt="">White</button>
+            <button type="button" data-color="b"><img src="vendor/pieces/bK.svg" alt="">Black</button>
+            <button type="button" data-color="r"><span class="dice">?</span>Random</button>
+          </div>
+        </details>
+        <button type="button" class="icon-btn" id="undo" data-icon="undo" title="Undo move" aria-label="Undo move"></button>
+        <button type="button" class="icon-btn" id="flip" data-icon="flip" title="Flip board" aria-label="Flip board"></button>
+        <button type="button" class="icon-btn toggle" id="analysis" data-icon="eye" aria-pressed="false" title="Analysis mode: best move, arrows and every move evaluated" aria-label="Analysis mode"></button>
+        <details class="menu" id="dl">
+          <summary class="icon-btn" data-icon="download" title="Download game" aria-label="Download game"></summary>
+          <div class="menu-list">
+            <button type="button" data-dl="pgn-evals">PGN with evaluations</button>
+            <button type="button" data-dl="pgn">Plain PGN</button>
+            <button type="button" data-dl="copy-pgn">Copy PGN</button>
+            <button type="button" data-dl="copy-fen">Copy FEN</button>
+            <button type="button" data-dl="lichess">Open in Lichess</button>
+          </div>
+        </details>
+        <span class="record" id="record"></span>
+      </div>
     <aside class="side">
       <section class="card mind">
         <header class="mind-head">
@@ -145,31 +170,6 @@
         </div>
       </section>
 
-      <div class="actions">
-        <details class="menu" id="newmenu">
-          <summary class="icon-btn primary" data-icon="plus" title="New game" aria-label="New game"></summary>
-          <div class="menu-list color-pick">
-            <span class="menu-title">Play as</span>
-            <button type="button" data-color="w"><img src="vendor/pieces/wK.svg" alt="">White</button>
-            <button type="button" data-color="b"><img src="vendor/pieces/bK.svg" alt="">Black</button>
-            <button type="button" data-color="r"><span class="dice">?</span>Random</button>
-          </div>
-        </details>
-        <button type="button" class="icon-btn" id="undo" data-icon="undo" title="Undo move" aria-label="Undo move"></button>
-        <button type="button" class="icon-btn" id="flip" data-icon="flip" title="Flip board" aria-label="Flip board"></button>
-        <button type="button" class="icon-btn toggle" id="analysis" data-icon="eye" aria-pressed="false" title="Analysis mode: best move, arrows and every move evaluated" aria-label="Analysis mode"></button>
-        <details class="menu" id="dl">
-          <summary class="icon-btn" data-icon="download" title="Download game" aria-label="Download game"></summary>
-          <div class="menu-list">
-            <button type="button" data-dl="pgn-evals">PGN with evaluations</button>
-            <button type="button" data-dl="pgn">Plain PGN</button>
-            <button type="button" data-dl="copy-pgn">Copy PGN</button>
-            <button type="button" data-dl="copy-fen">Copy FEN</button>
-            <button type="button" data-dl="lichess">Open in Lichess</button>
-          </div>
-        </details>
-        <span class="record" id="record"></span>
-      </div>
     </aside>
   </main>
 
