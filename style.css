@@ -573,6 +573,9 @@ button.primary, .actions > button.primary { background: var(--red); color: var(-
   .app-page .side:has(.mr) .mind { max-height: 34%; }
   .app-page .side:has(.mr) .net { height: clamp(110px, 15vh, 190px); }
   .app-page .side:has(.mr) .tabs-card { min-height: 200px; }
+  /* One column: Gruff's head shows only its network (the reason for each move is in the moves card). */
+  .app-page .side:has(.mr) .trace { display: none; }
+  .app-page .side:has(.mr) .mind { max-height: none; }
   .app-page .tabpanel { overflow: auto; }
   .app-page .movelist { max-height: none; }
   .app-page .graph { height: 70px; }
@@ -812,4 +815,47 @@ body.noscroll { overflow: hidden; }
 }
 @media (max-width: 980px) {
   .rail { justify-content: center; }
+}
+
+/* Wide screens (laptop and up, landscape): the side becomes two columns so nothing is crammed.
+   Left: Gruff's head at full height. Right: the mind reader on top, the moves below.
+   The board keeps its size (set by the height) and the panels take all the remaining width. */
+@media (min-width: 1360px) and (min-height: 560px) and (min-aspect-ratio: 3/2) {
+  .app-page .layout:has(> .rail) { max-width: none; grid-template-columns: max-content auto minmax(0, 1fr); gap: 16px; }
+  /* The board gives up a little size, if needed, so each panel column keeps ~310px. */
+  .app-page .layout:has(> .rail) .board-col { width: min(calc(100vh - 194px), calc(100vw - 790px), 820px); }
+  .app-page .side:has(.mr) {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr);
+    gap: 14px; overflow: hidden; max-width: 980px;
+  }
+  .app-page .side:has(.mr) .mind { grid-column: 1; grid-row: 1 / span 2; max-height: none; min-height: 0; }
+  .app-page .side:has(.mr) .net { height: clamp(180px, 34vh, 340px); }
+  .app-page .side:has(.mr) .trace { display: block; }
+  .app-page .side:has(.mr) .mr { grid-column: 2; grid-row: 1; }
+  .app-page .side:has(.mr) .tabs-card { grid-column: 2; grid-row: 2; min-height: 0; }
+  .app-page .side:has(.mr) .mr-pred:nth-child(n+4) { display: grid; }
+}
+
+/* One-panel mode (desktop, single side column): Gruff's head and the mind reader take turns. */
+.swap { display: none; }
+@media (min-width: 981px) and (min-height: 560px) {
+  .app-page .side:has(.mr) .swap {
+    display: inline-block; flex: none; align-self: center; cursor: pointer; white-space: nowrap;
+    font: 700 10.5px/1 var(--f-display); letter-spacing: 0.08em; text-transform: uppercase;
+    background: var(--paper-hi); color: var(--ink); border: 1.5px solid var(--ink); box-shadow: 2px 2px 0 var(--ink); padding: 6px 8px 5px;
+  }
+  .app-page .side:has(.mr) .swap:hover { background: var(--mustard); }
+  .app-page .side:has(.mr)[data-focus="bot"] .mr, .app-page .side:has(.mr):not([data-focus="bot"]) .mind { display: none; }
+  .app-page .side:has(.mr) .trace { display: block; }
+  .app-page .side:has(.mr) .mind { max-height: 52%; }
+  .app-page .side:has(.mr) .net { height: clamp(140px, 20vh, 220px); }
+  .app-page .side:has(.mr) .mr-pred:nth-child(n+4) { display: grid; }
+  .app-page .side:has(.mr) .mr-meta { display: block; }
+}
+@media (min-width: 1360px) and (min-height: 560px) and (min-aspect-ratio: 3/2) {
+  .app-page .side:has(.mr) .swap { display: none; }
+  .app-page .side:has(.mr)[data-focus="bot"] .mr, .app-page .side:has(.mr):not([data-focus="bot"]) .mind { display: flex; }
+  .app-page .side:has(.mr)[data-focus="bot"] .mr { display: block; }
+  .app-page .side:has(.mr) .mind { max-height: none; }
+  .app-page .side:has(.mr) .net { height: clamp(180px, 34vh, 340px); }
 }

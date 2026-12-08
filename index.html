@@ -6,7 +6,7 @@
   <title>Gruff · the chess GOAT that eats engines</title>
   <meta name="description" content="Play Gruff, an ensemble of intelligences on top of Stockfish that absorbs every engine that beats it, and watch it think live.">
   <link rel="icon" href="assets/cabra.png">
-  <link rel="stylesheet" href="style.css?v=76">
+  <link rel="stylesheet" href="style.css?v=78">
   <!-- Enables multiple cores for Stockfish (GitHub Pages does not allow setting the headers). -->
   <script src="coi-serviceworker.js"></script>
 </head>
@@ -93,6 +93,7 @@
             <p class="phase" id="phase">Loading the engine…</p>
           </div>
           <div class="nps" id="nps"></div>
+          <button type="button" class="swap" data-to="human" title="Show what Gruff reads in your mind">Your mind ›</button>
         </header>
         <canvas id="net" class="net"></canvas>
         <div class="trace" id="trace"><span class="muted">When Gruff moves you will see here why it chose each move: what every intelligence thought and which sources it checked.</span></div>
@@ -105,6 +106,7 @@
             <p class="phase mr-phase">Loading a neural net trained on real human games…</p>
           </div>
           <div class="mr-rating"></div>
+          <button type="button" class="swap" data-to="bot" title="Show how Gruff decides its move">Gruff ›</button>
         </header>
         <div class="mr-body">
           <div class="mr-left">
@@ -187,6 +189,6 @@
   </dialog>
 
   <div class="toast" id="toast" hidden></div>
-  <script type="module" src="src/app.js?v=76"></script>
+  <script type="module" src="src/app.js?v=78"></script>
 </body>
 </html>

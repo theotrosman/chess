@@ -181,7 +181,8 @@ export class NetView {
       // What this intelligence thought of the chosen move.
       const chosen = this.outputs.find((o) => o.chosen);
       const v = chosen?.scores?.[a.id];
-      if (v != null && Math.abs(v) >= 0.01) {
+      // On narrow canvases the scores would run into the move names (they are in the bars below anyway).
+      if (v != null && Math.abs(v) >= 0.01 && this.w >= 400) {
         const w = ctx.measureText(a.name).width;
         ctx.fillStyle = v >= 0 ? pos : neg;
         ctx.font = font(10.5, '600 ');

@@ -4,7 +4,7 @@ import { Ensemble, AGENTS, fmtInt, setParams } from './ensemble.js?v=75';
 import { Analyst, CLASSES, winProb } from './analyst.js';
 import { Openings } from './openings.js';
 import { Explorer } from './explorer.js';
-import { NetView } from './network.js?v=76';
+import { NetView } from './network.js?v=77';
 import { planFor, detectPatterns } from './knowledge.js';
 import { buildPgn, download, lichessUrl } from './export.js';
 import { fileOf, rankOf } from './features.js';
@@ -71,6 +71,12 @@ if (mind) mind.ready.then(() => mindView.ready(), () => { mindView.fail(); ensem
 else mindView.fail();
 const ensemble = new Ensemble(botEngine, { openings, explorer, imagination: imagEngine, stats: learned.arena?.stats, mind }, onBotEvent);
 mindView.setSealed(!store.get('cabra-analysis', false));
+// When the side column has room for only one of the two big panels, it shows Gruff's head while
+// Gruff thinks and the mind reader on your turn. The small "›" buttons switch by hand.
+const sidePanel = document.querySelector('.side');
+const focusPanel = (who) => { sidePanel.dataset.focus = who; };
+focusPanel('human');
+for (const b of document.querySelectorAll('.swap')) b.addEventListener('click', () => focusPanel(b.dataset.to));
 const analyst = new Analyst(anEngine, openings, onAnalystEvent);
 
 let startFen = START;
@@ -458,6 +464,7 @@ async function botTurn() {
   }
   if (myGen !== gen) return;
   useFullEngine();
+  focusPanel('bot');
   showThinking('Thinking…');
   const d = await ensemble.think(game);
   if (myGen !== gen) return;
@@ -822,6 +829,7 @@ function onBotEvent(ev) {
       break;
     case 'mind':
       mindView.read(ev);
+      if (!busy) focusPanel('human');
       break;
     case 'traps':
       mindView.showTraps(ev.scan);
