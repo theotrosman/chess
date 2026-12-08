@@ -32,7 +32,6 @@ let focusBoard = null;
 const tally = { cabra: 0, draw: 0, rival: 0 };
 
 const nameOf = (id) => (RIVALS[id] ? rivalName(RIVALS[id].name, id) : rivalName(id, id));
-const slotCount = () => (innerWidth < 700 ? 6 : innerWidth < 1100 ? 12 : 18);
 const colorName = (c) => (c === 'w' ? 'white' : 'black');
 
 // A board whose pieces slide from square to square.
@@ -247,24 +246,55 @@ const CARD = `<div class="lc-top"><span class="lc-name rival"></span><span class
   <div class="lc-status"></div>
   <div class="lc-open"></div>`;
 
-function build() {
-  const want = slotCount();
-  while (slots.length < want) {
-    const el = document.createElement('button');
-    el.type = 'button';
-    el.className = 'live-card';
-    el.innerHTML = CARD;
-    $('grid').appendChild(el);
-    const s = { el, board: new Board(el.querySelector('.live-board')) };
-    slots.push(s);
-    const g = nextGame();
-    load(s, g, Math.max(Math.min(14, g.m.split(' ').length - 6), Math.floor(Math.random() * 0.85 * g.m.split(' ').length)));
-    el.addEventListener('click', () => {
-      focus = s;
-      focusBoard.set(s.chess, s.g.c === 'b', s.ply ? tagOf(s.g, s.ply - 1) : null);
-      renderFocus();
-      $('f-moves').scrollTop = 1e9;
-    });
+function addSlot() {
+  const el = document.createElement('button');
+  el.type = 'button';
+  el.className = 'live-card';
+  el.innerHTML = CARD;
+  $('grid').appendChild(el);
+  const s = { el, board: new Board(el.querySelector('.live-board')) };
+  slots.push(s);
+  const g = nextGame();
+  load(s, g, Math.max(Math.min(14, g.m.split(' ').length - 6), Math.floor(Math.random() * 0.85 * g.m.split(' ').length)));
+  el.addEventListener('click', () => {
+    focus = s;
+    focusBoard.set(s.chess, s.g.c === 'b', s.ply ? tagOf(s.g, s.ply - 1) : null);
+    renderFocus();
+    $('f-moves').scrollTop = 1e9;
+  });
+}
+
+// Fills the screen exactly: as many columns as fit at a comfortable board size, and as many
+// rows as fit in the height left, so no board is cut off at the bottom.
+const GAP = 14;
+function layout() {
+  const grid = $('grid');
+  if (!slots.length) addSlot();
+  const W = grid.clientWidth;
+  const mobile = innerWidth < 700;
+  // Everything in a card that is not the board (names, bar, status, opening).
+  const card = slots[0].el;
+  const extra = card.offsetHeight - card.querySelector('.live-board').offsetWidth;
+  const H = innerHeight - grid.getBoundingClientRect().top - 16;
+  // Of the column counts that keep boards readable, the one that leaves the least empty space below.
+  let cols = 2, rows = 3, waste = Infinity;
+  if (!mobile) {
+    for (let c = 2; c <= 14; c++) {
+      const w = (W - (c - 1) * GAP) / c;
+      if (w < 150) break;
+      const r = Math.max(1, Math.floor((H + GAP) / (w + extra + GAP)));
+      const left = H - (r * (w + extra + GAP) - GAP);
+      const score = Math.max(0, left) + (w > 250 ? (w - 250) * 2 : 0); // very big boards waste the wall
+      if (score < waste - 1) { waste = score; cols = c; rows = r; }
+    }
+  }
+  grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+  const want = Math.min(48, cols * rows);
+  while (slots.length < want) addSlot();
+  while (slots.length > want) {
+    const s = slots.pop();
+    if (focus === s) { focus = null; renderFocus(); }
+    s.el.remove();
   }
 }
 
@@ -302,7 +332,8 @@ if (!pool.length) {
   $('empty').innerHTML = '<h2>No games yet</h2><p><a href="arena.html">See the Arena →</a></p>';
 } else {
   $('live-status').textContent = `Live feed · the best ${pool.length} games Gruff has played, replayed nonstop`;
-  build();
+  layout();
   setInterval(tick, TICK);
-  addEventListener('resize', build);
+  let rt = 0;
+  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(layout, 150); });
 }
