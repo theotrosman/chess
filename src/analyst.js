@@ -1,7 +1,7 @@
 // The analyst: a second Stockfish, independent from the bot, that evaluates every position of the game.
 // It feeds the advantage bar, the graph, the move classification and the accuracy.
 import { Chess } from '../vendor/chess.js';
-import { pieceSacrifice } from './features.js';
+import { pieceSacrifice, stalemateSacrifice } from './features.js';
 
 const MATE = 90000;
 
@@ -182,7 +182,10 @@ export class Analyst {
       const purpose = sac && (mating || sac.payoff === 'mate' || sac.payoff === 'material'
         || (!sac.forced && isBest && secondWp != null && wpBefore - secondWp >= 0.05));
       const forcedOk = sac && (!sac.forced || mating || sac.payoff === 'mate' || sac.payoff === 'material');
-      if (sac && purpose && forcedOk && loss <= 0.02 && wpAfter >= 0.5 && !alreadyWon) cls = 'brilliant';
+      // Also brilliant: giving up a piece to stalemate your own king when every other move loses.
+      const stalemateSave = loss <= 0.02 && Math.abs(after.cp ?? 999) <= 60 && (secondWp == null || secondWp <= 0.3)
+        && stalemateSacrifice(m.before, [m.lan, ...(after.pv || [])], mover);
+      if (stalemateSave || (sac && purpose && forcedOk && loss <= 0.02 && wpAfter >= 0.5 && !alreadyWon)) cls = 'brilliant';
       else if (loss <= 0.02 && (onlyMove || turnsGame) && wpAfter >= 0.4) cls = 'great';
       else if (isBest || loss <= 0.005) cls = 'best';
       else if (gift && loss >= 0.1) cls = 'miss';

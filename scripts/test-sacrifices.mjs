@@ -1,5 +1,5 @@
 // Tests for the sacrifice detector (run: node scripts/test-sacrifices.mjs).
-import { pieceSacrifice } from '../src/features.js';
+import { pieceSacrifice, stalemateSacrifice } from '../src/features.js';
 
 const cases = [
   ['Philidor: Dg1+ (sacrificio de dama)', '6k1/5ppp/1q6/8/8/7n/6PP/5R1K b - - 0 1', ['b6g1', 'f1g1', 'h3f2'], 'b', true],
@@ -37,6 +37,17 @@ const fork = pieceSacrifice('7k/6pp/8/3p4/4p3/3N1N2/6PP/7K w - - 0 1', ['d3b4', 
 const forkOk = fork?.forced === true && fork.payoff === 'positional';
 console.log(`${forkOk ? 'OK ' : 'MAL'} Horquilla: dejar una pieza para no perder dos es pérdida forzada, no brillante`);
 if (forkOk) ok++;
+// Stalemate sacrifice: Rg8+ Kxg8 leaves White with no legal move (a lost game saved): brilliant.
+{
+  const fen = '7k/6R1/8/8/8/7p/5q1P/7K w - - 0 1';
+  const pv = ['g7g8', 'h8g8'];
+  const good = stalemateSacrifice(fen, pv, 'w') && !stalemateSacrifice(fen, ['g7g6'], 'w')
+    // A stalemate with no material given up is not a sacrifice.
+    && !stalemateSacrifice('7k/8/6Q1/8/8/8/8/K7 w - - 0 1', ['g6f7'], 'w');
+  console.log(`${good ? 'OK ' : 'MAL'} Ahogado: Tg8+ Rxg8 entrega la torre para ahogarse y salvar las tablas`);
+  if (good) ok++;
+  cases.push(null);
+}
 cases.push(null);
 console.log(`${ok}/${cases.length}`);
 process.exit(ok === cases.length ? 0 : 1);

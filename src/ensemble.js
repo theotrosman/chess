@@ -4,7 +4,7 @@
 // deeper external analysis, like the Lichess cloud, says otherwise).
 import { Chess } from '../vendor/chess.js';
 import {
-  snapshot, play, pvToSan, kingZone, kingSquare, pressure, fileOf, clamp, pieceSacrifice, mobility,
+  snapshot, play, pvToSan, kingZone, kingSquare, pressure, fileOf, clamp, pieceSacrifice, mobility, stalemateSacrifice,
 } from './features.js';
 import { planFor, detectPatterns, strategicFit, ANTI_ENGINE } from './knowledge.js';
 import { CHALLENGERS, getAbsorbed, consult } from './oracles.js';
@@ -532,6 +532,9 @@ export class Ensemble {
       reason = `Breaks the repetition: ${top.san} repeated the position, and when ahead I don't settle for a draw.`;
     } else if (chosen.tablebase) {
       reason = 'Endgame tablebase: perfect play in this position.';
+    } else if (Math.abs(chosen.eval ?? 999) <= 60 && (!second || second.eval < -150) && stalemateSacrifice(fen, chosen.pv || [chosen.move], BOT)) {
+      tag = '!!';
+      reason = 'Stalemate sacrifice: I give up material so I have no legal moves left, and a lost game becomes a draw.';
     } else if (chosen.sacPiece && chosen.eval > -50 && (second ? second.eval < 600 : best < 600)) {
       tag = '!!';
       reason = `${{ n: 'Knight', b: 'Bishop', r: 'Rook', q: 'Queen' }[chosen.sacPiece]} sacrifice: I give up ${chosen.sacrifice} points of material ` +

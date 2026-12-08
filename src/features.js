@@ -276,3 +276,20 @@ export function pieceSacrifice(fen, pv, me) {
     return { ...b, forced: !safeExists, payoff: mate ? 'mate' : regained >= -1 ? 'material' : 'positional' };
   }
 }
+
+// A piece given up to stalemate your own king: the line ends in stalemate and on the way
+// I lose at least a piece's worth of material (net). It saves a lost game; chess.com counts it as brilliant.
+export function stalemateSacrifice(fen, pv, me, maxPlies = 8) {
+  const c = new Chess(fen);
+  const m0 = material(c);
+  const op = other(me);
+  for (const u of pv.slice(0, maxPlies)) {
+    if (!play(c, u)) return false;
+    if (c.isStalemate()) {
+      const m = material(c);
+      return (m0[me] - m0[op]) - (m[me] - m[op]) >= 3;
+    }
+    if (c.isGameOver()) return false;
+  }
+  return false;
+}
