@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Live · Gruff</title>
-  <meta name="description" content="Watch Gruff play the strongest chess engines in the world, live, dozens of games at once.">
+  <meta name="description" content="A nonstop feed of the best games Gruff has played against the strongest chess engines in the world.">
   <link rel="icon" href="assets/cabra.png">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=70">
 </head>
 <body class="app-page live-page">
   <header class="topbar">
@@ -23,9 +23,9 @@
   <main class="live-main">
     <section class="live-hero">
       <div>
-        <p class="live-kicker"><span class="live-dot"></span><span id="live-status">Connecting…</span></p>
-        <h1>Gruff vs every engine, <em>right now</em></h1>
-        <p class="live-sub">Every hour, Gruff plays the strongest chess engines in the world on GitHub's servers, dozens of games at the same time. No adjudication: checkmate or a rulebook draw. Click any board to watch it up close.</p>
+        <p class="live-kicker"><span class="live-dot"></span><span id="live-status">Loading…</span></p>
+        <h1>Gruff vs every engine, <em>nonstop</em></h1>
+        <p class="live-sub">Every hour, Gruff plays the strongest chess engines in the world on GitHub's servers. This feed replays its best games, real ones, played with no adjudication: checkmate or a rulebook draw. When a game ends, another one takes its place. Click any board to watch it up close.</p>
       </div>
       <div class="live-score" id="live-score" hidden></div>
     </section>
@@ -36,7 +36,7 @@
 
   <div class="live-focus" id="focus" hidden>
     <div class="live-focus-card">
-      <button type="button" class="live-close" id="close" aria-label="Back to all games">← All games</button>
+      <div class="live-focus-top"><button type="button" class="live-close" id="close" aria-label="Back to all games">← All games</button><button type="button" class="live-close" id="f-restart">↺ From the start</button></div>
       <div class="live-focus-body">
         <div class="live-focus-board">
           <div class="live-player" id="f-top"></div>
@@ -49,11 +49,11 @@
           <div class="live-evalrow"><span>Gruff's evaluation</span><b id="f-eval"></b></div>
           <div class="live-evalbar"><div id="f-evalfill"></div></div>
           <ol class="live-moves" id="f-moves"></ol>
-          <p class="live-note">Moves arrive in bursts every ~15 seconds and are replayed one by one.</p>
+          <p class="live-note">A real game from Gruff's Arena, replayed move by move.</p>
         </div>
       </div>
     </div>
   </div>
-  <script type="module" src="src/live.js"></script>
+  <script type="module" src="src/live.js?v=70"></script>
 </body>
 </html>

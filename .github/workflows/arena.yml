@@ -56,24 +56,8 @@ jobs:
           key: engines-v5-${{ hashFiles('scripts/get-engines.sh') }}
       - name: Download engines
         run: bash scripts/get-engines.sh
-      # Engine opponents play two games at once (more live games to watch); APIs one, to respect their limits.
-      # Every game in progress goes out to the live channel (live.html) every 15 seconds.
       - name: Play
-        run: |
-          R=${{ matrix.rival }}
-          MIN=${{ github.event.inputs.minutes || '45' }}
-          P=2; case $R in cloud|cdb|tb) P=1;; esac
-          mkdir -p live results
-          node scripts/live-publisher.mjs live $R &
-          PUB=$!
-          PIDS=""
-          for i in $(seq 1 $P); do
-            node scripts/arena-node.mjs --rival $R --minutes $MIN --slot $i --live live/$i.json --out results/$R-$i.json &
-            PIDS="$PIDS $!"
-          done
-          wait $PIDS || true
-          touch live/STOP
-          wait $PUB || true
+        run: node scripts/arena-node.mjs --rival ${{ matrix.rival }} --minutes ${{ github.event.inputs.minutes || '45' }} --out results/${{ matrix.rival }}.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

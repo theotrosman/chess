@@ -702,3 +702,4 @@ body.noscroll { overflow: hidden; }
 .live-moves .lres-row { column-span: all; margin-top: 6px; }
 .live-note { font: 11px var(--f-type); opacity: 0.6; margin-top: 10px; }
 @media (max-width: 760px) { .live-focus-body { grid-template-columns: 1fr; } .live-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; } .live-moves { max-height: 200px; } }
+.live-focus-top { display: flex; gap: 10px; }

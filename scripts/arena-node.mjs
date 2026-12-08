@@ -21,14 +21,6 @@ const out = arg('out', `results/${rivalId}.json`);
 // On your computer: --engines engines-local (Mac engines) and --post (each game goes to the global Arena on its own).
 const enginesDir = arg('engines', 'engines');
 const post = process.argv.includes('--post');
-// Live: the game in progress is written to this file after every move (scripts/live-publisher.mjs sends it out).
-const liveFile = arg('live', null);
-const slot = arg('slot', '1');
-let liveN = 0;
-function live(state) {
-  if (!liveFile) return;
-  try { fs.writeFileSync(liveFile + '.tmp', JSON.stringify({ rival: rivalId, slot, n: liveN, t: Date.now(), ...state })); fs.renameSync(liveFile + '.tmp', liveFile); } catch {}
-}
 const CHANNEL = 'https://ntfy.sh/la-cabra-arena-global-7f3k9x';
 const rival = RIVALS[rivalId];
 const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
@@ -124,11 +116,6 @@ async function playGame(line, cabraColor) {
   let prev = null; // { eval, pressure }
   let reason = '';
   let res = null;
-  liveN++;
-  const uciList = line.moves.slice();
-  let liveEval = null; // Gruff's evaluation, from White's point of view
-  const liveState = () => ({ cabraColor, opening: line.name, moves: uciList.join(' '), ev: liveEval });
-  live(liveState());
   while (!game.isGameOver()) {
     let uci;
     if (game.turn() === cabraColor) {
@@ -143,8 +130,6 @@ async function playGame(line, cabraColor) {
       }
       cabraAvg = cabraAvg * 0.8 + (Date.now() - t0) * 0.2;
       uci = d.move;
-      if (d.eval != null && Math.abs(d.eval) < 50000) liveEval = cabraColor === 'w' ? d.eval : -d.eval;
-      else if (d.eval != null) liveEval = (d.eval > 0) === (cabraColor === 'w') ? 99999 : -99999;
       if (d.tag === '!!') brilliants++;
       const pressured = (d.chosen?.pres ?? 0) >= 0.4;
       if (pressured) pressureMoves++;
@@ -167,8 +152,6 @@ async function playGame(line, cabraColor) {
     }
     if (!uci) { res = 'draw'; reason = 'sin jugada'; break; }
     game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
-    uciList.push(uci);
-    live(liveState());
     // No adjudication: a game is won only by checkmate and the only draws are the rulebook ones.
     // Safety cutoff: no game may push the job past its time limit.
     // If the run runs out of time, the unfinished game is discarded (it does not count).
@@ -178,7 +161,6 @@ async function playGame(line, cabraColor) {
     if (game.isCheckmate()) { res = game.turn() === cabraColor ? 'rival' : 'cabra'; reason = 'jaque mate'; }
     else { res = 'draw'; reason = game.isStalemate() ? 'ahogado' : game.isThreefoldRepetition() ? 'triple repetición' : game.isInsufficientMaterial() ? 'material insuficiente' : 'regla de 50 jugadas'; }
   }
-  live({ ...liveState(), result: res, reason });
   const resultTag = res === 'draw' ? '1/2-1/2' : (res === 'cabra') === (cabraColor === 'w') ? '1-0' : '0-1';
   const white = cabraColor === 'w' ? 'La Cabra' : rival.name;
   const black = cabraColor === 'w' ? rival.name : 'La Cabra';

@@ -127,7 +127,7 @@ The site loads what it learned (`data/arena.json`, `data/params.json`), so when 
 
 - **Play:** pick white, black or random; advantage bar; classification stickers; a review at the end; flip the board; download as PGN (with `[%eval]` and NAGs), FEN or straight to Lichess.
 - **Analysis mode** (the eye button): best move, what it expects you to play, your threat, its plan, the engine lines and every classification. Without it, it suggests nothing.
-- **Live:** every game the Arena is playing right now, dozens of boards at once (engine opponents play two games in parallel per job). Each job posts its games to a public ntfy.sh channel every 15 seconds (`scripts/live-publisher.mjs`); click any board to follow it up close.
+- **Live:** a nonstop feed of the best games Gruff has played (`data/showcase.json`, refreshed every hour by `scripts/showcase.mjs`): a wall of boards replaying real Arena games move by move, and when one ends another takes its place. Click any board to follow it up close.
 - **Arena:** global results, each opponent's progress toward absorption, the version history and the latest games, each with **Review** (opens with the full analyst) and its PGN.
 - **Learn:** how it thinks, the statistics behind it (Elo, win probability, accuracy), chess principles, how to play it and references.
 
@@ -165,11 +165,11 @@ src/i18n.js            English display names for the Arena data
 src/openings*.js       opening book
 src/explorer.js        master games (Lichess)
 src/arena.js           browser Arena and contributions to the global one
-src/live.js            live view of the games the Arena is playing
+src/live.js            the Live feed: replays the best Arena games nonstop
 scripts/arena-node.mjs Arena runner on GitHub Actions (native engines)
 scripts/arena-merge.mjs absorption, self-tuning, versions, Elo and stats
 scripts/web-games.mjs  reads and validates the games browsers send
-scripts/live-publisher.mjs sends the games in progress to the live channel
+scripts/showcase.mjs   picks the most interesting games for the Live feed
 scripts/charts.mjs     README charts
 scripts/review-pgn.mjs classify any PGN with the site's analyst
 scripts/get-engines.sh engines for the Arena

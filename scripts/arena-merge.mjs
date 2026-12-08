@@ -1,5 +1,6 @@
 // Merges the Arena results (GitHub Actions and browsers), applies absorption and self-tuning,
 // bumps Gruff's version, recomputes its Elo and stats, and updates data/*.json.
+import { updateShowcase } from './showcase.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { RIVALS } from './rivals.mjs';
@@ -272,6 +273,8 @@ try {
 
 fs.mkdirSync('data', { recursive: true });
 fs.writeFileSync('data/arena.json', JSON.stringify(arena, null, 1));
+// Gruff TV / Live feed: keep the most interesting games ever played.
+updateShowcase(arena.recent || []);
 fs.writeFileSync('data/params.json', JSON.stringify(params, null, 1));
 fs.writeFileSync('data/tuning.json', JSON.stringify(tuning, null, 1));
 fs.writeFileSync('data/repertoire.json', JSON.stringify(repertoire));
