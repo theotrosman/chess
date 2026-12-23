@@ -1,7 +1,7 @@
 {
- "w": 1,
- "d": 6,
- "l": 1,
+ "w": 2,
+ "d": 8,
+ "l": 2,
  "history": [
   {
    "params": {
@@ -154,7 +154,7 @@
   "llr": -0.01,
   "lower": -2.94,
   "upper": 2.94,
-  "n": 8,
+  "n": 12,
   "verdict": "sigue"
  },
  "proposal": {
