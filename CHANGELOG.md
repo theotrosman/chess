@@ -10,7 +10,7 @@ The current version is shown on the site next to the name ("Gruff v0.68") and in
 ## What it learned on its own in the Arena
 
 <!-- auto:inicio -->
-_Updated 2026-12-23 09:39 UTC · 32443 games · Elo 4105 ± 11_
+_Updated 2026-12-23 10:41 UTC · 32524 games · Elo 4105 ± 11_
 
 - **v3.08** (2026-12-23): Experience: 32411 games analyzed; repertoire updated with what works best.
 - **v3.07** (2026-12-23): Experience: 32251 games analyzed; repertoire updated with what works best.
