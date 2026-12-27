@@ -1,7 +1,7 @@
 {
- "w": 44,
- "d": 298,
- "l": 57,
+ "w": 0,
+ "d": 0,
+ "l": 0,
  "history": [
   {
    "params": {
@@ -124,6 +124,37 @@
    "llr": -1.88,
    "verdict": "rechaza",
    "date": "2026-12-23T11:43:10.545Z"
+  },
+  {
+   "params": {
+    "margin": 8,
+    "ambMargin": 15,
+    "sacMargin": 15,
+    "ambitionMinW": 25,
+    "repetition": 45,
+    "repMargin": 50,
+    "oracleMargin": 30,
+    "w": {
+     "atq": 7.81,
+     "estr": 5,
+     "lect": 3,
+     "lectConf": 4,
+     "mem": 12.57,
+     "sac": 6,
+     "orac": 8,
+     "amb": 12,
+     "pres": 10,
+     "boa": 6,
+     "rep": 5,
+     "nov": 10,
+     "trap": 25
+    }
+   },
+   "n": 403,
+   "score": 0.484,
+   "llr": -2.12,
+   "verdict": "rechaza",
+   "date": "2026-12-27T19:38:00.963Z"
   }
  ],
  "candidate": {
@@ -132,15 +163,15 @@
   "sacMargin": 15,
   "ambitionMinW": 25,
   "repetition": 45,
-  "repMargin": 50,
+  "repMargin": 63.9,
   "oracleMargin": 30,
   "w": {
-   "atq": 7.81,
+   "atq": 5,
    "estr": 5,
    "lect": 3,
    "lectConf": 4,
-   "mem": 12.57,
-   "sac": 6,
+   "mem": 6,
+   "sac": 13.3,
    "orac": 8,
    "amb": 12,
    "pres": 10,
@@ -151,15 +182,15 @@
   }
  },
  "sprt": {
-  "llr": -2.14,
+  "llr": -2.12,
   "lower": -2.94,
   "upper": 2.94,
-  "n": 399,
+  "n": 403,
   "verdict": "sigue"
  },
  "proposal": {
-  "mean": -3.56,
-  "std": 23.19,
-  "ucb": 19.64
+  "mean": -1.71,
+  "std": 30.94,
+  "ucb": 29.23
  }
 }
