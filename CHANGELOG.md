@@ -10,8 +10,9 @@ The current version is shown on the site next to the name ("Gruff v0.68") and in
 ## What it learned on its own in the Arena
 
 <!-- auto:inicio -->
-_Updated 2026-12-30 02:05 UTC · 45426 games · Elo 4104 ± 10_
+_Updated 2026-12-30 03:06 UTC · 45512 games · Elo 4104 ± 10_
 
+- **v4.12** (2026-12-30): Experience: 45480 games analyzed; repertoire updated with what works best.
 - **v4.11** (2026-12-30): Learned from its losses: 1 move it will never repeat (163 in its error book).
 - **v4.10** (2026-12-30): Learned from its losses: 2 moves it will never repeat (162 in its error book).
 - **v4.09** (2026-12-29): Experience: 45224 games analyzed; repertoire updated with what works best.
@@ -90,7 +91,6 @@ _Updated 2026-12-30 02:05 UTC · 45426 games · Elo 4104 ± 10_
 - **v3.36** (2026-12-25): Learned from its losses: 1 move it will never repeat (128 in its error book).
 - **v3.35** (2026-12-25): Experience: 35858 games analyzed; repertoire updated with what works best.
 - **v3.34** (2026-12-25): Learned from its losses: 1 move it will never repeat (127 in its error book).
-- **v3.33** (2026-12-25): Experience: 35606 games analyzed; repertoire updated with what works best.
 <!-- auto:fin -->
 
 ## Code improvements
